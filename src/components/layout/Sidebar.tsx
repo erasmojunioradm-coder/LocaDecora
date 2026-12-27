@@ -34,7 +34,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`ld-no-print h-screen w-[clamp(228px,15.2vw,308px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
+      className={`ld-no-print h-screen w-[clamp(242px,15.8vw,318px)] shrink-0 flex flex-col select-none transition-colors duration-200 ${
         isLight ? 'ld-sidebar-light' : 'ld-sidebar-dark'
       }`}
       aria-label="Menu principal"
@@ -73,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => onSelectRoute(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`ld-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DFBC72] ${
+                  className={`group ld-compact-nav-item mx-2.5 h-[1.82rem] px-2.5 rounded-[0.625rem] flex items-center justify-between gap-2 text-left transition-all duration-150 active:scale-[0.985] cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#DFBC72] ${
                     isActive
                       ? isLight
                         ? 'bg-[#E8EEFC] text-[#163BB8] font-bold border border-[#D4E0FA]/90'
@@ -85,7 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className={`w-[1.02rem] h-[1.02rem] shrink-0 ${
+                      className={`w-[1.02rem] h-[1.02rem] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
                         isActive && !item.iconAccent
                           ? isLight
                             ? 'text-[#163BB8]'

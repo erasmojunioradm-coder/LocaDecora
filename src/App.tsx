@@ -651,7 +651,8 @@ const AuthenticatedAppShell: React.FC<{
 
         <main className="ld-app-main flex-1 min-h-0 overflow-hidden">
           <ModuleErrorBoundary moduleName={currentNavItem.label} resetKey={activeRoute}>
-            {activeRoute === 'painel' && (
+            <div key={activeRoute} className="w-full h-full min-h-0 ld-view-enter">
+              {activeRoute === 'painel' && (
               <DashboardView
                 onNavigate={handleSelectRoute}
                 onOpenDiagnostics={handleOpenDiagnostics}
@@ -789,6 +790,7 @@ const AuthenticatedAppShell: React.FC<{
                   onNotify={notify}
                 />
               )}
+            </div>
           </ModuleErrorBoundary>
         </main>
       </div>

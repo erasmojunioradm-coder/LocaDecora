@@ -223,7 +223,7 @@ export const DEFAULT_CATEGORIES: CatalogCategory[] = [
     cor: '#B8872B',
     folgaHigienizacaoHoras: 24,
     toleranciaQuebraPercent: 2,
-    descricao: 'Conjuntos temáticos completos (configuração detalhada no Prompt 6).',
+    descricao: 'Conjuntos temáticos completos e combos de locação.',
     demonstracao: true,
   },
 

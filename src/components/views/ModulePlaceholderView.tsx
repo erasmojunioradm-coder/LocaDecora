@@ -53,7 +53,7 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
               <h1 className="text-[1.25rem] font-bold text-[#0E1A3B] truncate">
                 {item.label}
               </h1>
-              <UiStatusTag label={`Estrutura · ${item.phaseLabel}`} />
+              {item.section && <UiStatusTag label={item.section} />}
             </div>
             <p className="text-[0.8rem] text-[#526082] mt-0.5 truncate">
               {item.description}
@@ -73,7 +73,7 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
             size="sm"
             onClick={() =>
               onNotify(
-                `Design aprovado! A lógica completa de "${item.label}" será construída em ${item.phaseLabel}.`,
+                `Use os atalhos deste módulo "${item.label}" para registrar ou consultar lançamentos.`,
                 'info'
               )
             }
@@ -146,8 +146,7 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
         <div className="flex items-center justify-between gap-4 shrink-0 pt-1">
           <div className="flex items-center gap-2 text-[0.74rem] text-[#526082]">
             <span>
-              Tela de prévia de layout (sem barras de rolagem). Implementação funcional prevista em{' '}
-              <strong className="text-[#0E1A3B]">{item.phaseLabel}</strong>.
+              Visualização rápida de <strong className="text-[#0E1A3B]">{item.label}</strong>.
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-[#163BB8] shrink-0" />
           </div>

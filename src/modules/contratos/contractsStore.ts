@@ -455,7 +455,7 @@ export const useContractsStore = create<ContractsStoreState>((set, get) => ({
       return {
         ok: false,
         error:
-          'Contrato travado após assinatura! Valores, itens e datas não podem ser alterados diretamente — registre um Termo Aditivo (Prompt 11).',
+          'Contrato travado após assinatura! Valores, itens e datas não podem ser alterados diretamente — registre um Termo Aditivo.',
       };
     }
 

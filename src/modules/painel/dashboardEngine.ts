@@ -687,10 +687,18 @@ export interface GlobalSearchResultItem {
   badge?: string;
 }
 
+const SEARCH_SECTION_LABELS: Record<string, string> = {
+  ATENDIMENTO: 'Atendimento',
+  OPERAÇÃO: 'Operação',
+  CATÁLOGO: 'Catálogo',
+  FINANCEIRO: 'Financeiro',
+  ADMINISTRAÇÃO: 'Administração',
+};
+
 export function runGlobalSearch(params: {
   query: string;
   allowedRoutes: Set<NavRouteId>;
-  navItems: Array<{ id: NavRouteId; label: string; description: string; phaseLabel: string }>;
+  navItems: Array<{ id: NavRouteId; label: string; description: string; section?: string }>;
   customers: Customer[];
   rentals: RentalContract[];
   quotes: QuoteRecord[];
@@ -702,7 +710,11 @@ export function runGlobalSearch(params: {
   const results: GlobalSearchResultItem[] = [];
 
   // 1. Módulos permitidos
+  let currentSection = 'Principal';
   for (const item of params.navItems) {
+    if (item.section) {
+      currentSection = SEARCH_SECTION_LABELS[item.section] ?? item.section;
+    }
     if (!params.allowedRoutes.has(item.id)) continue;
     if (
       !q ||
@@ -715,7 +727,7 @@ export function runGlobalSearch(params: {
         title: item.label,
         subtitle: item.description,
         route: item.id,
-        badge: item.phaseLabel,
+        badge: currentSection,
       });
     }
   }

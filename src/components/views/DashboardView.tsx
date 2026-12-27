@@ -220,7 +220,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {tab === 'visao' ? (
         <>
           {/* 2. Four Colored KPI Cards (~13%) */}
-          <div className="flex-[13] min-h-[4.7rem] grid grid-cols-4 gap-[0.9rem]">
+          <div className="ld-stagger-1 flex-[13] min-h-[4.7rem] grid grid-cols-4 gap-[0.9rem]">
             {kpiCards.map((card) => {
               const Icon = card.icon;
               return (
@@ -228,7 +228,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   key={card.id}
                   type="button"
                   onClick={() => onNavigate(card.route)}
-                  className="relative rounded-[1rem] px-4 py-3 text-white text-left overflow-hidden flex items-center gap-3.5 shadow-[0_6px_18px_rgba(14, 26, 59,0.12)] transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
+                  className="group ld-card-lift relative rounded-[1rem] px-4 py-3 text-white text-left overflow-hidden flex items-center gap-3.5 shadow-[0_6px_18px_rgba(14,26,59,0.12)] hover:shadow-[0_10px_24px_rgba(14,26,59,0.18)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
                   style={{ background: card.gradient }}
                 >
                   <svg
@@ -270,7 +270,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* 3. Six Shortcuts (~10%) */}
-          <div className="flex-[10] min-h-[4rem] grid grid-cols-6 gap-[0.8rem]">
+          <div className="ld-stagger-2 flex-[10] min-h-[4rem] grid grid-cols-6 gap-[0.8rem]">
             {SHORTCUTS.map((sc) => {
               const Icon = sc.icon;
               return (
@@ -278,9 +278,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   key={sc.id}
                   type="button"
                   onClick={() => onNavigate(sc.route)}
-                  className="ld-card flex flex-col items-center justify-center gap-1.5 px-2 py-2 hover:border-[#9BB3F2] hover:bg-[#F5F8FE] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
+                  className="group ld-card ld-card-lift flex flex-col items-center justify-center gap-1.5 px-2 py-2 hover:border-[#9BB3F2] hover:bg-[#F5F8FE] hover:shadow-[0_8px_20px_rgba(22,59,184,0.10)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]"
                 >
-                  <Icon className="w-[1.4rem] h-[1.4rem] text-[#163BB8]" strokeWidth={1.85} />
+                  <Icon className="w-[1.4rem] h-[1.4rem] text-[#163BB8] transition-transform duration-150 group-hover:scale-110" strokeWidth={1.85} />
                   <span className="text-[0.78rem] font-bold text-[#0E1A3B] text-center leading-tight whitespace-nowrap truncate max-w-full">
                     {sc.label}
                   </span>
@@ -290,7 +290,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* 4. Three White Blocks (~33%): ratio 2.1 : 1 : 1 */}
-          <div className="flex-[33] min-h-[11rem] grid grid-cols-[2.1fr_1fr_1fr] gap-[0.9rem]">
+          <div className="ld-stagger-3 flex-[33] min-h-[11rem] grid grid-cols-[2.1fr_1fr_1fr] gap-[0.9rem]">
             {/* Locações por Mês (real data) */}
             <UiCard className="p-4 flex flex-col">
               <div className="flex items-center justify-between mb-1.5 shrink-0">
@@ -311,14 +311,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       dataKey="mes"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: '#526082' }}
+                      tick={{ fontSize: 12, fill: '#526082' }}
                     />
                     <YAxis
                       domain={[0, maxMonthlyCount]}
                       allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: '#526082' }}
+                      tick={{ fontSize: 12, fill: '#526082' }}
                     />
                     <Tooltip
                       cursor={{ fill: 'rgba(22, 59, 184, 0.06)' }}
@@ -438,7 +438,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* 5. Financial Strip (~20%): ratio 2 : 1 : 2 */}
-          <div className="flex-[20] min-h-[7.2rem] grid grid-cols-[2fr_1fr_2fr] gap-[0.9rem]">
+          <div className="ld-stagger-4 flex-[20] min-h-[7.2rem] grid grid-cols-[2fr_1fr_2fr] gap-[0.9rem]">
             {/* Financeiro do Mês (real totals) */}
             <UiCard className="p-3.5 2xl:p-4 flex items-center justify-between gap-3">
               <div className="flex flex-col justify-between h-full min-w-0 flex-1">
@@ -716,7 +716,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </>
       ) : (
         /* Aba "Hoje" — visão operacional com dados reais */
-        <div className="flex-1 min-h-0 grid grid-cols-3 gap-[0.9rem]">
+        <div key="hoje-view" className="ld-view-enter flex-1 min-h-0 grid grid-cols-3 gap-[0.9rem]">
           {/* Coluna 1: O que exige minha atenção agora */}
           <UiCard className="p-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
             <h2 className="flex items-center gap-2 text-[0.92rem] font-bold text-[#0E1A3B] shrink-0">

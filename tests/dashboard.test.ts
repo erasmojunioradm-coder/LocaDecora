@@ -153,5 +153,22 @@ describe('Painel real, Alertas e Busca Global (Prompt 17)', () => {
       kits,
     });
     expect(restrictedRes.some((r) => r.group === 'Clientes' || r.group === 'Contratos')).toBe(false);
+
+    const emptyQueryModules = runGlobalSearch({
+      query: '',
+      allowedRoutes: allAllowed,
+      navItems: NAV_ITEMS,
+      customers,
+      rentals,
+      quotes,
+      products,
+      kits,
+    });
+    expect(emptyQueryModules.length).toBeGreaterThan(0);
+    for (const item of emptyQueryModules) {
+      expect(item.badge ?? '').not.toMatch(/prompt/i);
+      expect(item.title).not.toMatch(/prompt/i);
+      expect(item.subtitle).not.toMatch(/prompt/i);
+    }
   });
 });

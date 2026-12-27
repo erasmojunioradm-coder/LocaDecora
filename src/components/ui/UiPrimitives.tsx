@@ -15,7 +15,7 @@ export const UiButton: React.FC<UiButtonProps> = ({
   ...props
 }) => {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-[0.65rem] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]';
+    'inline-flex items-center justify-center gap-2 font-semibold rounded-[0.65rem] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163BB8]';
   const sizes = {
     sm: 'text-[0.78rem] px-3 py-1.5',
     md: 'text-[0.84rem] px-4 py-2',
@@ -169,7 +169,7 @@ export const UiModal: React.FC<UiModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/52 backdrop-blur-[2px] p-4 ld-print-overlay"
+      className="ld-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/52 backdrop-blur-[2px] p-4 ld-print-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ld-modal-title"
@@ -275,7 +275,7 @@ export const UiToastContainer: React.FC<{
             key={toast.id}
             className="ld-animate-in pointer-events-auto flex items-center gap-2.5 bg-white border border-[#DCE3F2] shadow-lg rounded-xl px-3.5 py-2.5 text-[0.82rem] text-[#0E1A3B]"
           >
-            <Icon className={`w-4 h-4 shrink-0 ${accent}`} />
+            <Icon className={`ld-icon-pop w-4 h-4 shrink-0 ${accent}`} />
             <span className="flex-1 leading-snug">{toast.message}</span>
             <button
               type="button"

@@ -185,7 +185,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {alertsOpen && (
-            <div className="ld-animate-in absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
+            <div className="ld-popover-enter absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#DCE3F2]">
                 <span className="text-[0.84rem] font-bold text-[#0E1A3B]">
                   Central de Alertas ({unreadCount} não lido(s))

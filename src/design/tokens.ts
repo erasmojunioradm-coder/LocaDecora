@@ -67,7 +67,6 @@ export interface NavItemDef {
   badgeCount?: number;
   badgeTone?: 'wine' | 'green';
   description: string;
-  phaseLabel: string;
   tabs: string[];
   columnsHint: string[];
   sampleRows: Array<{ col1: string; col2: string; col3: string; col4: string }>;
@@ -88,7 +87,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Painel',
     icon: Home,
     description: 'Visão executiva do negócio, indicadores do mês, atalhos rápidos e rotina de hoje.',
-    phaseLabel: 'Prompts 2 e 17',
     tabs: ['Visão Geral', 'Hoje'],
     columnsHint: [],
     sampleRows: [],
@@ -98,7 +96,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Assistente Offline',
     icon: TrendingUp,
     description: 'Previsão sazonal de receita (8 a 12 semanas), prioridades da semana, curva ABC e simulador E se.',
-    phaseLabel: 'Prompt 27',
     tabs: ['Resumo da Semana', 'Previsão 8–12 Semanas', 'Curva ABC & Simulador'],
     columnsHint: [],
     sampleRows: [],
@@ -108,7 +105,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Agenda',
     icon: CalendarDays,
     description: 'Calendário de locações com retirada, evento e devolução prevista, bloqueios e feriados.',
-    phaseLabel: 'Prompt 15',
     tabs: ['Mês', 'Semana', 'Dia', 'Lista', 'Linha do tempo'],
     columnsHint: ['Data', 'Evento', 'Cliente', 'Situação'],
     sampleRows: [
@@ -125,7 +121,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     badgeCount: 4,
     badgeTone: 'wine',
     description: 'Módulo principal: valor único por locação, devolução definida por contrato, saída, devolução e aditivos.',
-    phaseLabel: 'Prompts 9, 10 e 11',
     tabs: ['Nova locação', 'Em andamento', 'Na rua', 'Aditivos', 'Histórico'],
     columnsHint: ['Contrato', 'Cliente', 'Período', 'Valor único'],
     sampleRows: [
@@ -139,7 +134,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Orçamentos',
     icon: ClipboardList,
     description: 'Propostas profissionais com fotos, reserva provisória (opção) e conversão em locação em 1 clique.',
-    phaseLabel: 'Prompt 12',
     tabs: ['Em aberto', 'Novo orçamento', 'Aprovados', 'Expirando', 'Indicadores'],
     columnsHint: ['Proposta', 'Cliente', 'Evento', 'Total'],
     sampleRows: [
@@ -153,7 +147,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Calculadora',
     icon: Calculator,
     description: 'Estime mesas, cadeiras, louças e valores por tipo de evento, checando estoque real e gerando orçamento.',
-    phaseLabel: 'Prompt 24',
     tabs: ['Calcular evento', 'Simulações salvas', 'Fórmulas e margens'],
     columnsHint: ['Item', 'Produto', 'Qtd', 'Subtotal'],
     sampleRows: [],
@@ -163,7 +156,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Layout do Salão 2D',
     icon: Ruler,
     description: 'Planta baixa 2D em escala real com mesas, aparadores, checagem de colisão, estoque real e impressão.',
-    phaseLabel: 'Prompt 25',
     tabs: ['Planta 2D', 'Estoque & Validação', 'Imprimir / SVG'],
     columnsHint: ['Elemento', 'Medidas', 'Lugares'],
     sampleRows: [],
@@ -173,7 +165,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'PDV · Vendas',
     icon: ShoppingCart,
     description: 'Frente de caixa ágil com atalhos de teclado, Pix com QR Code, pagamento dividido e fechamento.',
-    phaseLabel: 'Prompt 13',
     tabs: ['Caixa rápido', 'Vendas suspensas', 'Histórico', 'Fechamento'],
     columnsHint: ['Venda', 'Operador', 'Forma', 'Total'],
     sampleRows: [
@@ -187,7 +178,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Clientes',
     icon: Users,
     description: 'Cadastro completo PF/PJ, documentos exigidos, autorizados a retirar, histórico e aniversariantes.',
-    phaseLabel: 'Prompt 8',
     tabs: ['Lista', 'Aniversariantes', 'Ranking', 'Inativos'],
     columnsHint: ['Cliente', 'WhatsApp', 'Último evento', 'Etiqueta'],
     sampleRows: [
@@ -201,7 +191,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Fidelização & NPS',
     icon: Heart,
     description: 'Pesquisa NPS pós-evento, cashback automático, níveis VIP, reativação de inativos e cupons.',
-    phaseLabel: 'Prompt 30',
     tabs: ['Pós-evento & NPS', 'Cashback & Níveis', 'Cupons & Regras'],
     columnsHint: ['Cliente', 'Nível', 'Locações', 'Saldo'],
     sampleRows: [],
@@ -214,7 +203,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     badgeCount: 7,
     badgeTone: 'green',
     description: 'Central de atendimento via links oficiais wa.me: fila do dia, funil Kanban, modelos e automações.',
-    phaseLabel: 'Prompts 14 e 31',
     tabs: ['Hoje', 'Funil', 'Conversas', 'Modelos', 'Automações', 'Configuração'],
     columnsHint: ['Cliente', 'Motivo', 'Canal', 'Situação'],
     sampleRows: [
@@ -231,7 +219,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     badgeCount: 3,
     badgeTone: 'wine',
     description: 'Roteiro guiado das 11 etapas do dia e quadro de operação (separação, conferência, entrega e coleta).',
-    phaseLabel: 'Prompt 16',
     tabs: ['Roteiro do dia', 'Quadro de operação', 'Tela da equipe'],
     columnsHint: ['Etapa', 'Responsável', 'Horário', 'Progresso'],
     sampleRows: [
@@ -245,7 +232,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Checklists & Portal',
     icon: ClipboardCheck,
     description: 'Checklists de entrega, devolução e higienização por locação + resumo HTML/PDF pronto para o cliente.',
-    phaseLabel: 'Prompt 25',
     tabs: ['Checklists por locação', 'Portal do cliente', 'Modelos padrão'],
     columnsHint: ['Etapa', 'Item', 'Status'],
     sampleRows: [],
@@ -255,7 +241,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Rotas & Romaneio',
     icon: Route,
     description: 'Ordem de entregas e coletas, capacidade do veículo, carga consolidada e romaneio imprimível.',
-    phaseLabel: 'Prompt 27',
     tabs: ['Rota do dia', 'Romaneio HTML', 'Frota'],
     columnsHint: ['Parada', 'Tipo', 'Cliente', 'Peças'],
     sampleRows: [],
@@ -265,7 +250,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Estoque',
     icon: Package,
     description: 'Disponibilidade por data, peças na rua, inventário, manutenção, higienização, reposição e etiquetas.',
-    phaseLabel: 'Prompt 7',
     tabs: ['Visão geral', 'Disponibilidade', 'Na rua', 'Movimentações', 'Inventário', 'Manutenção', 'Reposição', 'Etiquetas'],
     columnsHint: ['Item', 'Total', 'Na rua', 'Livre hoje'],
     sampleRows: [
@@ -279,7 +263,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Compras & Reposição',
     icon: ShoppingBag,
     description: 'Sugestões de reposição, pedidos a fornecedores, entrada automática no estoque e Contas a pagar.',
-    phaseLabel: 'Prompt 29',
     tabs: ['Sugestões de compra', 'Pedidos', 'Novo pedido'],
     columnsHint: ['Pedido', 'Fornecedor', 'Status', 'Total'],
     sampleRows: [],
@@ -290,7 +273,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     section: 'CATÁLOGO',
     icon: Tag,
     description: 'Catálogo completo com valor de locação único, valor de reposição, variações, fotos e similares.',
-    phaseLabel: 'Prompt 5',
     tabs: ['Catálogo', 'Serviços', 'Categorias', 'Importar fotos'],
     columnsHint: ['Código', 'Produto', 'Locação', 'Reposição'],
     sampleRows: [
@@ -304,7 +286,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Kits (Tema)',
     icon: Gift,
     description: 'Combos por tema com cálculo automático de economia em relação aos itens avulsos e disponibilidade.',
-    phaseLabel: 'Prompt 6',
     tabs: ['Todos os kits', 'Por tema', 'Novo kit'],
     columnsHint: ['Kit', 'Tema', 'Itens', 'Preço do kit'],
     sampleRows: [
@@ -318,7 +299,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Galeria de fotos',
     icon: Image,
     description: 'Álbuns de montagens realizadas vinculados aos produtos, orçamentos e vitrine online.',
-    phaseLabel: 'Prompt 6',
     tabs: ['Álbuns', 'Montagens realizadas', 'Favoritas'],
     columnsHint: ['Álbum', 'Tema', 'Fotos', 'Vitrine'],
     sampleRows: [
@@ -332,7 +312,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Vitrine Site (Catálogo)',
     icon: Store,
     description: 'Catálogo estático gratuito para celular e link da bio do Instagram, com pedido no WhatsApp.',
-    phaseLabel: 'Prompt 20',
     tabs: ['Editor', 'Prévia celular', 'Disponibilidade', 'Publicar'],
     columnsHint: ['Seção', 'Itens', 'Valores', 'Situação'],
     sampleRows: [
@@ -347,7 +326,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     section: 'FINANCEIRO',
     icon: CircleDollarSign,
     description: 'Contas a receber e a pagar, fluxo de caixa, caixas do PDV, caução, comissões e resultado.',
-    phaseLabel: 'Prompts 18 e 28',
     tabs: ['Resumo', 'Contas a receber', 'Contas a pagar', 'Fluxo de caixa', 'Metas & Cobrança', 'Caixas', 'Fornecedores'],
     columnsHint: ['Descrição', 'Vencimento', 'Tipo', 'Valor'],
     sampleRows: [
@@ -361,7 +339,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Lucro & Precificação',
     icon: Percent,
     description: 'Simule custos reais, lucro líquido, desconto máximo seguro e impacto das taxas de cartão por evento.',
-    phaseLabel: 'Prompt 26',
     tabs: ['Simulador de lucro', 'Cenários salvos', 'Premissas e taxas'],
     columnsHint: ['Indicador', 'Valor', 'Margem'],
     sampleRows: [],
@@ -371,7 +348,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Relatórios',
     icon: BarChart3,
     description: 'Faturamento, utilização de estoque, retorno (ROI) por peça, avarias, conversão e relatório mensal.',
-    phaseLabel: 'Prompt 19',
     tabs: ['Faturamento', 'Estoque e ROI', 'Clientes', 'Orçamentos', 'Operação'],
     columnsHint: ['Relatório', 'Período', 'Destaque', 'Formato'],
     sampleRows: [
@@ -386,7 +362,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     section: 'ADMINISTRAÇÃO',
     icon: UserCog,
     description: 'Contas de acesso, papéis, matriz detalhada de permissões e atividade recente da equipe.',
-    phaseLabel: 'Prompt 4',
     tabs: ['Usuários', 'Papéis e permissões', 'Atividade da equipe'],
     columnsHint: ['Usuário', 'Papel', 'Comissão', 'Status'],
     sampleRows: [
@@ -400,7 +375,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Administração',
     icon: Building2,
     description: 'Dados da empresa, regras da locação, modelos de contrato, auditoria, lixeira e backup.',
-    phaseLabel: 'Prompts 4 e 21',
     tabs: ['Empresa', 'Regras da locação', 'Modelos', 'Auditoria', 'Lixeira', 'Importar', 'Backup'],
     columnsHint: ['Regra', 'Valor atual', 'Observação', 'Edição'],
     sampleRows: [
@@ -414,7 +388,6 @@ export const NAV_ITEMS: NavItemDef[] = [
     label: 'Configurações',
     icon: SlidersHorizontal,
     description: 'Aparência do sistema, sistema de design (tokens e componentes), impressão, alertas e diagnóstico.',
-    phaseLabel: 'Prompts 3 e 4',
     tabs: ['Aparência', 'Guia de Design', 'Impressão', 'Pagamentos', 'Alertas', 'Diagnóstico e logs'],
     columnsHint: [],
     sampleRows: [],

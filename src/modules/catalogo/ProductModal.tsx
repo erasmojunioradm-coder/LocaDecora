@@ -940,7 +940,7 @@ export const ProductModal: React.FC<{
                 }
               />
               <div className="col-span-3 p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] text-[0.74rem] text-[#526082]">
-                A manutenção detalhada, controle de lavagens têxteis, perdas, inventário e itens de terceiros ficam integrados no módulo <strong>Estoque</strong> (Prompt 7).
+                A manutenção detalhada, controle de lavagens têxteis, perdas, inventário e itens de terceiros ficam integrados no módulo <strong>Estoque</strong>.
               </div>
             </div>
           )}

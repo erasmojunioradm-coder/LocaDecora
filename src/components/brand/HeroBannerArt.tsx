@@ -55,9 +55,9 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
         <path d="M 380 220 Q 470 30 620 0" fill="none" stroke="url(#bannerArcGrad)" strokeWidth="1" />
         <path d="M 430 220 Q 530 48 700 0" fill="none" stroke="url(#bannerArcGrad)" strokeWidth="0.7" />
         <path d="M 0 18 L 120 18 L 145 0" fill="none" stroke="#DFBC72" strokeOpacity="0.28" strokeWidth="1" />
-        <path d="M 472 44 l 2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" fill="#FFF0C4" opacity="0.65" />
-        <path d="M 556 122 l 1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5 z" fill="#F3DC9F" opacity="0.55" />
-        <path d="M 416 142 l 1.2 3.6 3.6 1.2 -3.6 1.2 -1.2 3.6 -1.2 -3.6 -3.6 -1.2 3.6 -1.2 z" fill="#FFF0C4" opacity="0.45" />
+        <path d="M 472 44 l 2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" fill="#FFF0C4" className="ld-sparkle-twinkle" />
+        <path d="M 556 122 l 1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5 z" fill="#F3DC9F" className="ld-sparkle-twinkle-slow" />
+        <path d="M 416 142 l 1.2 3.6 3.6 1.2 -3.6 1.2 -1.2 3.6 -1.2 -3.6 -3.6 -1.2 3.6 -1.2 z" fill="#FFF0C4" className="ld-sparkle-twinkle" />
       </svg>
 
       {/* Top-right discrete dashboard tabs: Visão Geral | Hoje */}
@@ -230,8 +230,8 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
           {/* Small glowing pillar candle left */}
           <g transform="translate(166, 118)">
-            <circle cx="9" cy="12" r="16" fill="url(#candleFlame)" opacity="0.45" />
-            <path d="M9 6 Q13 13 9 18 Q5 13 9 6 Z" fill="#FDE68A" />
+            <circle cx="9" cy="12" r="16" fill="url(#candleFlame)" opacity="0.45" className="ld-candle-flame" />
+            <path d="M9 6 Q13 13 9 18 Q5 13 9 6 Z" fill="#FDE68A" className="ld-candle-flame" />
             <rect x="2" y="19" width="14" height="24" rx="2" fill="#FFF8EE" opacity="0.92" />
             <rect x="2" y="38" width="14" height="5" rx="1" fill="#DFBC72" opacity="0.45" />
           </g>
@@ -245,8 +245,8 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
           {/* Right pillar candle */}
           <g transform="translate(342, 112)">
-            <circle cx="10" cy="12" r="18" fill="url(#candleFlame)" opacity="0.5" />
-            <path d="M10 4 Q14.5 13 10 19 Q5.5 13 10 4 Z" fill="#FDE68A" />
+            <circle cx="10" cy="12" r="18" fill="url(#candleFlame)" opacity="0.5" className="ld-candle-flame" />
+            <path d="M10 4 Q14.5 13 10 19 Q5.5 13 10 4 Z" fill="#FDE68A" className="ld-candle-flame" />
             <rect x="2" y="20" width="16" height="30" rx="2" fill="#FFF8EE" opacity="0.95" />
             <rect x="2" y="45" width="16" height="5" rx="1" fill="#DFBC72" opacity="0.45" />
           </g>
@@ -269,7 +269,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
       <svg
         viewBox="0 0 1200 44"
         preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 w-full h-9 pointer-events-none"
+        className="ld-banner-gold-glow absolute bottom-0 left-0 w-full h-9 pointer-events-none"
         aria-hidden="true"
       >
         <defs>
