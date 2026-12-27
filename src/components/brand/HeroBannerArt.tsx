@@ -1,5 +1,21 @@
 import React from 'react';
 import { BRAND_CONFIG } from '../../config/brand.config';
+import { useAccessStore } from '../../modules/acesso/accessStore';
+
+export const DEFAULT_BANNER_SLOGAN = 'Elegância, qualidade e praticidade para o seu evento!';
+
+export function splitBannerBrandTitle(rawName?: string | null): {
+  fullTitle: string;
+  primary: string;
+  secondary: string;
+} {
+  const cleaned = typeof rawName === 'string' ? rawName.trim().replace(/\s+/g, ' ') : '';
+  const fullTitle = cleaned || BRAND_CONFIG.productName;
+  const parts = fullTitle.split(' ');
+  const primary = parts[0] ?? fullTitle;
+  const secondary = parts.slice(1).join(' ');
+  return { fullTitle, primary, secondary };
+}
 
 interface HeroBannerArtProps {
   activeTab: 'visao' | 'hoje';
@@ -7,10 +23,20 @@ interface HeroBannerArtProps {
 }
 
 export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabChange }) => {
+  const companyName = useAccessStore((s) => s.company.nomeFantasia);
+  const companyBannerSlogan = useAccessStore((s) => s.company.bannerSlogan);
+
+  const { fullTitle, primary, secondary } = splitBannerBrandTitle(companyName);
+  const trimmedSlogan =
+    typeof companyBannerSlogan === 'string' ? companyBannerSlogan.trim() : '';
+  const customSlogan = trimmedSlogan.length > 0;
+  const isLongTitle = fullTitle.length > 26;
+  const isMediumTitle = !isLongTitle && fullTitle.length > 18;
+
   return (
     <section
       className="relative w-full h-full rounded-[1.125rem] overflow-hidden ld-banner-bg flex items-center justify-between px-7 select-none"
-      aria-label={`Destaque ${BRAND_CONFIG.productName}`}
+      aria-label={`Destaque ${fullTitle}`}
     >
       {/* Subtle Art-Deco geometric gold lines & corner flare (no bubble bokeh) */}
       <svg
@@ -70,26 +96,43 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
       {/* Left copy block */}
       <div className="relative z-10 flex flex-col justify-center max-w-[54%]">
-        <h1 className="font-serif leading-none tracking-tight text-balance">
-          <span className="text-white font-bold text-[2.65rem]">
-            Z<span className="text-[0.88em]">i</span>NC
-          </span>{' '}
+        <h1 className="font-serif leading-[1.08] tracking-tight text-balance line-clamp-2">
           <span
-            className="font-semibold text-[2.3rem]"
-            style={{
-              background: 'linear-gradient(180deg, #FFF0C4 0%, #DFBC72 58%, #B9913F 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
+            className={`text-white font-bold ${
+              isLongTitle ? 'text-[1.85rem]' : isMediumTitle ? 'text-[2.2rem]' : 'text-[2.65rem]'
+            }`}
           >
-            Decor &amp; Festas
+            {primary}
           </span>
+          {secondary && (
+            <>
+              {' '}
+              <span
+                className={`font-semibold ${
+                  isLongTitle ? 'text-[1.65rem]' : isMediumTitle ? 'text-[1.95rem]' : 'text-[2.3rem]'
+                }`}
+                style={{
+                  background: 'linear-gradient(180deg, #FFF0C4 0%, #DFBC72 58%, #B9913F 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
+              >
+                {secondary}
+              </span>
+            </>
+          )}
         </h1>
-        <p className="text-white/90 text-[1.22rem] leading-[1.25] font-normal mt-2">
-          Elegância, qualidade e praticidade
-          <br />
-          para o seu evento!
-        </p>
+        {customSlogan ? (
+          <p className="text-white/90 text-[1.15rem] leading-[1.28] font-normal mt-2 line-clamp-2">
+            {trimmedSlogan}
+          </p>
+        ) : (
+          <p className="text-white/90 text-[1.22rem] leading-[1.25] font-normal mt-2">
+            Elegância, qualidade e praticidade
+            <br />
+            para o seu evento!
+          </p>
+        )}
       </div>
 
       {/* Right luxury SVG floral centerpiece, crystal goblets & candles */}

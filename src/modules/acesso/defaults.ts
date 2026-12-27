@@ -244,6 +244,7 @@ export const DEFAULT_COMPANY_INFO: CompanyInfo = {
   chavePix: '',
   chavesPix: [],
   logoDataUrl: '',
+  bannerSlogan: '',
 };
 
 export const DEFAULT_RENTAL_RULES: RentalRules = {

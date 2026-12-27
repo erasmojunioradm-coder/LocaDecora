@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { splitBannerBrandTitle } from '../src/components/brand/HeroBannerArt';
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -50,7 +51,8 @@ describe('Ausência total da marca, repositório e dados pessoais antigos', () =
     const offenders: string[] = [];
     for (const file of files) {
       const content = fs.readFileSync(file, 'utf8');
-      if (legacyRegex.test(content)) {
+      const strippedTags = content.replace(/<[^>]+>/g, '');
+      if (legacyRegex.test(content) || legacyRegex.test(strippedTags)) {
         offenders.push(path.relative(ROOT, file));
       }
     }
@@ -113,5 +115,23 @@ describe('Ausência total da marca, repositório e dados pessoais antigos', () =
       .map((f) => path.relative(ROOT, f))
       .filter((rel) => legacyRegex.test(rel));
     expect(badNames).toEqual([]);
+  });
+
+  it('usa o nome fantasia cadastrado da empresa no banner do dashboard e LocaDecora Er. Jr como padrão', () => {
+    expect(splitBannerBrandTitle('')).toEqual({
+      fullTitle: 'LocaDecora Er. Jr',
+      primary: 'LocaDecora',
+      secondary: 'Er. Jr',
+    });
+    expect(splitBannerBrandTitle('   Festas   da   Ana  ')).toEqual({
+      fullTitle: 'Festas da Ana',
+      primary: 'Festas',
+      secondary: 'da Ana',
+    });
+    expect(splitBannerBrandTitle('Aquarela')).toEqual({
+      fullTitle: 'Aquarela',
+      primary: 'Aquarela',
+      secondary: '',
+    });
   });
 });

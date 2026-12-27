@@ -69,6 +69,7 @@ export interface CompanyInfo {
   chavePix: string;
   chavesPix?: PixKeyEntry[];
   logoDataUrl?: string;
+  bannerSlogan?: string;
 }
 
 export interface RentalRules {

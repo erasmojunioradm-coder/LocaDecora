@@ -623,6 +623,13 @@ export const AdministrationView: React.FC<{
               value={company.cidade ?? ''}
               onChange={(e) => setCompany({ cidade: e.target.value })}
             />
+            <UiInput
+              label="Slogan do banner (opcional)"
+              placeholder="Elegância, qualidade e praticidade para o seu evento!"
+              maxLength={120}
+              value={company.bannerSlogan ?? ''}
+              onChange={(e) => setCompany({ bannerSlogan: e.target.value })}
+            />
             <div className="col-span-3 rounded-2xl bg-[#F5F8FE] border border-[#CED8EC] p-3.5 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 <div className="w-24 h-14 rounded-xl bg-white border border-[#DCE3F2] flex items-center justify-center overflow-hidden shrink-0 px-2">
