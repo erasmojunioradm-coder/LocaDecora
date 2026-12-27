@@ -37,7 +37,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
     useAccessStore.setState({
       company: {
         ...DEFAULT_COMPANY_INFO,
-        nomeFantasia: 'ZiNC Decor & Festas',
+        nomeFantasia: 'Empresa Exemplo',
         cidade: 'São Paulo',
         chavePix: '',
         chavesPix: [],
@@ -66,7 +66,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
         descricao: 'Banco Inter · PJ',
         banco: 'Inter',
       },
-      'Erasmo Admin'
+      'Responsável Admin'
     );
     expect(k1.ok).toBe(true);
     expect(k1.key?.principal).toBe(true);
@@ -90,7 +90,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
         banco: 'Nubank',
         principal: false,
       },
-      'Erasmo Admin'
+      'Responsável Admin'
     );
     expect(k2.ok).toBe(true);
     expect(k2.key?.principal).toBe(false);
@@ -98,12 +98,12 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
     expect(useAccessStore.getState().company.chavePix).toBe('11222333000181');
 
     // 4. Troca a chave principal para o Celular
-    const setRes = store.setPrincipalPixKey(k2.key!.id, 'Erasmo Admin');
+    const setRes = store.setPrincipalPixKey(k2.key!.id, 'Responsável Admin');
     expect(setRes.ok).toBe(true);
     expect(useAccessStore.getState().company.chavePix).toBe('+5511999998888');
 
     // 5. Remove a chave principal e confere que a restante vira principal automaticamente
-    const rmRes = store.removePixKey(k2.key!.id, 'Erasmo Admin');
+    const rmRes = store.removePixKey(k2.key!.id, 'Responsável Admin');
     expect(rmRes.ok).toBe(true);
     expect(useAccessStore.getState().company.chavesPix?.length).toBe(1);
     expect(useAccessStore.getState().company.chavePix).toBe('11222333000181');
@@ -143,7 +143,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
       'locadecora_acesso_v1',
       JSON.stringify({
         company: {
-          nomeFantasia: 'ZiNC Decor & Festas',
+          nomeFantasia: 'Empresa Exemplo',
           cidade: 'São Paulo',
           chavePix: '11222333000181',
           chavesPix: [
@@ -193,7 +193,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
       'locadecora_acesso_v1',
       JSON.stringify({
         company: {
-          nomeFantasia: 'ZiNC Decor & Festas',
+          nomeFantasia: 'Empresa Exemplo',
           cidade: 'São Paulo',
           chavePix: '+5511999998888',
           chavesPix: [
@@ -244,7 +244,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
     // Adiciona duas chaves
     const k1 = store.addPixKey({
       tipo: 'email',
-      chave: 'financeiro@zincfestas.com.br',
+      chave: 'financeiro@example.com',
       descricao: 'E-mail Financeiro',
       principal: true,
     });
@@ -260,19 +260,19 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
     expect(storeModule.getState().company.chavesPix?.length).toBe(2);
 
     // Exclui a chave secundária
-    const rm1 = store.removePixKey(k2.key!.id, 'Erasmo Admin');
+    const rm1 = store.removePixKey(k2.key!.id, 'Responsável Admin');
     expect(rm1.ok).toBe(true);
     expect(storeModule.getState().company.chavesPix?.length).toBe(1);
-    expect(storeModule.getState().company.chavePix).toBe('financeiro@zincfestas.com.br');
+    expect(storeModule.getState().company.chavePix).toBe('financeiro@example.com');
 
     // Exclui a chave principal restante
-    const rm2 = store.removePixKey(k1.key!.id, 'Erasmo Admin');
+    const rm2 = store.removePixKey(k1.key!.id, 'Responsável Admin');
     expect(rm2.ok).toBe(true);
     expect(storeModule.getState().company.chavesPix?.length).toBe(0);
     expect(storeModule.getState().company.chavePix).toBe('');
 
     // Excluir chave inexistente retorna erro
-    const rm3 = store.removePixKey('inexistente', 'Erasmo Admin');
+    const rm3 = store.removePixKey('inexistente', 'Responsável Admin');
     expect(rm3.ok).toBe(false);
     expect(rm3.error).toContain('não encontrada');
   });

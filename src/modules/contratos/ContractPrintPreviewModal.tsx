@@ -246,7 +246,14 @@ export const ContractPrintPreviewModal: React.FC<{
     );
     const body = encodeURIComponent(buildContractWhatsAppText(active));
     const to = encodeURIComponent(active.clienteEmail || '');
-    window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+    const mailtoUrl = `mailto:${to}?subject=${subject}&body=${body}`;
+    const anchor = document.createElement('a');
+    anchor.href = mailtoUrl;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
     onNotify('Abrindo seu programa de e-mail com o contrato preenchido.', 'info');
   };
 

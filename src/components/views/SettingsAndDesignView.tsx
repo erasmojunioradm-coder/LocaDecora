@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Moon, Palette, SlidersHorizontal, Sun } from 'lucide-react';
+import { Check, FileText, Info, Moon, Palette, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
+import { PRODUCT_VERSION } from '../../version';
 import {
   DESIGN_COLOR_TOKENS,
   type SidebarTheme,
@@ -34,6 +35,7 @@ const TABS = [
   'Alertas',
   'Atualizações',
   'Diagnóstico',
+  'Sobre',
 ];
 
 export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
@@ -395,6 +397,121 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
             })}
           </div>
         </UiCard>
+      )}
+
+      {activeTab === 'Sobre' && (
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-4 overflow-y-auto">
+          <UiCard className="p-5 flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E8EEFC] border border-[#CFDCF8] flex items-center justify-center shrink-0">
+                  <Info className="w-5 h-5 text-[#163BB8]" />
+                </div>
+                <div>
+                  <h2 className="text-[1.05rem] font-bold text-[#0E1A3B]">
+                    {BRAND_CONFIG.productName}
+                  </h2>
+                  <p className="text-[0.78rem] text-[#526082]">{BRAND_CONFIG.tagline}</p>
+                </div>
+              </div>
+              <UiStatusTag label={`v${PRODUCT_VERSION}`} bg="#E8EEFC" color="#163BB8" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+                <p className="text-[0.68rem] uppercase tracking-wider text-[#526082]">Versão</p>
+                <p className="font-mono text-[0.9rem] font-bold text-[#0E1A3B] mt-0.5">
+                  {PRODUCT_VERSION}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+                <p className="text-[0.68rem] uppercase tracking-wider text-[#526082]">Licença</p>
+                <p className="font-mono text-[0.9rem] font-bold text-[#0E1A3B] mt-0.5">
+                  {BRAND_CONFIG.license}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#DCE3F2] bg-white p-3.5 space-y-2 text-[0.8rem]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#526082]">Titular / Copyright</span>
+                <span className="font-semibold text-[#0E1A3B]">{BRAND_CONFIG.copyright}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F1F5FC]">
+                <span className="text-[#526082]">Link do projeto</span>
+                {BRAND_CONFIG.projectUrl ? (
+                  <a
+                    href={BRAND_CONFIG.projectUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-[#163BB8] hover:underline truncate max-w-[260px]"
+                  >
+                    {BRAND_CONFIG.projectUrl}
+                  </a>
+                ) : (
+                  <span className="text-[#526082] italic">Ainda não publicado</span>
+                )}
+              </div>
+              {BRAND_CONFIG.supportContact && (
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F1F5FC]">
+                  <span className="text-[#526082]">Contato</span>
+                  <span className="font-semibold text-[#0E1A3B]">{BRAND_CONFIG.supportContact}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-[#F6D58E] bg-[#FFF8E6] p-3.5 flex items-start gap-2.5 text-[0.78rem] text-[#7A530B]">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
+              <p className="leading-relaxed">
+                <strong>Aviso importante:</strong> Software gratuito fornecido &ldquo;no estado em que está&rdquo;, sem garantia de qualquer natureza. Cada empresa é responsável pelos seus dados, backups, contratos, obrigações fiscais e conformidade com a LGPD.
+              </p>
+            </div>
+          </UiCard>
+
+          <UiCard className="p-5 flex flex-col gap-3">
+            <h2 className="flex items-center gap-2 text-[0.98rem] font-bold text-[#0E1A3B]">
+              <FileText className="w-4.5 h-4.5 text-[#163BB8]" />
+              <span>Avisos Legais &amp; Documentação</span>
+            </h2>
+            <p className="text-[0.78rem] text-[#526082] leading-relaxed">
+              Os documentos abaixo acompanham o código-fonte do aplicativo. Os textos legais estão marcados como rascunho (não é aconselhamento jurídico) e devem ser revisados por um advogado antes de distribuição comercial.
+            </p>
+            <div className="space-y-2 mt-1">
+              {[
+                {
+                  file: 'LICENSE',
+                  desc: `Texto integral da licença ${BRAND_CONFIG.license} do ${BRAND_CONFIG.shortName}.`,
+                },
+                {
+                  file: 'THIRD_PARTY_LICENSES.md',
+                  desc: 'Inventário de licenças das bibliotecas de produção e fontes.',
+                },
+                {
+                  file: 'docs/TERMOS_DE_USO.md',
+                  desc: 'Condições de uso gratuito, ausência de garantia e responsabilidades.',
+                },
+                {
+                  file: 'docs/POLITICA_DE_PRIVACIDADE.md',
+                  desc: 'Armazenamento 100% local, LGPD e lista de conexões externas.',
+                },
+                {
+                  file: 'SECURITY.md',
+                  desc: 'Orientações para relato privado de vulnerabilidades.',
+                },
+              ].map((doc) => (
+                <div
+                  key={doc.file}
+                  className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] px-3.5 py-2.5 flex flex-col gap-0.5"
+                >
+                  <span className="font-mono text-[0.78rem] font-bold text-[#163BB8]">
+                    {doc.file}
+                  </span>
+                  <span className="text-[0.74rem] text-[#526082]">{doc.desc}</span>
+                </div>
+              ))}
+            </div>
+          </UiCard>
+        </div>
       )}
 
       <UiModal

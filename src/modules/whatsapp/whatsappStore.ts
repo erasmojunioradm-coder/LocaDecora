@@ -150,7 +150,7 @@ export const DEFAULT_FUNNEL: FunnelCard[] = [
     convidados: 100,
     valorEstimadoCents: 110000,
     origem: 'WhatsApp',
-    responsavel: 'Erasmo',
+    responsavel: 'Responsável Exemplo',
     stage: 'orcamento',
   },
   {

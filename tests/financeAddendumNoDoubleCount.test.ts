@@ -65,7 +65,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     )!;
     expect(adt).not.toBeNull();
 
@@ -101,7 +101,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     )!;
 
     const rentalAfter = useRentalsStore.getState().rentals.find((r) => r.id === rentalBefore.id)!;
@@ -149,7 +149,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     )!;
 
     const rentalAfter = useRentalsStore.getState().rentals.find((r) => r.id === rentalBefore.id)!;
@@ -193,7 +193,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     )!;
 
     useRentalsStore.getState().performReturn(
@@ -204,7 +204,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
           : { lineId: i.id, okQty: i.quantidade, brokenQty: 0, lostQty: 0 }
       ),
       '1 avaria',
-      'Erasmo'
+      'Responsável'
     );
 
     const rentalAfter = useRentalsStore.getState().rentals.find((r) => r.id === rentalBefore.id)!;
@@ -238,7 +238,7 @@ describe('Tarefa 12 — Financeiro não conta o aditivo duas vezes', () => {
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     )!;
 
     const rentalAfter = useRentalsStore.getState().rentals.find((r) => r.id === rentalBefore.id)!;

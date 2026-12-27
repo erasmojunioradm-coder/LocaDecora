@@ -8,6 +8,7 @@ import {
 } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
+import { multiplyCents, percentageOfCents } from '../../shared/utils/money';
 import { nextYearlySequentialCode } from '../../shared/utils/sequence';
 import { useAccessStore } from '../acesso/accessStore';
 import {
@@ -17,17 +18,14 @@ import {
   validateDiscount,
 } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import { ClosedMonthError } from '../financeiro/accountantStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { expandRentalDemandByProduct } from '../locacao/rentalAvailabilityEngine';
-import { isCurrentUserAdmin, useRentalsStore } from '../locacao/rentalsStore';
+import { isCurrentUserAdmin, useRentalsStore, validateRentalDates } from '../locacao/rentalsStore';
 import type { QuoteItemLine, QuoteOptionTier, QuoteRecord, QuoteStatus } from './types';
 
 const STORAGE_KEY = STORAGE_KEYS.orcamentos;
-
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
 
 export const QUOTE_STATUS_META: Record<
   QuoteStatus,
@@ -42,24 +40,25 @@ export const QUOTE_STATUS_META: Record<
 };
 
 export function buildProposalTiers(totalCents: number): QuoteOptionTier[] {
+  const safeTotal = Number.isFinite(totalCents) ? Math.max(0, Math.round(totalCents)) : 0;
   return [
     {
       nome: 'Básico',
       descricao: 'Itens essenciais selecionados (retirada pelo cliente).',
       multiplicador: 0.9,
-      valorTotalCents: Math.round(totalCents * 0.9),
+      valorTotalCents: percentageOfCents(safeTotal, 90),
     },
     {
       nome: 'Completo',
       descricao: 'Proposta selecionada com entrega e conferência da equipe.',
       multiplicador: 1,
-      valorTotalCents: totalCents,
+      valorTotalCents: safeTotal,
     },
     {
       nome: 'Premium',
       descricao: 'Proposta completa + montagem decorativa e peças de destaque.',
       multiplicador: 1.25,
-      valorTotalCents: Math.round(totalCents * 1.25),
+      valorTotalCents: percentageOfCents(safeTotal, 125),
     },
   ];
 }
@@ -224,10 +223,24 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
   quotes: loadQuotes(),
 
   createQuote: (input) => {
-    const subtotalCents = input.itens.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade, 0);
+    const dateError = validateRentalDates(
+      input.dataRetirada,
+      input.dataEvento,
+      input.dataDevolucaoPrevista
+    );
+    if (dateError) {
+      throw new Error(dateError);
+    }
+
+    const subtotalCents = input.itens.reduce(
+      (s, i) => s + multiplyCents(Math.max(0, i.valorUnitarioCents || 0), Math.max(0, i.quantidade || 0)),
+      0
+    );
+    const safeFreteCents = Number.isFinite(input.freteCents) ? Math.max(0, Math.round(input.freteCents)) : 0;
+    const safeDescontoCents = Number.isFinite(input.descontoCents) ? Math.max(0, Math.round(input.descontoCents)) : 0;
 
     // 1. Validação de desconto máximo
-    const discountCheck = validateDiscount(input.descontoCents, subtotalCents);
+    const discountCheck = validateDiscount(safeDescontoCents, subtotalCents);
     if (!discountCheck.ok) {
       logPermissionDenial(
         'Desconto em orçamento',
@@ -259,7 +272,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       }
     }
 
-    const totalCents = Math.max(0, subtotalCents + input.freteCents - input.descontoCents);
+    const totalCents = Math.max(0, subtotalCents + safeFreteCents - safeDescontoCents);
     const numero = nextYearlySequentialCode(
       'ORC',
       get().quotes.map((q) => q.numero),
@@ -313,10 +326,10 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       atendente: input.atendente,
       itens: input.itens,
       subtotalCents,
-      freteCents: input.freteCents,
-      descontoCents: input.descontoCents,
+      freteCents: safeFreteCents,
+      descontoCents: safeDescontoCents,
       totalCents,
-      sinalPercent: input.sinalPercent,
+      sinalPercent: Number.isFinite(input.sinalPercent) ? Math.max(0, Math.min(100, input.sinalPercent)) : 0,
       mostrarValorUnitario: input.mostrarValorUnitario,
       opcoesProposta: buildProposalTiers(totalCents),
       opcaoHoldId: firstHoldId,
@@ -430,7 +443,7 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
       };
     }
 
-    const sinalSugeridoCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
+    const sinalSugeridoCents = percentageOfCents(quote.totalCents, quote.sinalPercent);
     const optionHolds = useAdvancedRentalsStore.getState().optionHolds;
 
     let createdRental;
@@ -491,10 +504,15 @@ export const useQuotesStore = create<QuotesStoreState>((set, get) => ({
         }
       );
     } catch (err) {
-      const canAdminOverride = isCurrentUserAdmin();
+      const errorMessage =
+        err instanceof Error ? err.message : 'Conflito de estoque impede a conversão do orçamento.';
+      const isStockConflict =
+        !(err instanceof ClosedMonthError) &&
+        /estoque|conflito|indispon|dispon/i.test(errorMessage);
+      const canAdminOverride = isCurrentUserAdmin() && isStockConflict;
       return {
         ok: false,
-        error: err instanceof Error ? err.message : 'Conflito de estoque impede a conversão do orçamento.',
+        error: errorMessage,
         canAdminOverride,
       };
     }

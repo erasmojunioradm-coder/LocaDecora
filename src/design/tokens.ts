@@ -79,7 +79,7 @@ export const APP_VERSION = PRODUCT_VERSION;
 export const DEMO_USER_NAME = 'Responsável Exemplo';
 
 /**
- * Ordem FIXA do menu exatamente conforme ZiNC Guia Mestre v2.1 (Prompt 2).
+ * Ordem FIXA do menu lateral do LocaDecora Er. Jr.
  * Menu reto, sem submenus: sub-seções viram abas internas em cada tela.
  */
 export const NAV_ITEMS: NavItemDef[] = [

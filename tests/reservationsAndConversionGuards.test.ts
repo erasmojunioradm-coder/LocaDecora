@@ -21,8 +21,8 @@ function resetAllStores(): void {
     users: [
       {
         id: 'usr-admin-demo',
-        nome: 'Erasmo Júnior',
-        email: 'erasmo.teste@zinc.com.br',
+        nome: 'Responsável Exemplo',
+        email: 'teste.um@example.com',
         telefone: '(11) 98888-1000',
         cargo: 'Administrador',
         papelId: 'admin',
@@ -35,7 +35,7 @@ function resetAllStores(): void {
       {
         id: 'usr-atend-demo',
         nome: 'Ana Paula Mendes',
-        email: 'ana.teste@zinc.com.br',
+        email: 'ana.teste@example.com',
         telefone: '(11) 97777-2020',
         cargo: 'Consultora de Eventos',
         papelId: 'atendimento',
@@ -233,12 +233,12 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     // Administrador sem confirmação explícita também é bloqueado
     useAccessStore.setState({ currentUserId: 'usr-admin-demo' });
     expect(() =>
-      useRentalsStore.getState().createRental(payload, 'Erasmo Júnior')
+      useRentalsStore.getState().createRental(payload, 'Responsável Exemplo')
     ).toThrow(/Conflito de estoque/);
 
     // Administrador autorizando exceção cria a locação e grava histórico + auditoria
     const beforeLogs = useAccessStore.getState().auditLogs.length;
-    const created = useRentalsStore.getState().createRental(payload, 'Erasmo Júnior', {
+    const created = useRentalsStore.getState().createRental(payload, 'Responsável Exemplo', {
       allowStockConflict: true,
       conflictReason: 'Reposição extra combinada com parceiro.',
     });
@@ -268,7 +268,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
       dataEvento: '2027-05-15',
       dataDevolucaoPrevista: '2027-05-17',
       validadeAte: '2027-05-10',
-      atendente: 'Erasmo Júnior',
+      atendente: 'Responsável Exemplo',
       holdOption24h: true,
       itens: [
         {
@@ -343,7 +343,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     ).toBe('convertida');
 
     // Bloqueia dupla conversão mesmo se alguém tentar novamente
-    const dupConv = useQuotesStore.getState().convertQuoteToRental(qValid.id, 'Erasmo Júnior');
+    const dupConv = useQuotesStore.getState().convertQuoteToRental(qValid.id, 'Responsável Exemplo');
     expect(dupConv.ok).toBe(false);
     expect(dupConv.error).toContain('já foi convertido');
 
@@ -393,7 +393,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     ).toBe('liberada');
 
     // Bloqueia converter orçamento recusado
-    const refusedConv = useQuotesStore.getState().convertQuoteToRental(qHoldToRefuse.id, 'Erasmo Júnior');
+    const refusedConv = useQuotesStore.getState().convertQuoteToRental(qHoldToRefuse.id, 'Responsável Exemplo');
     expect(refusedConv.ok).toBe(false);
     expect(refusedConv.error).toContain('recusado');
 
@@ -429,12 +429,12 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
       observacoes: '',
     });
     expect(isQuoteExpired(overdueQuote)).toBe(true);
-    const overdueConv = useQuotesStore.getState().convertQuoteToRental(overdueQuote.id, 'Erasmo Júnior');
+    const overdueConv = useQuotesStore.getState().convertQuoteToRental(overdueQuote.id, 'Responsável Exemplo');
     expect(overdueConv.ok).toBe(false);
     expect(overdueConv.error).toMatch(/vencido|expirado/i);
 
     useQuotesStore.getState().updateQuoteStatus(overdueQuote.id, 'expirado');
-    const explicitExpConv = useQuotesStore.getState().convertQuoteToRental(overdueQuote.id, 'Erasmo Júnior');
+    const explicitExpConv = useQuotesStore.getState().convertQuoteToRental(overdueQuote.id, 'Responsável Exemplo');
     expect(explicitExpConv.ok).toBe(false);
     expect(explicitExpConv.error).toMatch(/expirado/i);
   });
@@ -469,7 +469,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
 
     // Conversão válida com kit gera locação real e bloqueia re-conversão
     const kit = useKitsGalleryStore.getState().kits.find((k) => k.ativo)!;
-    const valid = useWhatsAppStore.getState().convertFunnelCardToRental('fn-2', 'Erasmo Júnior', {
+    const valid = useWhatsAppStore.getState().convertFunnelCardToRental('fn-2', 'Responsável Exemplo', {
       clienteId: 'cli-1',
       itens: [{ productId: kit.id, tipo: 'kit', quantidade: 1 }],
       dataRetirada: '2027-07-09',
@@ -482,7 +482,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     expect(rental.itens[0].tipo).toBe('kit');
     expect(rental.itens[0].nome).toContain(kit.nome);
 
-    const dup = useWhatsAppStore.getState().convertFunnelCardToRental('fn-2', 'Erasmo Júnior', {
+    const dup = useWhatsAppStore.getState().convertFunnelCardToRental('fn-2', 'Responsável Exemplo', {
       clienteId: 'cli-1',
       itens: [{ productId: kit.id, tipo: 'kit', quantidade: 1 }],
     });
@@ -492,7 +492,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
   it('renderiza NewRentalWizard, QuotesView e WhatsAppView em SSR sem erros', () => {
     const wizardHtml = renderToStaticMarkup(
       React.createElement(NewRentalWizard, {
-        actorName: 'Erasmo Júnior',
+        actorName: 'Responsável Exemplo',
         onFinished: () => {},
         onNotify: () => {},
       })
@@ -501,7 +501,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
 
     const quotesHtml = renderToStaticMarkup(
       React.createElement(QuotesView, {
-        actorName: 'Erasmo Júnior',
+        actorName: 'Responsável Exemplo',
         onNotify: () => {},
         onOpenRentals: () => {},
       })
@@ -510,7 +510,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
 
     const waHtml = renderToStaticMarkup(
       React.createElement(WhatsAppView, {
-        actorName: 'Erasmo Júnior',
+        actorName: 'Responsável Exemplo',
         onNotify: () => {},
       })
     );

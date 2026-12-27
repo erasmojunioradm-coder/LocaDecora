@@ -168,7 +168,7 @@ describe('Estoque e Motor Base de Disponibilidade (Prompt 7)', () => {
 
     const html = renderToStaticMarkup(
       React.createElement(StockInventoryTab, {
-        actorName: 'Erasmo Júnior',
+        actorName: 'Responsável Exemplo',
         onNotify: () => {},
       })
     );

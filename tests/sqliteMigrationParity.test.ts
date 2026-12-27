@@ -100,7 +100,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
     }
   });
 
-  function createTempDir(prefix = 'zinc-sec-'): string {
+  function createTempDir(prefix = 'ld-sec-'): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
     tempDirs.push(dir);
     return dir;
@@ -109,7 +109,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
   // 1. SecretsVaultManager & safeStorage Fail-Closed
   describe('SecretsVaultManager (Cofre Criptografado do SO)', () => {
     it('grava segredo cifrado com safeStorage, nunca armazena texto puro em disco e mascara na resposta', () => {
-      const userDataDir = createTempDir('zinc-vault-');
+      const userDataDir = createTempDir('ld-vault-');
       const vaultPath = path.join(userDataDir, 'secrets.enc.json');
       const mockSafe = createMockSafeStorage(true);
       const vault = new SecretsVaultManager(vaultPath, mockSafe);
@@ -140,7 +140,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
     });
 
     it('opera fail-closed: recusa gravação caso criptografia de SO não esteja disponível', () => {
-      const userDataDir = createTempDir('zinc-vault-fail-');
+      const userDataDir = createTempDir('ld-vault-fail-');
       const vaultPath = path.join(userDataDir, 'secrets.enc.json');
       const unavailableSafe = createMockSafeStorage(false);
       const vault = new SecretsVaultManager(vaultPath, unavailableSafe);
@@ -186,7 +186,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
   // 3. SQLite Database Manager Migration #003 & Snapshots
   describe('SqliteDatabaseManager & Migração #003', () => {
     it('aplica migração #003 criando module_snapshots e locadecora_migrations_audit com integridade', async () => {
-      const dbPath = path.join(createTempDir('zinc-db-'), 'locadecora.sqlite');
+      const dbPath = path.join(createTempDir('ld-db-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
       try {
         manager.init();
@@ -246,7 +246,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
   // 4. End-to-End Migration com Paridade Total Antes × Depois e Rollback
   describe('runSafeLocalStorageToDatabaseMigration (Etapa 0)', () => {
     it('migra dados legados do localStorage para SQLite com 100% de paridade e limpa chaves antigas', async () => {
-      const dbPath = path.join(createTempDir('zinc-mig-'), 'locadecora.sqlite');
+      const dbPath = path.join(createTempDir('ld-mig-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
       const repo = createSqliteTestRepo(manager);
 
@@ -333,7 +333,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
     });
 
     it('executa rollback automático quando há divergência de paridade e mantém o localStorage intacto', async () => {
-      const dbPath = path.join(createTempDir('zinc-rollback-'), 'locadecora.sqlite');
+      const dbPath = path.join(createTempDir('ld-rollback-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
       const repo = createSqliteTestRepo(manager);
 
@@ -414,7 +414,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
 
     it('marca IDs demo de fábrica no extrator relacional e limpa todos no SQLite preservando registros reais', async () => {
       const { extractRelationalBatchesForModule } = await import('../src/data/relationalExtractor');
-      const dbPath = path.join(createTempDir('zinc-demo-rel-'), 'locadecora.sqlite');
+      const dbPath = path.join(createTempDir('ld-demo-rel-'), 'locadecora.sqlite');
       const manager = new SqliteDatabaseManager(dbPath);
 
       try {

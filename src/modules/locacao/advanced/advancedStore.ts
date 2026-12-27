@@ -8,6 +8,7 @@ import {
 } from '../../../shared/storage/safeLocalStorage';
 import { generateId } from '../../../shared/utils/codes';
 import { todayLocal } from '../../../shared/utils/dates';
+import { multiplyCents } from '../../../shared/utils/money';
 import { nextYearlySequentialCode } from '../../../shared/utils/sequence';
 import { hasSensitivePermission, logPermissionDenial } from '../../acesso/permissions';
 import type { RentalRules } from '../../acesso/types';
@@ -276,14 +277,23 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
           valorReposicaoCents: number;
         }
       | undefined;
-    if (input.tipo === 'acrescentar_item' && input.itemProductId && input.itemQtd && input.itemQtd > 0) {
+    const safeItemQtd =
+      typeof input.itemQtd === 'number' && Number.isFinite(input.itemQtd)
+        ? Math.floor(input.itemQtd)
+        : 0;
+    const safeItemUnitCents =
+      typeof input.itemUnitCents === 'number' && Number.isFinite(input.itemUnitCents)
+        ? Math.max(0, Math.round(input.itemUnitCents))
+        : undefined;
+
+    if (input.tipo === 'acrescentar_item' && input.itemProductId && safeItemQtd > 0) {
       const catalog = useCatalogStore.getState().items;
       const product = catalog.find((p) => p.id === input.itemProductId);
       if (product) {
         const kits = useKitsGalleryStore.getState().kits;
         const existingInRental =
           expandRentalDemandByProduct(rental.itens, kits).get(product.id) ?? 0;
-        const totalNeeded = existingInRental + input.itemQtd;
+        const totalNeeded = existingInRental + safeItemQtd;
         const { maintenanceOrders, thirdPartyItems } = useStockStore.getState();
         const avail = checkItemAvailabilityForRental(
           product,
@@ -304,7 +314,7 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
         if (avail.availableQty < totalNeeded) {
           const dispExtra = Math.max(0, avail.availableQty - existingInRental);
           set({
-            lastAddendumError: `Sem estoque suficiente de ${product.nome} no período da locação (precisa +${input.itemQtd}, disponível extra: ${dispExtra}).`,
+            lastAddendumError: `Sem estoque suficiente de ${product.nome} no período da locação (precisa +${safeItemQtd}, disponível extra: ${dispExtra}).`,
           });
           return null;
         }
@@ -312,14 +322,17 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
           productId: product.id,
           codigo: product.codigo,
           nome: product.nome,
-          quantidade: input.itemQtd,
-          valorUnitarioCents: input.itemUnitCents ?? product.valorLocacaoCents,
+          quantidade: safeItemQtd,
+          valorUnitarioCents: safeItemUnitCents ?? product.valorLocacaoCents,
           valorReposicaoCents: product.valorReposicaoCents,
         };
       }
     }
 
-    let diferencaCents = input.manualDiffCents ?? 0;
+    let diferencaCents =
+      typeof input.manualDiffCents === 'number' && Number.isFinite(input.manualDiffCents)
+        ? Math.round(input.manualDiffCents)
+        : 0;
     if (input.tipo === 'prorrogar_devolucao' && input.novaDataDevolucao) {
       const ext = computeExtensionFeeCents(
         rental.totalCents,
@@ -328,8 +341,22 @@ export const useAdvancedRentalsStore = create<AdvancedRentalsStoreState>((set, g
         rules
       );
       diferencaCents = ext.feeCents;
-    } else if (input.tipo === 'acrescentar_item' && input.itemUnitCents && input.itemQtd) {
-      diferencaCents = input.itemUnitCents * input.itemQtd;
+    } else if (
+      input.tipo === 'acrescentar_item' &&
+      addedItemPayload &&
+      input.manualDiffCents === undefined
+    ) {
+      diferencaCents = multiplyCents(
+        addedItemPayload.valorUnitarioCents,
+        addedItemPayload.quantidade
+      );
+    } else if (
+      input.tipo === 'acrescentar_item' &&
+      safeItemUnitCents !== undefined &&
+      safeItemQtd > 0 &&
+      input.manualDiffCents === undefined
+    ) {
+      diferencaCents = multiplyCents(safeItemUnitCents, safeItemQtd);
     }
 
     if (diferencaCents !== 0) {

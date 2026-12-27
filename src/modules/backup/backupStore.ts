@@ -23,6 +23,7 @@ import {
   setDatabaseCacheEntry,
 } from '../../shared/storage/safeLocalStorage';
 import {
+  bytesToBase64,
   listAllSignedAttachments,
   restoreSerializedSignedAttachments,
   saveSignedAttachment,
@@ -136,10 +137,6 @@ function loadState(): PersistedBackupState {
   if (res.status === 'ok') {
     const parsed = res.value;
     const mergedSettings: BackupSettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-    // Remove o antigo caminho padrão incompleto, mantendo pastas reais escolhidas pelo usuário
-    if (mergedSettings.extraFolderPath === 'Documentos/ZiNC Backups') {
-      mergedSettings.extraFolderPath = '';
-    }
     return {
       settings: mergedSettings,
       backups: parsed.backups ?? [],
@@ -498,6 +495,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
               volatilePrivateToken = '';
               get().updateSettings({ tokenVaultHint: res.maskedHint || masked });
             } else {
+              volatilePrivateToken = '';
               get().updateSettings({ tokenVaultHint: '' });
               set({
                 checkState: 'error',
@@ -508,6 +506,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
             }
           })
           .catch(() => {
+            volatilePrivateToken = '';
             get().updateSettings({ tokenVaultHint: '' });
           });
         return;
@@ -610,13 +609,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const extraPath = get().settings.extraFolderPath?.trim();
       if (extraPath && typeof window !== 'undefined' && window.ldDesktop?.saveBackupToExtraFolder) {
         try {
-          let binary = '';
-          const bytes = new Uint8Array(zipBytes);
-          const len = bytes.byteLength;
-          for (let i = 0; i < len; i++) {
-            binary += String.fromCharCode(bytes[i]);
-          }
-          const zipBase64 = btoa(binary);
+          const zipBase64 = bytesToBase64(new Uint8Array(zipBytes));
           const saveRes = await window.ldDesktop.saveBackupToExtraFolder({
             targetDirectory: extraPath,
             fileName,
@@ -812,19 +805,27 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         };
       }
       if (Array.isArray(verified.data.__ldContractAttachments)) {
-        await restoreSerializedSignedAttachments(
-          verified.data.__ldContractAttachments as SerializedSignedAttachment[]
-        );
+        try {
+          await restoreSerializedSignedAttachments(
+            verified.data.__ldContractAttachments as SerializedSignedAttachment[]
+          );
+        } catch {
+          // Dados principais já restaurados; ignora falha parcial em anexos
+        }
       }
       if (envelopeRes.zipAttachments && envelopeRes.zipAttachments.length > 0) {
         for (const att of envelopeRes.zipAttachments) {
-          await saveSignedAttachment({
-            storageKey: att.storageKey,
-            fileName: att.fileName,
-            mimeType: att.mimeType,
-            bytes: att.bytes,
-            savedAtIso: att.savedAtIso,
-          });
+          try {
+            await saveSignedAttachment({
+              storageKey: att.storageKey,
+              fileName: att.fileName,
+              mimeType: att.mimeType,
+              bytes: att.bytes,
+              savedAtIso: att.savedAtIso,
+            });
+          } catch {
+            // Mantém restauração dos demais anexos e do snapshot principal
+          }
         }
       }
       if (isDatabaseRuntimeActive()) {
@@ -941,11 +942,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
   deleteBackup: (backupId) =>
     set((state) => {
       const backups = state.backups.filter((b) => b.id !== backupId);
+      const lastRealBackup = backups.find((b) => !b.isTrainingBackup && b.reason !== 'treinamento');
       const next: PersistedBackupState = {
         ...state,
         settings: {
           ...state.settings,
-          lastBackupAtIso: backups[0]?.createdAtIso ?? null,
+          lastBackupAtIso: lastRealBackup?.createdAtIso ?? null,
         },
         backups,
       };
@@ -965,16 +967,23 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
         message: 'Sem conexão com a internet no momento. O sistema continua funcionando normalmente.',
       };
     } else if (typeof window !== 'undefined' && window.ldDesktop?.checkDesktopUpdate) {
-      const ipcRes = await window.ldDesktop.checkDesktopUpdate({
-        owner: settings.githubOwner,
-        repo: settings.githubRepo,
-        useStoredToken: settings.isPrivateRepo,
-      });
-      res = {
-        status: ipcRes.status,
-        message: ipcRes.message,
-        release: ipcRes.release,
-      };
+      try {
+        const ipcRes = await window.ldDesktop.checkDesktopUpdate({
+          owner: settings.githubOwner,
+          repo: settings.githubRepo,
+          useStoredToken: settings.isPrivateRepo,
+        });
+        res = {
+          status: ipcRes.status,
+          message: ipcRes.message,
+          release: ipcRes.release,
+        };
+      } catch {
+        res = {
+          status: 'error',
+          message: 'Não foi possível consultar atualizações no momento.',
+        };
+      }
     } else {
       res = await fetchLatestGithubRelease({
         owner: settings.githubOwner,

@@ -22,10 +22,10 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     const store = usePdvStore.getState();
 
     // Turno 1: abre com R$ 100,00 e vende R$ 190,50 em dinheiro
-    store.openRegister(10000, 'Erasmo');
+    store.openRegister(10000, 'Responsável');
     const s1 = store.completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente Anterior',
       itens: [
         {
@@ -48,7 +48,7 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     expect(usePdvStore.getState().pastRegisters[0]?.valorEsperadoCents).toBe(29050);
 
     // Turno 2: abre com R$ 0,00 -> esperado deve ser exatamente R$ 0,00 (venda antiga preservada)
-    store.openRegister(0, 'Erasmo');
+    store.openRegister(0, 'Responsável');
     expect(usePdvStore.getState().computeExpectedRegisterCash()).toBe(0);
     expect(usePdvStore.getState().sales.length).toBe(1);
   });
@@ -57,10 +57,10 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     const store = usePdvStore.getState();
 
     // Venda antiga (turno 1 já fechado) de R$ 190,50
-    store.openRegister(0, 'Erasmo');
+    store.openRegister(0, 'Responsável');
     store.completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente 1',
       itens: [
         {
@@ -78,10 +78,10 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     store.closeRegister(19050);
 
     // Turno 2: abre com R$ 2,00 e vende R$ 48,00 em dinheiro
-    store.openRegister(200, 'Erasmo');
+    store.openRegister(200, 'Responsável');
     const sale2 = store.completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente Teste',
       itens: [
         {
@@ -110,7 +110,7 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     usePdvStore.setState({
       register: {
         id: 'cx-aberto-legado',
-        operador: 'Erasmo',
+        operador: 'Responsável',
         abertoEm: '21/12 19:00',
         valorInicialCents: 200,
         status: 'aberto',
@@ -121,8 +121,8 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
           id: 'legacy-1',
           numero: 'PDV-2026-0001',
           dataHora: '20/12 10:00',
-          operador: 'Erasmo',
-          vendedor: 'Erasmo',
+          operador: 'Responsável',
+          vendedor: 'Responsável',
           clienteNome: 'Legado',
           itens: [],
           subtotalCents: 19050,
@@ -142,8 +142,8 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
 
     // Nova venda no mesmo caixa aberto ganha registerId e soma corretamente
     usePdvStore.getState().completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Novo',
       itens: [
         {
@@ -163,7 +163,7 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
 
   it('inclui recebimentos de locação em dinheiro no caixa aberto e ignora Pix', () => {
     const store = usePdvStore.getState();
-    store.openRegister(1000, 'Erasmo'); // R$ 10,00
+    store.openRegister(1000, 'Responsável'); // R$ 10,00
 
     const rentals = useRentalsStore.getState().rentals;
     const targetCash = rentals.find((r) => r.saldoCents > 0);
@@ -172,13 +172,13 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     expect(targetPix).toBeDefined();
 
     const cashAmount = targetCash!.saldoCents;
-    const resCash = store.receiveRentalBalance(targetCash!.id, 'dinheiro', 'Erasmo');
+    const resCash = store.receiveRentalBalance(targetCash!.id, 'dinheiro', 'Responsável');
     expect(resCash.ok).toBe(true);
     expect(usePdvStore.getState().computeExpectedRegisterCash()).toBe(1000 + cashAmount);
     expect(usePdvStore.getState().getExpectedRegisterCashBreakdown().recebimentosLocacaoCents).toBe(cashAmount);
 
     // Recebimento via Pix não altera dinheiro físico na gaveta
-    const resPix = store.receiveRentalBalance(targetPix!.id, 'pix', 'Erasmo');
+    const resPix = store.receiveRentalBalance(targetPix!.id, 'pix', 'Responsável');
     expect(resPix.ok).toBe(true);
     expect(usePdvStore.getState().computeExpectedRegisterCash()).toBe(1000 + cashAmount);
   });
@@ -187,10 +187,10 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     const store = usePdvStore.getState();
 
     // Turno 1: abre com R$ 50,00 e vende R$ 30,00 em dinheiro
-    store.openRegister(5000, 'Erasmo');
+    store.openRegister(5000, 'Responsável');
     const prevSale = store.completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente Turno 1',
       itens: [
         {
@@ -209,10 +209,10 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     store.closeRegister(8000);
 
     // Turno 2: abre com R$ 100,00 e vende R$ 40,00 em dinheiro -> esperado R$ 140,00
-    store.openRegister(10000, 'Erasmo');
+    store.openRegister(10000, 'Responsável');
     const curSale = store.completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente Turno 2',
       itens: [
         {
@@ -230,11 +230,11 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     expect(usePdvStore.getState().computeExpectedRegisterCash()).toBe(14000);
 
     // Estornar venda do turno ATUAL volta o esperado para R$ 100,00 (sem descontar 2x!)
-    expect(store.refundSale(curSale.sale!.id, 'Desistiu', 'Erasmo').ok).toBe(true);
+    expect(store.refundSale(curSale.sale!.id, 'Desistiu', 'Responsável').ok).toBe(true);
     expect(usePdvStore.getState().computeExpectedRegisterCash()).toBe(10000);
 
     // Estornar venda do turno ANTERIOR tira R$ 30,00 da gaveta aberta (R$ 70,00)
-    expect(store.refundSale(prevSale.sale!.id, 'Devolução', 'Erasmo').ok).toBe(true);
+    expect(store.refundSale(prevSale.sale!.id, 'Devolução', 'Responsável').ok).toBe(true);
     const breakdown = usePdvStore.getState().getExpectedRegisterCashBreakdown();
     expect(breakdown.estornosTurnoAnteriorCents).toBe(3000);
     expect(breakdown.esperadoCents).toBe(7000);

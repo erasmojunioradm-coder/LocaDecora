@@ -41,7 +41,7 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
 
     try {
       const sameRes = await fetchLatestGithubRelease({
-        owner: 'usuario',
+        owner: 'erasmojunioradm-coder',
         repo: 'LocaDecora',
         currentVersion: '1.30.4',
       });
@@ -50,7 +50,7 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
       expect(sameRes.message).toBe('Você já está na versão mais recente (v1.30.4).');
 
       const newerRes = await fetchLatestGithubRelease({
-        owner: 'usuario',
+        owner: 'erasmojunioradm-coder',
         repo: 'LocaDecora',
         currentVersion: '1.30.3',
       });

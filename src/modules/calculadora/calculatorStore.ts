@@ -18,10 +18,6 @@ interface PersistedCalculatorState {
   saved: SavedCalculation[];
 }
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function sanitizeRatios(raw?: Partial<CalculatorRatios>): CalculatorRatios {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const num = (val: unknown, fallback: number, min: number, max: number): number =>
@@ -73,6 +69,7 @@ interface CalculatorStoreState extends PersistedCalculatorState {
   deleteSimulation: (id: string) => void;
   updateRatios: (patch: Partial<CalculatorRatios>) => void;
   resetRatios: () => void;
+  resetDemoCalculator: () => void;
 }
 
 const initial = loadState();
@@ -132,6 +129,15 @@ export const useCalculatorStore = create<CalculatorStoreState>((set) => ({
       saveState(next);
       return next;
     }),
+
+  resetDemoCalculator: () => {
+    const next: PersistedCalculatorState = {
+      ratios: { ...DEFAULT_CALC_RATIOS },
+      saved: [],
+    };
+    saveState(next);
+    set(next);
+  },
 }));
 
 registerStoreRehydrator(CALCULATOR_STORAGE_KEY, () => {

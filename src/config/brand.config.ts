@@ -3,6 +3,7 @@ export interface ProductBrandConfig {
   shortName: string;
   tagline: string;
   copyright: string;
+  license: string;
   documentFooter: string;
   supportContact: string;
   projectUrl: string;
@@ -22,9 +23,10 @@ export const BRAND_CONFIG: ProductBrandConfig = {
   shortName: 'LocaDecora',
   tagline: 'Gestão completa para locação de decoração e festas',
   copyright: getProductCopyright(),
+  license: 'MIT',
   documentFooter: 'Gerado pelo LocaDecora Er. Jr',
-  supportContact: '',
-  projectUrl: '',
+  supportContact: 'https://github.com/erasmojunioradm-coder/LocaDecora/issues',
+  projectUrl: 'https://github.com/erasmojunioradm-coder/LocaDecora',
 };
 
 export const DEFAULT_COMPANY_DISPLAY_NAME = 'Sua empresa';

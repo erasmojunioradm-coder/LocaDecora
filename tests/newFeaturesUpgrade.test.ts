@@ -24,7 +24,7 @@ function setAdminUser(roleId: RoleId = 'admin') {
   const user: TeamUser = {
     id: `user-${roleId}`,
     nome: 'Admin Upgrade',
-    email: `${roleId}@zinc.local`,
+    email: `${roleId}@example.com`,
     telefone: '(11) 99999-0000',
     cargo: roleId,
     papelId: roleId,

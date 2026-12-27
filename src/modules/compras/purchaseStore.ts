@@ -25,10 +25,6 @@ interface PersistedPurchaseState {
   nextSeq: number;
 }
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function loadState(): PersistedPurchaseState {
   const res = safeReadJson(PURCHASES_STORAGE_KEY, (val): val is Partial<PersistedPurchaseState> =>
     isPlainObject(val)
@@ -70,6 +66,7 @@ interface PurchaseStoreState extends PersistedPurchaseState {
     receivedDate?: LocalDate;
   }) => { updatedOrder: PurchaseOrder | null; totalUnitsEntered: number; payableCreated: boolean };
   cancelOrder: (orderId: string) => void;
+  resetDemoPurchases: () => void;
 }
 
 const initial = loadState();
@@ -82,13 +79,24 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
     const year = Number(today.slice(0, 4)) || new Date().getFullYear();
     const seq = get().nextSeq;
     const itens: PurchaseOrderItem[] = input.itens
-      .filter((i) => i.quantidade > 0)
+      .filter((i) => typeof i.quantidade === 'number' && Number.isFinite(i.quantidade) && i.quantidade > 0)
       .map((i) => ({
         ...i,
         quantidade: Math.max(1, Math.round(i.quantidade)),
         quantidadeRecebida: 0,
-        custoUnitarioCents: Math.max(0, Math.round(i.custoUnitarioCents || 0)),
+        custoUnitarioCents:
+          typeof i.custoUnitarioCents === 'number' && Number.isFinite(i.custoUnitarioCents)
+            ? Math.max(0, Math.round(i.custoUnitarioCents))
+            : 0,
       }));
+    const freteCents =
+      typeof input.freteCents === 'number' && Number.isFinite(input.freteCents)
+        ? Math.max(0, Math.round(input.freteCents))
+        : 0;
+    const descontoCents =
+      typeof input.descontoCents === 'number' && Number.isFinite(input.descontoCents)
+        ? Math.max(0, Math.round(input.descontoCents))
+        : 0;
 
     const order: PurchaseOrder = {
       id: `cmp-${generateId().slice(0, 8)}`,
@@ -99,9 +107,9 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
       status: 'rascunho',
       dataEmissao: today,
       previsaoEntrega: input.previsaoEntrega || today,
-      freteCents: Math.max(0, Math.round(input.freteCents || 0)),
-      descontoCents: Math.max(0, Math.round(input.descontoCents || 0)),
-      totalCents: computeOrderTotalCents(itens, input.freteCents, input.descontoCents),
+      freteCents,
+      descontoCents,
+      totalCents: computeOrderTotalCents(itens, freteCents, descontoCents),
       observacoes: (input.observacoes ?? '').trim(),
       itens,
     };
@@ -140,8 +148,11 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
 
     const updatedItems = target.itens.map((item) => {
       const pending = Math.max(0, item.quantidade - item.quantidadeRecebida);
+      const rawReq = input.receivedByProductId?.[item.productId];
       const requested = input.receivedByProductId
-        ? Math.max(0, Math.floor(input.receivedByProductId[item.productId] ?? 0))
+        ? typeof rawReq === 'number' && Number.isFinite(rawReq)
+          ? Math.max(0, Math.floor(rawReq))
+          : 0
         : pending;
       const toEnter = Math.min(pending, requested);
       if (toEnter > 0) {
@@ -223,6 +234,12 @@ export const usePurchaseStore = create<PurchaseStoreState>((set, get) => ({
       ),
       nextSeq: get().nextSeq,
     };
+    saveState(next);
+    set(next);
+  },
+
+  resetDemoPurchases: () => {
+    const next: PersistedPurchaseState = { orders: [], nextSeq: 1 };
     saveState(next);
     set(next);
   },

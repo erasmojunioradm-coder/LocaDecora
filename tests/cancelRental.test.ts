@@ -497,7 +497,7 @@ describe('Tarefa 17 — Cancelamento de locação', () => {
       {
         clienteNome: rental.clienteNome,
         clienteDataUrl: 'data:image/png;base64,abc',
-        empresaNome: 'ZiNC',
+        empresaNome: 'Empresa Exemplo',
         empresaDataUrl: 'data:image/png;base64,def',
       },
       'Atendente'

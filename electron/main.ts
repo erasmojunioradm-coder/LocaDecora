@@ -273,21 +273,35 @@ function createWindow(): void {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    const allowedPrefixes = [
-      'https://wa.me/',
-      'https://github.com/',
-      'https://maps.google.com/',
-      'https://www.google.com/maps/',
-    ];
-    if (allowedPrefixes.some((prefix) => url.startsWith(prefix))) {
-      void shell.openExternal(url);
+    try {
+      const parsed = new URL(url);
+      const isAllowedHttps =
+        parsed.protocol === 'https:' &&
+        (parsed.hostname === 'wa.me' ||
+          parsed.hostname === 'github.com' ||
+          parsed.hostname === 'maps.google.com' ||
+          (parsed.hostname === 'www.google.com' && parsed.pathname.startsWith('/maps/')));
+      const isAllowedMailto = parsed.protocol === 'mailto:';
+      if (isAllowedHttps || isAllowedMailto) {
+        void shell.openExternal(url);
+      }
+    } catch {
+      // Ignora URL inválida
     }
     return { action: 'deny' };
   });
 
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
-    const appOrigin = isDev ? 'http://localhost:3000' : 'file://';
-    if (!targetUrl.startsWith(appOrigin)) {
+    try {
+      const parsed = new URL(targetUrl);
+      if (isDev) {
+        if (parsed.origin !== 'http://localhost:3000') {
+          event.preventDefault();
+        }
+      } else if (parsed.protocol !== 'file:') {
+        event.preventDefault();
+      }
+    } catch {
       event.preventDefault();
     }
   });
@@ -391,6 +405,33 @@ function registerIpcHandlers(): void {
     return getSecretsVault().deleteSecret(parsed.key);
   });
 
+  const approvedBackupDirs = new Set<string>();
+  const registerApprovedBackupDir = (dirPath: string): void => {
+    try {
+      approvedBackupDirs.add(fs.realpathSync(path.resolve(dirPath)));
+    } catch {
+      // Ignora pasta inexistente
+    }
+  };
+  const isPathInsideApprovedBackupDir = (realFilePath: string): boolean => {
+    const baseDirs: string[] = [
+      ...approvedBackupDirs,
+      app.getPath('userData'),
+      app.getPath('downloads'),
+    ];
+    for (const dir of baseDirs) {
+      try {
+        const realDir = fs.realpathSync(path.resolve(dir));
+        if (realFilePath.startsWith(`${realDir}${path.sep}`)) {
+          return true;
+        }
+      } catch {
+        // Ignora diretório inacessível
+      }
+    }
+    return false;
+  };
+
   ipcMain.handle('ld:backup:saveExtraFolder', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ExtraFolderBackupSchema.parse(rawPayload);
@@ -402,9 +443,16 @@ function registerIpcHandlers(): void {
     const finalPath = path.join(targetDir, safeFileName);
     const tempPath = path.join(targetDir, `${safeFileName}.${Date.now()}.tmp`);
     try {
+      if (fs.existsSync(finalPath) && fs.lstatSync(finalPath).isSymbolicLink()) {
+        return { ok: false, error: 'Destino não pode ser um link simbólico.' };
+      }
       const buffer = Buffer.from(payload.zipBase64, 'base64');
+      if (buffer.byteLength <= 0 || buffer.byteLength > 50 * 1024 * 1024) {
+        return { ok: false, error: 'Arquivo de backup inválido ou acima de 50 MB.' };
+      }
       fs.writeFileSync(tempPath, buffer);
       fs.renameSync(tempPath, finalPath);
+      registerApprovedBackupDir(targetDir);
       return { ok: true, savedPath: finalPath };
     } catch (err) {
       if (fs.existsSync(tempPath)) {
@@ -430,6 +478,7 @@ function registerIpcHandlers(): void {
       if (result.canceled || result.filePaths.length === 0) {
         return { ok: false, canceled: true };
       }
+      registerApprovedBackupDir(result.filePaths[0]);
       return { ok: true, path: result.filePaths[0] };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -445,14 +494,21 @@ function registerIpcHandlers(): void {
       if (!fs.existsSync(resolved)) {
         return { ok: false, error: 'Arquivo de backup não encontrado na pasta configurada.' };
       }
-      const stat = fs.statSync(resolved);
-      if (!stat.isFile()) {
-        return { ok: false, error: 'O caminho informado não é um arquivo válido.' };
+      const lstat = fs.lstatSync(resolved);
+      if (!lstat.isFile() || lstat.isSymbolicLink()) {
+        return { ok: false, error: 'O caminho informado não é um arquivo regular válido.' };
       }
-      if (stat.size > 50 * 1024 * 1024) {
+      const realResolved = fs.realpathSync(resolved);
+      if (!isPathInsideApprovedBackupDir(realResolved)) {
+        return {
+          ok: false,
+          error: 'Acesso negado: o arquivo de backup está fora das pastas autorizadas.',
+        };
+      }
+      if (lstat.size > 50 * 1024 * 1024) {
         return { ok: false, error: 'Arquivo de backup excede o limite de segurança de 50 MB.' };
       }
-      const buf = fs.readFileSync(resolved);
+      const buf = fs.readFileSync(realResolved);
       return { ok: true, zipBase64: buf.toString('base64') };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -468,17 +524,39 @@ function registerIpcHandlers(): void {
     return dir;
   };
 
+  const ALLOWED_ATTACHMENT_MIMES = new Set([
+    'application/pdf',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+  ]);
+
   const resolveAttachmentPathSafe = (storageKey: string): string | null => {
     const dir = path.resolve(getSignedAttachmentsDir());
     const safeName = path.basename(storageKey);
     const resolved = path.resolve(path.join(dir, safeName));
     if (!resolved.startsWith(`${dir}${path.sep}`)) return null;
+    if (fs.existsSync(resolved)) {
+      try {
+        const lstat = fs.lstatSync(resolved);
+        if (lstat.isSymbolicLink() || !lstat.isFile()) return null;
+        const realDir = fs.realpathSync(dir);
+        const realResolved = fs.realpathSync(resolved);
+        if (!realResolved.startsWith(`${realDir}${path.sep}`)) return null;
+      } catch {
+        return null;
+      }
+    }
     return resolved;
   };
 
   ipcMain.handle('ld:contract:saveAttachment', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const payload = ContractAttachmentSaveSchema.parse(rawPayload);
+    const normalizedMime = payload.mimeType.trim().toLowerCase();
+    if (!ALLOWED_ATTACHMENT_MIMES.has(normalizedMime)) {
+      return { ok: false, error: 'Tipo MIME não permitido. Envie PDF, PNG, JPG ou WEBP.' };
+    }
     const filePath = resolveAttachmentPathSafe(payload.storageKey);
     if (!filePath) {
       return { ok: false, error: 'Caminho de destino inválido.' };
@@ -488,27 +566,31 @@ function registerIpcHandlers(): void {
       return { ok: false, error: 'Tamanho de arquivo inválido (limite máximo: 15 MB).' };
     }
     const tempPath = `${filePath}.${Date.now()}.tmp`;
+    const metaPath = `${filePath}.meta.json`;
+    const tempMetaPath = `${metaPath}.${Date.now()}.tmp`;
     try {
       fs.writeFileSync(tempPath, buffer);
       fs.renameSync(tempPath, filePath);
-      const metaPath = `${filePath}.meta.json`;
       fs.writeFileSync(
-        metaPath,
+        tempMetaPath,
         JSON.stringify({
           storageKey: path.basename(filePath),
           fileName: path.basename(payload.fileName),
-          mimeType: payload.mimeType,
+          mimeType: normalizedMime,
           sizeBytes: buffer.byteLength,
           savedAtIso: new Date().toISOString(),
         }),
         'utf-8'
       );
+      fs.renameSync(tempMetaPath, metaPath);
       return { ok: true, storageKey: path.basename(filePath) };
     } catch (err) {
-      if (fs.existsSync(tempPath)) {
-        try {
-          fs.unlinkSync(tempPath);
-        } catch {}
+      for (const p of [tempPath, tempMetaPath]) {
+        if (fs.existsSync(p)) {
+          try {
+            fs.unlinkSync(p);
+          } catch {}
+        }
       }
       const message = err instanceof Error ? err.message : String(err);
       return { ok: false, error: `Falha ao salvar anexo em disco: ${message}` };
@@ -619,9 +701,14 @@ function registerIpcHandlers(): void {
     return { ok: true };
   });
 
+  const getSafeWhatsAppApiVersion = (): string => {
+    const raw = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+    return /^v\d+\.\d+$/.test(raw) ? raw : 'v21.0';
+  };
+
   ipcMain.handle('ld:whatsapp:status', (event) => {
     assertAuthorizedSender(event);
-    const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+    const apiVersion = getSafeWhatsAppApiVersion();
     const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
     const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
     const configured = Boolean(phoneNumberId && accessToken);
@@ -642,7 +729,7 @@ function registerIpcHandlers(): void {
   ipcMain.handle('ld:whatsapp:send', async (event, rawPayload: unknown) => {
     assertAuthorizedSender(event);
     const parsed = WhatsAppSendPayloadSchema.parse(rawPayload);
-    const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+    const apiVersion = getSafeWhatsAppApiVersion();
     const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
     const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
 
@@ -709,6 +796,7 @@ function registerIpcHandlers(): void {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(graphBody),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const payload = (await upstream.json().catch(() => ({}))) as {
@@ -753,7 +841,7 @@ function registerIpcHandlers(): void {
       }
       const response = await fetch(
         `https://api.github.com/repos/${encodeURIComponent(payload.owner)}/${encodeURIComponent(payload.repo)}/releases/latest`,
-        { headers }
+        { headers, signal: AbortSignal.timeout(15_000) }
       );
       if (!response.ok) {
         return {
@@ -873,7 +961,10 @@ function registerIpcHandlers(): void {
         ymlHeaders.Accept = 'application/octet-stream';
         ymlHeaders.Authorization = `Bearer ${storedToken}`;
       }
-      const ymlRes = await fetch(targetUrl, { headers: ymlHeaders });
+      const ymlRes = await fetch(targetUrl, {
+        headers: ymlHeaders,
+        signal: AbortSignal.timeout(15_000),
+      });
       return ymlRes.ok ? ymlRes.text() : null;
     };
 
@@ -887,7 +978,7 @@ function registerIpcHandlers(): void {
       }
       const apiRes = await fetch(
         `https://api.github.com/repos/${encodeURIComponent(repoOwner)}/${encodeURIComponent(repoName)}/releases/latest`,
-        { headers: apiHeaders }
+        { headers: apiHeaders, signal: AbortSignal.timeout(15_000) }
       );
       if (apiRes.ok) {
         const relJson = (await apiRes.json()) as {
@@ -1205,6 +1296,9 @@ function registerIpcHandlers(): void {
           return db.softDelete(parsed.table, parsed.id, parsed.actor);
         }
         case 'ld:db:hardDeleteForTest': {
+          if (app.isPackaged) {
+            throw new Error('Operação de teste indisponível na versão empacotada.');
+          }
           const parsed = HardDeletePayloadSchema.parse(payload);
           return db.hardDeleteForTest(parsed.table, parsed.id);
         }

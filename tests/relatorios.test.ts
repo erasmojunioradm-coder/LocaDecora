@@ -81,7 +81,7 @@ describe('Módulo de Relatórios (Prompt 19)', () => {
       dailySteps: DEFAULT_DAILY_STEPS,
       cardsByRentalId: {},
       users: [],
-      companyName: 'ZiNC Decor & Festas',
+      companyName: 'Empresa Exemplo',
     };
 
     expect(REPORT_CATALOG.length).toBe(11);
@@ -95,7 +95,7 @@ describe('Módulo de Relatórios (Prompt 19)', () => {
       expect(output.rows.length).toBeGreaterThan(0);
 
       if (entry.id === 'resumo_dono') {
-        expect(output.whatsappText).toContain('Resumo Executivo ZiNC Decor & Festas');
+        expect(output.whatsappText).toContain('Resumo Executivo Empresa Exemplo');
       }
       if (entry.id === 'roi') {
         const hasRecommendation = output.rows.some(

@@ -25,8 +25,8 @@ function enhanceStandaloneHtmlForPrint(html: string, pageMode: AppPrintPageMode)
       ? '@page { size: 80mm auto; margin: 3mm; }'
       : '@page { size: A4 portrait; margin: 10mm 12mm; }';
 
-  const printPatch = `
-<meta http-equiv="Content-Security-Policy" content="script-src 'none';" />
+  const cspMeta = `<meta http-equiv="Content-Security-Policy" content="script-src 'none';" />`;
+  const stylePatch = `
 <style data-ld-print-patch="1">
   ${pageRule}
   @media print {
@@ -42,9 +42,15 @@ function enhanceStandaloneHtmlForPrint(html: string, pageMode: AppPrintPageMode)
 </style>`;
 
   if (/<\/head>/i.test(html)) {
-    return html.replace(/<\/head>/i, `${printPatch}\n</head>`);
+    let out = html;
+    if (/<head[^>]*>/i.test(out)) {
+      out = out.replace(/<head[^>]*>/i, (headTag) => `${headTag}\n${cspMeta}`);
+    } else {
+      out = out.replace(/<\/head>/i, `${cspMeta}\n</head>`);
+    }
+    return out.replace(/<\/head>/i, `${stylePatch}\n</head>`);
   }
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" />${printPatch}</head><body>${html}</body></html>`;
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" />${cspMeta}${stylePatch}</head><body>${html}</body></html>`;
 }
 
 /**
@@ -180,6 +186,7 @@ export function printHtmlDocument(
     }
   };
 
+  iframe.onerror = cleanup;
   iframe.srcdoc = enhancedHtml;
   document.body.appendChild(iframe);
   return true;

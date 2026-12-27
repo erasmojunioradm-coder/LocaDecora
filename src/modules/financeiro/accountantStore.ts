@@ -246,7 +246,7 @@ export const useAccountantStore = create<AccountantStoreState>((set, get) => ({
       const category = cols[0].trim().replace(/['"]/g, '');
       const code = cols[1].trim().replace(/['"]/g, '');
       const name = cols[2].trim().replace(/['"]/g, '');
-      if (!category || /categoria|zinc/i.test(category)) continue;
+      if (!category || /categoria/i.test(category)) continue;
 
       const idx = current.findIndex(
         (e) => e.appCategory.toLowerCase() === category.toLowerCase()

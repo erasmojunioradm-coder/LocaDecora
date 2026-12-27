@@ -127,7 +127,13 @@ export async function decodeAndVerifyBackupEnvelope(input: {
 }> {
   try {
     const env = JSON.parse(input.envelopeJson) as Partial<BackupEnvelope>;
-    if (env.format !== BACKUP_FORMAT || typeof env.schemaVersion !== 'number' || !env.appVersion) {
+    if (
+      env.format !== BACKUP_FORMAT ||
+      typeof env.schemaVersion !== 'number' ||
+      !Number.isInteger(env.schemaVersion) ||
+      env.schemaVersion < 1 ||
+      !env.appVersion
+    ) {
       return { ok: false, error: 'Arquivo de backup inválido ou corrompido.' };
     }
 
@@ -311,7 +317,14 @@ export function extractAttachmentsFromStoredZip(
     }
     if (fileName.startsWith('anexos-contratos/') && fileName.length > 'anexos-contratos/'.length) {
       const key = fileName.slice('anexos-contratos/'.length);
-      if (!key.includes('/') && !key.includes('\\') && !key.includes('..')) {
+      if (
+        key !== '.' &&
+        !key.includes('\0') &&
+        !key.includes('/') &&
+        !key.includes('\\') &&
+        !key.includes('..') &&
+        /^[a-zA-Z0-9._-]{3,140}\.(pdf|png|jpg|jpeg|webp)$/i.test(key)
+      ) {
         rawFiles.set(key, new Uint8Array(contentBytes));
       }
     }

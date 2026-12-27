@@ -74,7 +74,7 @@ describe('Painel real, Alertas e Busca Global (Prompt 17)', () => {
         status: 'confirmada',
         contratoAssinado: false,
       },
-      'Erasmo Júnior'
+      'Responsável Exemplo'
     );
 
     const after = computeDashboardSnapshot({

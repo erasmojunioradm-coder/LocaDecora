@@ -331,7 +331,7 @@ export function buildAllReceivables(input: {
     if (fiadoTotal <= 0) continue;
     const fiadoId = `rec-pdv-${sale.id}`;
     const meta = input.linkedOverrides[fiadoId];
-    const saleDate = normalizeLocalDate(sale.dataHora, input.todayIso);
+    const saleDate = normalizeLocalDate(sale.criadoEmIso ?? sale.dataHora, input.todayIso);
     items.push({
       id: fiadoId,
       codigo: sale.numero,
@@ -780,9 +780,10 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
     const rem = input.valorTotalCents - base * count;
     const created: ReceivableItem[] = Array.from({ length: count }, (_, idx) => {
       const venc = addMonthsIso(input.primeiroVencimento, idx);
+      const yearPrefix = /^\d{4}/.test(venc) ? venc.slice(0, 4) : String(new Date().getFullYear());
       return {
         id: `rec-man-${generateId().slice(0, 8)}`,
-        codigo: `REC-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
+        codigo: `REC-${yearPrefix}-${generateId().slice(0, 4).toUpperCase()}`,
         origem: 'manual',
         clienteNome: input.clienteNome,
         clienteTelefone: input.clienteTelefone,
@@ -891,9 +892,12 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   createPayable: (input) => {
     assertDateInOpenMonth(input.vencimento, 'criar conta a pagar');
 
+    const payableYear = /^\d{4}/.test(input.vencimento)
+      ? input.vencimento.slice(0, 4)
+      : String(new Date().getFullYear());
     const item: PayableItem = {
       id: `pag-${generateId().slice(0, 8)}`,
-      codigo: `PAG-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
+      codigo: `PAG-${payableYear}-${generateId().slice(0, 4).toUpperCase()}`,
       supplierId: input.supplierId,
       supplierNome: input.supplierNome,
       descricao: input.descricao,
@@ -1023,10 +1027,11 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
             p.recorrencia === 'mensal'
               ? addMonthsIso(p.vencimento, 1)
               : addDaysIso(p.vencimento, 7);
+          const nextYear = /^\d{4}/.test(nextVenc) ? nextVenc.slice(0, 4) : String(new Date().getFullYear());
           extraNext = {
             ...p,
             id: `pag-${generateId().slice(0, 8)}`,
-            codigo: `PAG-2026-${String(Math.floor(1000 + Math.random() * 8999))}`,
+            codigo: `PAG-${nextYear}-${generateId().slice(0, 4).toUpperCase()}`,
             vencimento: nextVenc,
             valorPagoCents: 0,
             statusOverride: undefined,

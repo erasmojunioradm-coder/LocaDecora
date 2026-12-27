@@ -310,6 +310,7 @@ const AuthenticatedAppShell: React.FC<{
     void (async () => {
       try {
         const repo = getRepository();
+        await repo.init();
         const existing = await repo.getById('configuracoes', 'cfg_aparencia_sistema');
         if (existing) {
           await repo.update(

@@ -156,7 +156,7 @@ describe('Pacote do Contador & Fechamento Mensal (Prompt 32)', () => {
 
     useAccountantStore.getState().closeMonth({
       monthPrefix: '2026-12',
-      actorName: 'Erasmo',
+      actorName: 'Responsável',
       receitaBrutaCents: 100000,
       despesasTotaisCents: 40000,
       resultadoLiquidoCents: 60000,
@@ -165,7 +165,7 @@ describe('Pacote do Contador & Fechamento Mensal (Prompt 32)', () => {
 
     const invalidReopen = useAccountantStore.getState().reopenMonth({
       monthPrefix: '2026-12',
-      actorName: 'Erasmo',
+      actorName: 'Responsável',
       justification: 'ok',
     });
     expect(invalidReopen.ok).toBe(false);
@@ -173,7 +173,7 @@ describe('Pacote do Contador & Fechamento Mensal (Prompt 32)', () => {
 
     const validReopen = useAccountantStore.getState().reopenMonth({
       monthPrefix: '2026-12',
-      actorName: 'Erasmo',
+      actorName: 'Responsável',
       justification: 'Inclusão de nota fiscal de fornecedor de dezembro',
     });
     expect(validReopen.ok).toBe(true);

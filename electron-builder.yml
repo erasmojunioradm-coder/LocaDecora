@@ -25,6 +25,13 @@ files:
   - "!.env*"
   - "!public/assets/aistudio/**"
   - "!dist/assets/aistudio/**"
+  - "!.aistudio/**"
+
+extraResources:
+  - from: LICENSE
+    to: LICENSE
+  - from: THIRD_PARTY_LICENSES.md
+    to: THIRD_PARTY_LICENSES.md
 
 win:
   target:
@@ -48,7 +55,7 @@ linux:
   icon: build/icons
   executableName: locadecora
   artifactName: "${name}_${version}_${arch}.${ext}"
-  maintainer: "Erasmo Lemos Sousa Júnior <erasmojunior.adm@gmail.com>"
+  maintainer: "LocaDecora Er. Jr <erasmojunior.adm@gmail.com>"
   synopsis: "Sistema completo de gestão para locação de móveis e festas"
   description: "LocaDecora Er. Jr — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online."
   desktop:
@@ -72,6 +79,6 @@ deb:
 
 publish:
   - provider: github
-    owner: usuario
+    owner: erasmojunioradm-coder
     repo: LocaDecora
     releaseType: draft

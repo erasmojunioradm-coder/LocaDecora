@@ -33,9 +33,13 @@ export function normalizeLocalDate(raw: string | undefined, fallback?: string): 
 
 export function addMonthsIso(iso: string, months: number): string {
   const safeIso = normalizeLocalDate(iso);
-  const d = new Date(`${safeIso}T12:00:00`);
-  d.setMonth(d.getMonth() + months);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const [y, m, d] = safeIso.split('-').map(Number);
+  const totalMonths = y * 12 + (m - 1) + months;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = ((totalMonths % 12) + 12) % 12;
+  const lastDayOfTarget = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const clampedDay = Math.min(d, lastDayOfTarget);
+  return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
 }
 
 /**
@@ -285,9 +289,10 @@ export function buildCashFlowSeries(input: {
   const sorted = Array.from(map.values()).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
   let running = startingBalance;
   for (const b of sorted) {
+    const hasRealized = b.realizadoEntradaCents !== 0 || b.realizadoSaidaCents !== 0;
     const net =
-      b.dateKey <= input.todayIso
-        ? b.realizadoEntradaCents - b.realizadoSaidaCents || b.previstoEntradaCents - b.previstoSaidaCents
+      b.dateKey <= input.todayIso && hasRealized
+        ? b.realizadoEntradaCents - b.realizadoSaidaCents
         : b.previstoEntradaCents - b.previstoSaidaCents;
     running += net;
     b.saldoProjetadoCents = running;

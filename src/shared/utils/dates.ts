@@ -1,5 +1,5 @@
 /**
- * Utilitários de datas locais ("AAAA-MM-DD") e fusos do ZiNC.
+ * Utilitários de datas locais ("AAAA-MM-DD") e fusos do LocaDecora Er. Jr.
  * Datas de retirada, evento e devolução NUNCA sofrem conversão de fuso horário.
  */
 
@@ -40,19 +40,22 @@ export function normalizeToLocalDate(raw: string): LocalDate {
   if (!raw || typeof raw !== 'string') return todayLocal();
   const trimmed = raw.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return trimmed;
+    return isValidLocalDate(trimmed) ? trimmed : todayLocal();
   }
   if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
-    return trimmed.slice(0, 10);
+    const candidate = trimmed.slice(0, 10);
+    return isValidLocalDate(candidate) ? candidate : todayLocal();
   }
   const brMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (brMatch) {
     const [, d, m, y] = brMatch;
-    return `${y}-${pad2(Number(m))}-${pad2(Number(d))}`;
+    const candidate = `${y}-${pad2(Number(m))}-${pad2(Number(d))}`;
+    return isValidLocalDate(candidate) ? candidate : todayLocal();
   }
   const parsed = new Date(trimmed);
   if (!Number.isNaN(parsed.getTime())) {
-    return `${parsed.getUTCFullYear()}-${pad2(parsed.getUTCMonth() + 1)}-${pad2(parsed.getUTCDate())}`;
+    const candidate = `${parsed.getUTCFullYear()}-${pad2(parsed.getUTCMonth() + 1)}-${pad2(parsed.getUTCDate())}`;
+    if (isValidLocalDate(candidate)) return candidate;
   }
   return todayLocal();
 }

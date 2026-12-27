@@ -120,7 +120,8 @@ function normalizeBrPhoneForApi(phone: string): string {
 }
 
 function getWhatsAppServerConfig() {
-  const apiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+  const rawApiVersion = (process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+  const apiVersion = /^v\d+\.\d+$/.test(rawApiVersion) ? rawApiVersion : 'v21.0';
   const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
   const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
   const webhookVerifyToken = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '').trim();
@@ -146,17 +147,28 @@ function getWhatsAppServerConfig() {
   };
 }
 
-function assertInternalAuth(req: Request, res: Response): boolean {
+function isLoopbackHost(hostValue?: string): boolean {
+  if (!hostValue) return false;
+  const clean = hostValue.trim().toLowerCase();
+  return (
+    clean === 'localhost' ||
+    clean === '127.0.0.1' ||
+    clean === '[::1]' ||
+    clean.startsWith('localhost:') ||
+    clean.startsWith('127.0.0.1:') ||
+    clean.startsWith('[::1]:')
+  );
+}
+
+function assertSameOrigin(req: Request, res: Response): boolean {
   const origin = req.headers.origin;
   const host = req.headers.host;
   if (origin) {
     try {
       const parsedOrigin = new URL(origin);
-      if (
-        host &&
-        parsedOrigin.host !== host &&
-        !['localhost:3000', '127.0.0.1:3000'].includes(parsedOrigin.host)
-      ) {
+      const allowLoopbackFallback =
+        isLoopbackHost(host) && ['localhost:3000', '127.0.0.1:3000'].includes(parsedOrigin.host);
+      if (host && parsedOrigin.host !== host && !allowLoopbackFallback) {
         res.status(403).json({
           ok: false,
           error: 'Acesso negado: origem da requisição não autorizada (proteção anti-CSRF).',
@@ -170,6 +182,13 @@ function assertInternalAuth(req: Request, res: Response): boolean {
       });
       return false;
     }
+  }
+  return true;
+}
+
+function assertInternalAuth(req: Request, res: Response): boolean {
+  if (!assertSameOrigin(req, res)) {
+    return false;
   }
 
   const cookies = parseCookies(req.headers.cookie);
@@ -367,12 +386,12 @@ export function createWhatsAppRouter(): express.Router {
 
   router.use(express.json({ limit: '64kb' }));
 
-  router.get('/status', (_req: Request, res: Response) => {
+  router.get('/status', (req: Request, res: Response) => {
+    if (!assertSameOrigin(req, res)) return;
     const cfg = getWhatsAppServerConfig();
-    res.setHeader(
-      'Set-Cookie',
-      `ld_session=${INTERNAL_SESSION_SECRET}; Path=/api/whatsapp; HttpOnly; SameSite=Strict`
-    );
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    const cookieFlags = `Path=/api/whatsapp; HttpOnly; SameSite=Strict${isHttps ? '; Secure' : ''}`;
+    res.setHeader('Set-Cookie', `ld_session=${INTERNAL_SESSION_SECRET}; ${cookieFlags}`);
     res.json({
       configured: cfg.configured,
       webhookConfigured: cfg.webhookConfigured,
@@ -555,11 +574,11 @@ if (isEntrypoint && !process.env.VITEST) {
     .then((app) => {
       httpServer.on('request', app);
       httpServer.listen(port, host, () => {
-        console.log(`ZiNC server listening on http://${host}:${port}`);
+        console.log(`LocaDecora Er. Jr server listening on http://${host}:${port}`);
       });
     })
     .catch((err) => {
-      console.error('Falha ao inicializar servidor ZiNC:', err);
+      console.error('Falha ao inicializar servidor LocaDecora Er. Jr:', err);
       process.exitCode = 1;
     });
 }

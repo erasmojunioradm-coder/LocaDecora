@@ -54,6 +54,40 @@ export function slugifyText(input: string): string {
     .replace(/^-+|-+$/g, '') || 'item';
 }
 
+export function sanitizeHexColor(raw: string | undefined, fallback: string): string {
+  const trimmed = String(raw ?? '').trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : fallback;
+}
+
+export function sanitizeVitrineHref(raw: string | undefined): string {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '#';
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (['https:', 'http:', 'mailto:', 'tel:'].includes(parsed.protocol)) {
+      return parsed.href;
+    }
+  } catch {
+    // Rejeita esquemas inválidos ou relativos ambíguos
+  }
+  return '#';
+}
+
+export function sanitizeVitrineBaseUrl(raw: string | undefined): string {
+  const cleaned = String(raw ?? '').replace(/[\r\n]/g, '').trim();
+  if (!cleaned) return 'https://sua-vitrine.example';
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href.replace(/\/$/, '');
+    }
+  } catch {
+    // Fallback seguro
+  }
+  return 'https://sua-vitrine.example';
+}
+
 function escapeHtml(text: string): string {
   return String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -504,6 +538,7 @@ export function buildOpenGraphSvg1200x630(input: {
   subtitle: string;
   accentHex: string;
 }): string {
+  const safeAccent = sanitizeHexColor(input.accentHex, '#0B1E6E');
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">` +
     `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071654"/><stop offset="100%" stop-color="#112D96"/></linearGradient></defs>` +
@@ -512,7 +547,7 @@ export function buildOpenGraphSvg1200x630(input: {
     `<text x="104" y="140" fill="#DFBC72" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3">${escapeHtml(input.eyebrow.toUpperCase())}</text>` +
     `<text x="104" y="258" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="700">${escapeHtml(input.title.slice(0, 36))}</text>` +
     `<text x="104" y="332" fill="#D5D0EA" font-family="system-ui, sans-serif" font-size="28">${escapeHtml(input.subtitle.slice(0, 68))}</text>` +
-    `<rect x="104" y="438" width="380" height="64" rx="14" fill="${escapeHtml(input.accentHex)}"/>` +
+    `<rect x="104" y="438" width="380" height="64" rx="14" fill="${safeAccent}"/>` +
     `<text x="136" y="480" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="24" font-weight="700">Pedir orçamento no WhatsApp</text>` +
     `<text x="104" y="544" fill="#9E96C0" font-family="system-ui, sans-serif" font-size="22">${escapeHtml(input.siteTitle)}</text>` +
     `</svg>`
@@ -576,7 +611,11 @@ function buildHtmlHead(input: {
 export function generateStaticVitrineFiles(
   snapshot: VitrineSiteSnapshot
 ): Array<{ path: string; content: string }> {
-  const baseUrl = (snapshot.config.customDomain || snapshot.config.publishedUrl || 'https://sua-vitrine.example').replace(/\/$/, '');
+  const baseUrl = sanitizeVitrineBaseUrl(
+    snapshot.config.customDomain || snapshot.config.publishedUrl
+  );
+  const safePrimaryColor = sanitizeHexColor(snapshot.config.primaryColor, '#0B1E6E');
+  const safeGoldColor = sanitizeHexColor(snapshot.config.goldColor, '#DFBC72');
   const files: Array<{ path: string; content: string }> = [];
 
   // Dados públicos estritamente filtrados (ZERO custo, fornecedor, estoque exato ou cliente)
@@ -614,7 +653,7 @@ export function generateStaticVitrineFiles(
 
   files.push({
     path: 'favicon.svg',
-    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${escapeHtml(snapshot.config.primaryColor)}"/><text x="32" y="42" text-anchor="middle" fill="#DFBC72" font-family="Georgia,serif" font-size="32" font-weight="700">${escapeHtml(faviconInitial)}</text></svg>`,
+    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${safePrimaryColor}"/><text x="32" y="42" text-anchor="middle" fill="#DFBC72" font-family="Georgia,serif" font-size="32" font-weight="700">${escapeHtml(faviconInitial)}</text></svg>`,
   });
 
   files.push({
@@ -624,7 +663,7 @@ export function generateStaticVitrineFiles(
 
   // CSS leve mobile-first (meta < 2s em 4G, >= 44px touch targets, sem cookies)
   const css = `
-:root{--bg:#F5F8FE;--surface:#FFFFFF;--ink:#0E1A3B;--muted:#526082;--border:#DCE3F2;--accent:${snapshot.config.primaryColor};--gold:${snapshot.config.goldColor};}
+:root{--bg:#F5F8FE;--surface:#FFFFFF;--ink:#0E1A3B;--muted:#526082;--border:#DCE3F2;--accent:${safePrimaryColor};--gold:${safeGoldColor};}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding-bottom:84px}
 a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
@@ -663,6 +702,11 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
     if(ex){ex.quantidade+=1}else{item.quantidade=1;c.push(item)}
     saveCart(c);updateBar();
   };
+  document.addEventListener('click',function(ev){
+    var btn=ev.target&&ev.target.closest?ev.target.closest('[data-ld-add-cart]'):null;
+    if(!btn)return;
+    try{var payload=JSON.parse(btn.getAttribute('data-ld-add-cart')||'null');if(payload)window.ldAddCart(payload);}catch(e){}
+  });
   document.addEventListener('DOMContentLoaded',updateBar);
 })();
 `.trim();
@@ -795,7 +839,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
       ${snapshot.config.linkTreeButtons
         .map(
           (b) =>
-            `<a class="link-btn" href="${escapeHtml(b.targetPath)}"><div>${escapeHtml(b.label)}</div><div class="muted">${escapeHtml(b.subtitle)}</div></a>`
+            `<a class="link-btn" href="${escapeHtml(sanitizeVitrineHref(b.targetPath))}"><div>${escapeHtml(b.label)}</div><div class="muted">${escapeHtml(b.subtitle)}</div></a>`
         )
         .join('')}
     </div>
@@ -881,7 +925,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
     <p class="muted">Medidas: ${escapeHtml(prod.medidas)}</p>
     <p class="price" style="font-size:1.25rem">${escapeHtml(priceLabel)}</p>
     <p class="muted">${escapeHtml(snapshot.availability.disclaimer)}</p>
-    <button class="cta" onclick="ldAddCart(${escapeHtml(
+    <button class="cta" data-ld-add-cart="${escapeHtml(
       JSON.stringify({
         kind: 'produto',
         id: prod.id,
@@ -890,7 +934,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
         priceMode: prod.priceMode,
         unitCents: prod.priceMode === 'sob_consulta' ? 0 : prod.valorLocacaoCents,
       })
-    )})">Adicionar ao orçamento</button>
+    )}">Adicionar ao orçamento</button>
   </main>
   ${bottomBarHtml}
 </body></html>`,
@@ -954,7 +998,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
     <ul>
       ${kit.itensNomes.map((i) => `<li>${i.quantidade}x ${escapeHtml(i.nome)}</li>`).join('')}
     </ul>
-    <button class="cta" onclick="ldAddCart(${escapeHtml(
+    <button class="cta" data-ld-add-cart="${escapeHtml(
       JSON.stringify({
         kind: 'kit',
         id: kit.id,
@@ -963,7 +1007,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
         priceMode: kit.priceMode,
         unitCents: kit.priceMode === 'sob_consulta' ? 0 : kit.precoKitCents,
       })
-    )})">Adicionar kit ao orçamento</button>
+    )}">Adicionar kit ao orçamento</button>
   </main>
   ${bottomBarHtml}
 </body></html>`,

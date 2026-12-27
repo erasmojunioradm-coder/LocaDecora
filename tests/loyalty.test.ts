@@ -130,7 +130,7 @@ describe('Módulo Pós-Evento, NPS & Fidelização (Prompt 30)', () => {
 
   it('neutraliza CSV Injection, escapa XSS no HTML e gera mensagens WhatsApp', () => {
     const html = buildLoyaltyReportHtml({
-      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'ZiNC <script>alert(1)</script>' },
+      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'Empresa <script>alert(1)</script>' },
       nps: computeNpsSummary([]),
       balances: [
         {

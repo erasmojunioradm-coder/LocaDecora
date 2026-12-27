@@ -32,7 +32,7 @@ describe('Locação avançada (Prompt 11)', () => {
     // Gera e assina contrato v1
     const doc = useContractsStore
       .getState()
-      .generateFromRental(rental, 'entrega_montagem', DEFAULT_COMPANY_INFO, undefined, DEFAULT_RENTAL_RULES, 'Erasmo');
+      .generateFromRental(rental, 'entrega_montagem', DEFAULT_COMPANY_INFO, undefined, DEFAULT_RENTAL_RULES, 'Responsável');
     useContractsStore
       .getState()
       .signOnScreen(
@@ -40,10 +40,10 @@ describe('Locação avançada (Prompt 11)', () => {
         {
           clienteNome: rental.clienteNome,
           clienteDataUrl: 'data:image/png;base64,C',
-          empresaNome: 'ZiNC',
+          empresaNome: 'Empresa Exemplo',
           empresaDataUrl: 'data:image/png;base64,Z',
         },
-        'Erasmo'
+        'Responsável'
       );
 
     // Prorroga devolução de 2026-12-23 para 2026-12-25 (+2 dias × 10%/dia)
@@ -55,7 +55,7 @@ describe('Locação avançada (Prompt 11)', () => {
         novaDataDevolucao: '2026-12-25',
       },
       { ...DEFAULT_RENTAL_RULES, prorrogacaoTaxaDiaPercent: 10 },
-      'Erasmo'
+      'Responsável'
     );
 
     expect(adt).not.toBeNull();

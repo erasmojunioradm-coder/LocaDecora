@@ -1,12 +1,11 @@
-# Notas da Versão — ZiNC v1.30.8
+# Notas da Versão — LocaDecora Er. Jr v1.30.8
 
-## Travas Operacionais, Contábeis & Confiabilidade
-- **Fechamento mensal protegido em todo o sistema:** após fechar um mês em **Financeiro > Pacote do Contador**, lançamentos, recebimentos, pagamentos, estornos, edições de locações, orçamentos e compras daquele período ficam bloqueados contra alterações acidentais até reabertura justificada por quem possui permissão.
-- **Trava de saída na Locação:** a retirada ou saída para entrega passa a exigir **contrato assinado** e **pagamento do sinal mínimo** configurado; liberações excepcionais exigem perfil de Administrador com justificativa obrigatória registrada na auditoria e no histórico do contrato.
-- **Persistência SQLite / IndexedDB, cofre seguro e fontes offline:** migração automática segura dos módulos com verificação de paridade centavo a centavo (`ZINC_SCHEMA_VERSION = 3`), cofre nativo `safeStorage` para token de atualização privada, validação uniforme de remetente IPC, verificação de SHA-256 em anexos de contrato assinados e fontes 100% embutidas para uso offline.
-- **Central de Ajuda Offline & Modo Treinamento (F1):** novo botão **`?` / `F1`** no topo com 33 artigos práticos (incluindo Salão 2D, Assistente Offline e Caixa de entrada do WhatsApp), checklist guiado de 7 etapas e **Modo Treinamento isolado** em sandbox para treinar a equipe sem alterar nenhum dado real da loja.
-- **Agilidade no PDV, Agenda & Devolução:** novos atalhos `F3` (suspender/retomar), `F6` (receber saldo de locação) e `Esc`, fluxo completo de **troca de item no PDV** com diferença exata em centavos e ajuste de estoque, remarcação **arrastar e soltar** na Agenda validando disponibilidade e travas, e **fotos de avaria lado a lado** com a foto original do catálogo na devolução.
-- **Editor de Layout do Salão 2D (Prompt 25):** planta baixa em escala real (metros e grade configurável), inserção por arrastar/encaixar de mesas, cadeiras, pistas, palcos e aparadores, detecção automática de colisões, conferência de estoque real na data do evento e exportação em SVG e HTML/PDF imprimível.
-- **Assistente Inteligente Offline (Prompt 27):** previsão sazonal de receita (8 a 12 semanas), prioridades diárias com atalho direto para resolução, curva ABC do catálogo, simulador **"E se"** com retorno estimado e perguntas e respostas rápidas 100% offline.
-- **WhatsApp API Oficial Etapa B & Caixa de Entrada (Prompt 31):** webhook Meta Cloud API (`GET` challenge + `POST` validado por assinatura HMAC-SHA256 *fail-closed* em `X-Hub-Signature-256`), nova aba **Caixa de entrada** com resposta rápida, conversão de lead para o funil em 1 clique e guia passo a passo em `docs/COMO_LIGAR_WHATSAPP_API.md`.
-- **Mais qualidade, escala e estabilidade:** otimizações de desempenho para acervos grandes, suíte automatizada ampliada para **58 arquivos e 336 testes aprovados** (incluindo benchmark automatizado de **10.000 produtos / 20.000 clientes / 50.000 locações**) e documentação técnica atualizada.
+> **Lançamento base limpo (pré-publicação):** primeira versão preparada integralmente com a identidade **LocaDecora Er. Jr**, gratuita e licenciada sob **MIT** (fornecida *"no estado em que está"*, sem garantia).
+
+## O que está incluído
+- **Gestão local completa:** acervo e kits com disponibilidade por data, clientes (com busca opcional de CEP via ViaCEP), orçamentos, contratos com modelos de partida, agenda, checklists, financeiro com fechamento mensal, PDV, layout de salão 2D, vitrine e assistente offline.
+- **Logo da própria empresa:** envie sua logo PNG/JPG em **Administração** para exibir em orçamentos, contratos, recibos, checklists e vitrine, incluída automaticamente nos backups `.zip`.
+- **Privacidade e funcionamento offline:** dados salvos localmente em `userData/LocaDecora` (SQLite/IndexedDB), fontes embutidas para uso offline, **Central de Ajuda (`F1`)** e **Modo Treinamento** isolado.
+- **WhatsApp flexível:** funciona imediatamente com links oficiais `wa.me` ou com API Oficial da Meta (opcional, via variáveis de ambiente no servidor).
+- **Integridade do instalador:** acompanhe o arquivo **`SHA256SUMS.txt`** da release para conferir o código SHA-256 antes de instalar no Windows ou Linux.
+- **Licença e avisos legais:** consulte `LICENSE`, `THIRD_PARTY_LICENSES.md`, `docs/TERMOS_DE_USO.md`, `docs/POLITICA_DE_PRIVACIDADE.md`, `SECURITY.md` e a aba **Configurações → Sobre**.

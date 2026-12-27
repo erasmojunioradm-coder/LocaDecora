@@ -50,7 +50,7 @@ describe('Tarefa 26 — Integridade SHA-256 e anexos reais de contratos', () => 
     const unsigned = useRentalsStore.getState().rentals.find((r) => !r.contratoAssinado && r.status !== 'cancelada')!;
     useRentalsStore
       .getState()
-      .signRentalContract(unsigned.id, 'Cliente A', 'ZiNC Decor', 'Operador');
+      .signRentalContract(unsigned.id, 'Cliente A', 'Empresa Exemplo', 'Operador');
     const updated = useRentalsStore.getState().rentals.find((r) => r.id === unsigned.id)!;
     expect(isSha256Hex(updated.hashContrato)).toBe(true);
     expect(isLegacyContractHash(updated.hashContrato)).toBe(false);
@@ -77,7 +77,7 @@ describe('Tarefa 26 — Integridade SHA-256 e anexos reais de contratos', () => 
       {
         clienteNome: rental.clienteNome,
         clienteDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
-        empresaNome: 'ZiNC Decor',
+        empresaNome: 'Empresa Exemplo',
         empresaDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
       },
       'Admin'
@@ -95,7 +95,7 @@ describe('Tarefa 26 — Integridade SHA-256 e anexos reais de contratos', () => 
     expect(validateSignedAttachmentFile('vazio.pdf', 0).ok).toBe(false);
     expect(validateSignedAttachmentFile('gigante.pdf', 16 * 1024 * 1024).ok).toBe(false);
 
-    const pdfBytes = new TextEncoder().encode('%PDF-1.4\n% Contrato assinado ZiNC\n%%EOF');
+    const pdfBytes = new TextEncoder().encode('%PDF-1.4\n% Contrato assinado Empresa\n%%EOF');
     const storageKey = buildSignedAttachmentStorageKey('ctr-teste-1', 'contrato-assinado.pdf');
     const saved = await saveSignedAttachment({
       storageKey,

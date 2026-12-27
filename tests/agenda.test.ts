@@ -169,7 +169,7 @@ describe('Agenda (Prompt 15)', () => {
       time: '08:00',
       title: 'Bloqueio inventário anual',
       kind: 'bloqueio',
-      responsavel: 'Equipe ZiNC',
+      responsavel: 'Equipe Loja',
       detailText: 'Fechamento para contagem de peças.',
     });
 

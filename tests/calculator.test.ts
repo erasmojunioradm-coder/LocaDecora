@@ -131,7 +131,7 @@ describe('Módulo Calculadora de Eventos (Prompt 24)', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain("'=Cadeira Tiffany Branca");
 
-    const waText = buildCalculatorWhatsAppText(res, 'ZiNC Decor & Festas');
+    const waText = buildCalculatorWhatsAppText(res, 'Empresa Exemplo');
     expect(waText).toContain(EVENT_PRESETS['15anos'].label);
     expect(waText).toContain('Estimativa inicial sujeita a confirmação');
   });

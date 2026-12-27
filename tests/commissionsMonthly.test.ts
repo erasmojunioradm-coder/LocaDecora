@@ -34,7 +34,7 @@ function makeUser(overrides: Partial<TeamUser>): TeamUser {
   return {
     id: 'usr-1',
     nome: 'Ana Silva',
-    email: 'ana@zinc.local',
+    email: 'ana@example.com',
     telefone: '(11) 99999-0001',
     cargo: 'Consultora',
     papelId: 'gerente',

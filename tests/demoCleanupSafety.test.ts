@@ -90,7 +90,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
       dataEvento: '2027-02-11',
       dataDevolucaoPrevista: '2027-02-13',
       validadeAte: '2027-01-20',
-      atendente: 'Erasmo',
+      atendente: 'Responsável',
       itens: [
         {
           id: 'qi-real-1',
@@ -193,7 +193,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
       time: '14:00',
       title: 'Visita técnica real',
       kind: 'compromisso',
-      responsavel: 'Erasmo',
+      responsavel: 'Responsável',
       detailText: 'Reunião verdadeira',
     });
     const realAgendaEntry = useAgendaStore

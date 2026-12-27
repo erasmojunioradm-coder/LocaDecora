@@ -289,7 +289,7 @@ const rawPersistedUsers: TeamUser[] =
 
 const persistedAdminConfigured = Boolean(persistedAccess?.adminConfigured);
 
-// Strip factory non-admin demo accounts (atendimento@zinc.com.br / estoque@zinc.com.br)
+// Strip factory non-admin demo accounts
 const sanitizedNonDemoStaff = rawPersistedUsers.filter((u) => !isFactoryNonAdminDemo(u));
 
 const hasCustomActiveAdmin = sanitizedNonDemoStaff.some(
@@ -540,6 +540,18 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   addPixKey: (input, actorName) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Cadastrar chave Pix',
+          `Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem gerenciar chaves Pix.' };
+      }
+    }
     const val = validateAndNormalizePixKey(input.chave);
     if (!val.valid) {
       return { ok: false, error: val.reason };
@@ -594,7 +606,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   setPrincipalPixKey: (keyId, actorName) => {
-    const currentKeys = get().company.chavesPix ?? [];
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Alterar chave Pix principal',
+          `Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem gerenciar chaves Pix.' };
+      }
+    }
+    const currentKeys = state.company.chavesPix ?? [];
     const target = currentKeys.find((k) => k.id === keyId);
     if (!target) return { ok: false, error: 'Chave Pix não encontrada.' };
 
@@ -627,7 +651,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   removePixKey: (keyId, actorName) => {
-    let currentKeys = get().company.chavesPix ?? [];
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit(
+          'Segurança',
+          'Ação bloqueada: Remover chave Pix',
+          `Usuário: ${auth.actorName}`
+        );
+        return { ok: false, error: 'Apenas Administradores autenticados podem gerenciar chaves Pix.' };
+      }
+    }
+    let currentKeys = state.company.chavesPix ?? [];
     if (currentKeys.length === 0 && get().company.chavePix?.trim()) {
       const singleKey = get().company.chavePix.trim();
       const val = validateAndNormalizePixKey(singleKey);
@@ -695,16 +731,41 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   updateTemplate: (id, conteudo) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit('Segurança', 'Ação bloqueada: Editar modelo', `${id} · ${auth.actorName}`);
+        return;
+      }
+    }
     set((s) => ({
       templates: s.templates.map((t) => (t.id === id ? { ...t, conteudo } : t)),
     }));
     get().logAudit('Modelos', 'Editou modelo de documento', id);
   },
 
-  setPrintSettings: (printFormat, printHeader, printFooter) =>
-    set({ printFormat, printHeader, printFooter }),
+  setPrintSettings: (printFormat, printHeader, printFooter) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit('Segurança', 'Ação bloqueada: Alterar impressão', auth.actorName);
+        return;
+      }
+    }
+    set({ printFormat, printHeader, printFooter });
+  },
 
   setInactivityMinutes: (minutes) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit('Segurança', 'Ação bloqueada: Alterar inatividade', auth.actorName);
+        return;
+      }
+    }
     const normalized = normalizeInactivityMinutes(minutes);
     set({ inactivityMinutes: normalized });
     get().logAudit(
@@ -714,7 +775,17 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     );
   },
 
-  setAlertLeadHours: (alertLeadHours) => set({ alertLeadHours }),
+  setAlertLeadHours: (alertLeadHours) => {
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit('Segurança', 'Ação bloqueada: Alterar antecedência de alerta', auth.actorName);
+        return;
+      }
+    }
+    set({ alertLeadHours });
+  },
 
   attemptLogin: (email, password) => {
     const now = Date.now();
@@ -1036,6 +1107,7 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   resetAfterCorruption: () => {
+    if (!get().accessCorrupted) return;
     set({
       accessCorrupted: false,
       users: [],
@@ -1123,8 +1195,12 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
         return { ok: false, error: 'Apenas Administradores autenticados podem criar usuários.' };
       }
     }
+    const normalizedEmail = data.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return { ok: false, error: 'Informe um e-mail válido.' };
+    }
     const exists = state.users.some(
-      (u) => u.email.trim().toLowerCase() === data.email.trim().toLowerCase()
+      (u) => u.email.trim().toLowerCase() === normalizedEmail
     );
     if (exists) {
       return { ok: false, error: 'Já existe um usuário cadastrado com este e-mail.' };
@@ -1135,16 +1211,19 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
     if (!data.senha || data.senha.length < 6) {
       return { ok: false, error: 'A senha deve ter pelo menos 6 caracteres.' };
     }
+    const safeComissao = Number.isFinite(data.comissaoPercent)
+      ? Math.max(0, Math.min(100, data.comissaoPercent))
+      : 0;
     const newUser: TeamUser = {
       id: generateId(),
       nome: data.nome.trim(),
-      email: data.email.trim().toLowerCase(),
+      email: normalizedEmail,
       telefone: data.telefone.trim(),
       cargo: data.cargo.trim() || 'Colaborador',
       papelId: data.papelId,
       ativo: true,
       pinPdv: hashPin(data.pinPdv),
-      comissaoPercent: data.comissaoPercent,
+      comissaoPercent: safeComissao,
       senhaHash: hashPasswordWithSalt(data.senha),
       demonstracao: false,
     };
@@ -1329,7 +1408,15 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
   },
 
   restoreTrashItem: (id) => {
-    const item = get().trashItems.find((t) => t.id === id);
+    const state = get();
+    if (state.users.length > 0) {
+      const auth = isAuthenticatedAdmin(state);
+      if (!auth.ok) {
+        state.logAudit('Segurança', 'Ação bloqueada: Restaurar da lixeira', `${id} · ${auth.actorName}`);
+        return { ok: false, error: 'Apenas Administradores autenticados podem restaurar itens da lixeira.' };
+      }
+    }
+    const item = state.trashItems.find((t) => t.id === id);
     if (!item) {
       return { ok: false, error: 'Item não encontrado na lixeira.' };
     }
@@ -1364,6 +1451,14 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       return {
         ok: false,
         error: 'O registro completo deste usuário está corrompido ou incompleto. Item mantido na lixeira.',
+      };
+    }
+
+    const validRoleExists = state.roles.some((r) => r.id === raw.papelId);
+    if (!validRoleExists) {
+      return {
+        ok: false,
+        error: `O perfil "${String(raw.papelId)}" não existe mais no sistema. Item mantido na lixeira.`,
       };
     }
 

@@ -92,6 +92,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Gerar e anexar SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="v${{ needs.preparar.outputs.versao }}"
+          mkdir -p dist-sums
+          gh release download "$TAG" --dir dist-sums --pattern '*.exe' --pattern '*.deb'
+          cd dist-sums
+          sha256sum *.exe *.deb > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
       - name: Publicar a release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

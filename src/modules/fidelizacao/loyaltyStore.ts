@@ -41,10 +41,6 @@ const DEFAULT_COUPONS: LoyaltyCoupon[] = [
   },
 ];
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function loadState(): PersistedLoyaltyState {
   const res = safeReadJson(LOYALTY_STORAGE_KEY, (val): val is Partial<PersistedLoyaltyState> =>
     isPlainObject(val)
@@ -83,6 +79,7 @@ interface LoyaltyStoreState extends PersistedLoyaltyState {
   addCoupon: (input: Omit<LoyaltyCoupon, 'id' | 'usosRealizados'>) => void;
   toggleCouponActive: (couponId: string) => void;
   incrementCouponUse: (couponId: string) => void;
+  resetDemoLoyalty: () => void;
 }
 
 const initial = loadState();
@@ -186,6 +183,17 @@ export const useLoyaltyStore = create<LoyaltyStoreState>((set, get) => ({
       coupons: get().coupons.map((c) =>
         c.id === couponId ? { ...c, usosRealizados: c.usosRealizados + 1 } : c
       ),
+    };
+    saveState(next);
+    set(next);
+  },
+
+  resetDemoLoyalty: () => {
+    const next: PersistedLoyaltyState = {
+      rules: { ...DEFAULT_LOYALTY_RULES },
+      surveys: [],
+      adjustments: [],
+      coupons: [...DEFAULT_COUPONS],
     };
     saveState(next);
     set(next);

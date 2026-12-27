@@ -112,7 +112,7 @@ describe('Financeiro (Prompt 18)', () => {
       metodo: 'pix',
       contaId: 'acc-banco',
       dataPagamento: '2026-12-19',
-      actorName: 'Admin ZiNC',
+      actorName: 'Admin Loja',
     });
 
     const updatedRental = useRentalsStore
@@ -132,7 +132,7 @@ describe('Financeiro (Prompt 18)', () => {
       metodo: 'pix',
       contaId: 'acc-banco',
       dataPagamento: '2026-12-19',
-      actorName: 'Admin ZiNC',
+      actorName: 'Admin Loja',
     });
 
     expect(useFinanceStore.getState().payables.length).toBe(countBefore + 1);

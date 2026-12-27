@@ -570,7 +570,7 @@ export class SqliteDatabaseManager {
       }
       const safeLabel = label.replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 48) || 'snapshot';
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const targetPath = path.join(dir, `zinc-${safeLabel}-${stamp}.sqlite`);
+      const targetPath = path.join(dir, `locadecora-${safeLabel}-${stamp}.sqlite`);
       await db.backup(targetPath);
       return { ok: true, filePath: targetPath };
     } catch (err) {
@@ -591,9 +591,18 @@ export class SqliteDatabaseManager {
       if (!fs.existsSync(resolved)) {
         return { ok: false, error: 'Snapshot de segurança SQLite não encontrado para reversão.' };
       }
+      const stat = fs.lstatSync(resolved);
+      if (!stat.isFile() || stat.isSymbolicLink()) {
+        return { ok: false, error: 'Snapshot inválido ou link simbólico não permitido.' };
+      }
+      const realSafetyDir = fs.realpathSync(safetyDir);
+      const realResolved = fs.realpathSync(resolved);
+      if (!realResolved.startsWith(`${realSafetyDir}${path.sep}`)) {
+        return { ok: false, error: 'Snapshot aponta para fora da área segura de migração.' };
+      }
 
       // Valida integridade do arquivo antes de substituir o banco ativo
-      const verifyDb = new Database(resolved, { readonly: true });
+      const verifyDb = new Database(realResolved, { readonly: true });
       try {
         const integrity = verifyDb.pragma('integrity_check', { simple: true });
         if (integrity !== 'ok') {
@@ -606,13 +615,40 @@ export class SqliteDatabaseManager {
       this.close();
       const walPath = `${this.dbFilePath}-wal`;
       const shmPath = `${this.dbFilePath}-shm`;
-      if (fs.existsSync(walPath)) fs.unlinkSync(walPath);
-      if (fs.existsSync(shmPath)) fs.unlinkSync(shmPath);
+      const prevBackupPath = `${this.dbFilePath}.prev.${Date.now()}.bak`;
       const tmpRestore = `${this.dbFilePath}.restore.${Date.now()}.tmp`;
-      fs.copyFileSync(resolved, tmpRestore);
-      fs.renameSync(tmpRestore, this.dbFilePath);
-      this.init();
-      return { ok: true };
+      const hadExistingDb = fs.existsSync(this.dbFilePath);
+
+      if (hadExistingDb) {
+        fs.copyFileSync(this.dbFilePath, prevBackupPath);
+      }
+
+      try {
+        if (fs.existsSync(walPath)) fs.unlinkSync(walPath);
+        if (fs.existsSync(shmPath)) fs.unlinkSync(shmPath);
+        fs.copyFileSync(realResolved, tmpRestore);
+        fs.renameSync(tmpRestore, this.dbFilePath);
+        this.init();
+        if (fs.existsSync(prevBackupPath)) {
+          try {
+            fs.unlinkSync(prevBackupPath);
+          } catch {}
+        }
+        return { ok: true };
+      } catch (restoreErr) {
+        if (fs.existsSync(tmpRestore)) {
+          try {
+            fs.unlinkSync(tmpRestore);
+          } catch {}
+        }
+        if (hadExistingDb && fs.existsSync(prevBackupPath)) {
+          try {
+            fs.renameSync(prevBackupPath, this.dbFilePath);
+            this.init();
+          } catch {}
+        }
+        throw restoreErr;
+      }
     } catch (err) {
       return {
         ok: false,

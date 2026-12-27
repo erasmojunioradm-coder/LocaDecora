@@ -73,7 +73,7 @@ describe('Módulo Checklists & Portal do Cliente (Prompt 25)', () => {
     };
     const html = buildClientEventPortalHtml({
       rental,
-      company: { ...DEFAULT_COMPANY_INFO, chavePix: 'pix-secreto@loja.com' },
+      company: { ...DEFAULT_COMPANY_INFO, chavePix: 'pix-secreto@example.com' },
       rules: DEFAULT_RENTAL_RULES,
       clientItems: [],
       options: {
@@ -86,7 +86,7 @@ describe('Módulo Checklists & Portal do Cliente (Prompt 25)', () => {
     });
 
     expect(html).not.toContain('Resumo financeiro');
-    expect(html).not.toContain('pix-secreto@loja.com');
+    expect(html).not.toContain('pix-secreto@example.com');
   });
 
   it('formata mensagem WhatsApp clara com itens e lembretes', () => {

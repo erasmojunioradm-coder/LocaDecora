@@ -14,7 +14,7 @@ export interface AppRepositoryConfig {
  * O dono do sistema também pode ajustar esses dados em Configurações > Atualizações.
  */
 export const APP_UPDATE_CONFIG: AppRepositoryConfig = {
-  githubOwner: 'usuario',
+  githubOwner: 'erasmojunioradm-coder',
   githubRepo: 'LocaDecora',
   defaultPublic: true,
   defaultCheckFrequency: '6h',

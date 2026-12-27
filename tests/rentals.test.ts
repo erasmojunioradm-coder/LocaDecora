@@ -109,7 +109,7 @@ describe('Locação (Contrato) — o núcleo (Prompt 9)', () => {
     expect(fin.saldoCents).toBe(100000);
 
     expect(computeCardNetCents(100000, 3.5)).toBe(96500);
-    expect(buildPixCopyPastePayload('zinc@decor.com', 60000, 'LOC-0160')).toContain('600.00');
+    expect(buildPixCopyPastePayload('pix@example.com', 60000, 'LOC-0160')).toContain('600.00');
 
     // Multa de atraso respeita teto configurado em Administração
     const cappedFee = computeLateFeeCents(100000, 30, {

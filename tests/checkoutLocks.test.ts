@@ -17,7 +17,7 @@ function setActiveUser(roleId: RoleId) {
   const user: TeamUser = {
     id: `user-${roleId}`,
     nome: `Usuário ${roleId}`,
-    email: `${roleId}@zinc.local`,
+    email: `${roleId}@example.com`,
     telefone: '(11) 99999-0000',
     cargo: roleId,
     papelId: roleId,

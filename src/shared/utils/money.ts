@@ -1,5 +1,5 @@
 /**
- * Utilitários financeiros do ZiNC.
+ * Utilitários financeiros do LocaDecora Er. Jr.
  * REGRA DE OURO: todo valor monetário é inteiro em CENTAVOS.
  * Percentuais usam até 2 casas decimais, com arredondamento comercial half-up.
  */

@@ -205,7 +205,7 @@ export async function saveSignedAttachment(input: {
     return { ok: false, error: check.error };
   }
   const safeKey = sanitizeStorageKey(input.storageKey);
-  if (!safeKey) {
+  if (!safeKey || !ALLOWED_EXTENSIONS.has(getSafeExtension(safeKey))) {
     return { ok: false, error: 'Identificador de anexo inválido.' };
   }
   const mimeType = input.mimeType?.trim() || guessMimeTypeFromFileName(input.fileName);
@@ -415,15 +415,19 @@ export async function restoreSerializedSignedAttachments(
     if (!item || typeof item.storageKey !== 'string' || typeof item.contentBase64 !== 'string') {
       continue;
     }
-    const bytes = base64ToBytes(item.contentBase64);
-    const res = await saveSignedAttachment({
-      storageKey: item.storageKey,
-      fileName: item.fileName || item.storageKey,
-      mimeType: item.mimeType,
-      bytes,
-      savedAtIso: item.savedAtIso,
-    });
-    if (res.ok) restored += 1;
+    try {
+      const bytes = base64ToBytes(item.contentBase64);
+      const res = await saveSignedAttachment({
+        storageKey: item.storageKey,
+        fileName: item.fileName || item.storageKey,
+        mimeType: item.mimeType,
+        bytes,
+        savedAtIso: item.savedAtIso,
+      });
+      if (res.ok) restored += 1;
+    } catch {
+      // Ignora anexo individual corrompido para não abortar os demais
+    }
   }
   return restored;
 }

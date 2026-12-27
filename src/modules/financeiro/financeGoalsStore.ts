@@ -29,10 +29,6 @@ const DEFAULT_STATE: PersistedFinanceGoalsState = {
   collectionLogs: {},
 };
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function loadState(): PersistedFinanceGoalsState {
   const res = safeReadJson(FINANCE_GOALS_STORAGE_KEY, (val): val is Partial<PersistedFinanceGoalsState> =>
     isPlainObject(val)
@@ -68,6 +64,7 @@ interface FinanceGoalsStore extends PersistedFinanceGoalsState {
   setMonthlyGoalCents: (monthPrefix: string, cents: Cents) => void;
   markCollectionSent: (receivableId: string, sentAtIso: LocalDate, note?: string) => void;
   clearCollectionLog: (receivableId: string) => void;
+  resetDemoFinanceGoals: () => void;
 }
 
 const initial = loadState();
@@ -118,6 +115,12 @@ export const useFinanceGoalsStore = create<FinanceGoalsStore>((set) => ({
       saveState(next);
       return next;
     }),
+
+  resetDemoFinanceGoals: () => {
+    const next: PersistedFinanceGoalsState = { ...DEFAULT_STATE };
+    saveState(next);
+    set(next);
+  },
 }));
 
 registerStoreRehydrator(FINANCE_GOALS_STORAGE_KEY, () => {

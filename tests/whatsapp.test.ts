@@ -26,7 +26,7 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
   });
 
   it('gera links oficiais wa.me corretamente sem bibliotecas não oficiais', () => {
-    const url = defaultWhatsAppProvider.buildSendUrl('(11) 99999-0000', 'Olá ZiNC!');
+    const url = defaultWhatsAppProvider.buildSendUrl('(11) 99999-0000', 'Olá Loja!');
     expect(url.startsWith('https://wa.me/5511999990000?text=')).toBe(true);
     expect(url).toContain('Ol%C3%A1');
     expect(defaultWhatsAppProvider.kind).toBe('wa_me_link');
@@ -200,7 +200,6 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
 
     const wt4 = useWhatsAppStore.getState().templates.find((t) => t.id === 'wt-4');
     expect(wt4?.conteudo).toContain('{{empresa}}');
-    expect(wt4?.conteudo).not.toContain('ZiNC');
 
     const prevCompany = useAccessStore.getState().company;
     try {

@@ -128,7 +128,7 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
     expect(metrics.stockChecks[0]?.ok).toBe(false);
 
     const svg = buildSalonBlueprintSvg(latestLayout);
-    const html = buildSalonPrintableHtml(latestLayout, metrics, 'ZiNC <Corp>');
+    const html = buildSalonPrintableHtml(latestLayout, metrics, 'Empresa <Corp>');
     expect(svg).toContain('<svg');
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
@@ -191,8 +191,8 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
   });
 
   it('Prompt 31 (Etapa B) — Webhook Meta GET/POST com HMAC SHA-256 fail-closed, Inbox autenticado e conversão de lead', async () => {
-    process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN = 'zinc_verify_secret_token';
-    process.env.WHATSAPP_APP_SECRET = 'zinc_meta_app_secret_123';
+    process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN = 'ld_verify_secret_token';
+    process.env.WHATSAPP_APP_SECRET = 'ld_meta_app_secret_123';
 
     const srv = await startTestServer();
     try {
@@ -204,7 +204,7 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
 
       // 2. Challenge GET válido -> 200 + echo
       const okChallenge = await fetch(
-        `${srv.baseUrl}/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=zinc_verify_secret_token&hub.challenge=challenge_ok_99`
+        `${srv.baseUrl}/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=ld_verify_secret_token&hub.challenge=challenge_ok_99`
       );
       expect(okChallenge.status).toBe(200);
       expect(await okChallenge.text()).toBe('challenge_ok_99');

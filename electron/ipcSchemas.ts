@@ -71,7 +71,7 @@ export const UpdateInstallPayloadSchema = z.object({
 export const ExtraFolderBackupSchema = z.object({
   targetDirectory: z.string().min(1).max(500),
   fileName: z.string().regex(/^[a-zA-Z0-9._-]{3,160}\.zip$/),
-  zipBase64: z.string().min(1),
+  zipBase64: z.string().min(1).max(70_000_000),
 });
 
 export const ReadBackupFileSchema = z.object({

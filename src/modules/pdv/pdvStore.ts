@@ -459,6 +459,9 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       0
     );
     const totalCents = Math.max(0, subtotalCents - Math.max(0, input.descontoGeralCents));
+    if (input.pagamentos.some((p) => !Number.isFinite(p.valorCents) || p.valorCents < 0)) {
+      return { ok: false, error: 'Há um valor de pagamento inválido nesta venda.' };
+    }
     const paidSum = input.pagamentos.reduce((s, p) => s + p.valorCents, 0);
     if (paidSum < totalCents) {
       return { ok: false, error: 'O valor informado no pagamento é menor que o total da venda.' };
@@ -508,7 +511,7 @@ export const usePdvStore = create<PdvStoreState>((set, get) => ({
       clienteNome: input.clienteNome.trim() || 'Consumidor balcão',
       itens: itensComBaixa,
       subtotalCents,
-      descontoGeralCents: input.descontoGeralCents,
+      descontoGeralCents: Math.max(0, input.descontoGeralCents),
       totalCents,
       pagamentos: input.pagamentos,
       notaExterna: input.notaExterna?.trim() || undefined,

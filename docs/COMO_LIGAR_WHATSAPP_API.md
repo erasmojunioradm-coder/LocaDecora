@@ -1,16 +1,16 @@
-# Como Ligar a API Oficial do WhatsApp (Meta Cloud API) — ZiNC Decor & Festas
+# Como ligar a API Oficial do WhatsApp (Meta Cloud API) — LocaDecora Er. Jr
 
-Este guia explica passo a passo como ativar o **envio direto (Etapa A)** e o **recebimento de mensagens via Webhook / Caixa de Entrada (Etapa B)** usando exclusivamente a **API Oficial do WhatsApp Cloud da Meta** — sem risco de bloqueio de chip por automações não oficiais.
+Este guia explica passo a passo como ativar o **envio direto** e o **recebimento de mensagens via Webhook / Caixa de Entrada** usando exclusivamente a **API Oficial do WhatsApp Cloud da Meta** — sem risco de bloqueio de número por automações não oficiais.
 
-> **Regra importante:** Sem configurar nada aqui, o ZiNC continua funcionando normalmente no **Modo Link oficial `wa.me`** (gratuito).
+> **Importante:** sem configurar nada aqui, o **LocaDecora Er. Jr** continua funcionando normalmente no **Modo Link oficial `wa.me`** (gratuito).
 
 ---
 
 ## 1. Pré-requisitos na Meta
 
-1. Uma conta no **Meta Business Manager** com a empresa verificada (recomendado para limites maiores).
-2. Um aplicativo criado em **Meta for Developers** (`developers.facebook.com`) com o produto **WhatsApp** adicionado.
-3. Um número de telefone dedicado conectado ao WhatsApp Cloud API (não pode estar logado simultaneamente no aplicativo comum de celular).
+1. Conta no **Meta Business Manager** com a empresa verificada (recomendado para limites maiores).
+2. Aplicativo criado em **Meta for Developers** (`developers.facebook.com`) com o produto **WhatsApp** adicionado.
+3. Número de telefone dedicado conectado ao WhatsApp Cloud API (não pode estar logado simultaneamente no aplicativo comum de celular).
 
 ---
 
@@ -28,8 +28,8 @@ WHATSAPP_PHONE_NUMBER_ID="123456789012345"
 # Token de acesso permanente de Usuário do Sistema (Meta Business Settings)
 WHATSAPP_ACCESS_TOKEN="EAAG..."
 
-# Senha secreta inventada por você para validar a assinatura do Webhook no Meta
-WHATSAPP_WEBHOOK_VERIFY_TOKEN="zinc_meu_token_seguro_2026"
+# Token secreto criado por você para validar o Webhook na Meta
+WHATSAPP_WEBHOOK_VERIFY_TOKEN="ld_meu_token_seguro_2026"
 
 # App Secret encontrado em Meta for Developers > Configurações do App > Básico
 WHATSAPP_APP_SECRET="abcdef1234567890abcdef1234567890"
@@ -37,40 +37,40 @@ WHATSAPP_APP_SECRET="abcdef1234567890abcdef1234567890"
 
 ---
 
-## 3. Como ligar a Caixa de Entrada (Webhook — Etapa B)
+## 3. Como ligar a Caixa de Entrada (Webhook)
 
-1. Exponha o servidor web do ZiNC em um endereço **HTTPS** público (por exemplo, proxy reverso Nginx, Cloudflare Tunnel ou servidor cloud).
+1. Exponha o servidor HTTP do **LocaDecora Er. Jr** em um endereço **HTTPS** público (ex.: proxy reverso Nginx, Cloudflare Tunnel ou servidor cloud).
 2. No painel **Meta for Developers > WhatsApp > Configuração > Webhook**:
    - **URL de retorno de chamada (Callback URL):** `https://SEU-DOMINIO/api/whatsapp/webhook`
    - **Token de verificação:** o mesmo valor definido em `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
-3. Clique em **Verificar e salvar**. O servidor ZiNC valida o token em tempo constante no endpoint `GET /api/whatsapp/webhook` e devolve o desafio da Meta.
+3. Clique em **Verificar e salvar**. O servidor valida o token em tempo constante no endpoint `GET /api/whatsapp/webhook` e devolve o desafio da Meta.
 4. Na lista **Campos do Webhook**, assine:
    - `messages` (para receber respostas dos clientes na aba **Caixa de entrada**)
    - Acompanhe também atualizações `sent`, `delivered`, `read` e `failed` nos **Disparos**.
 
 ---
 
-## 4. Segurança verificada no ZiNC
+## 4. Segurança verificada no servidor
 
-- **Assinatura HMAC-SHA256 (`X-Hub-Signature-256`):** todo `POST /api/whatsapp/webhook` é recusado (`403` ou `503` em modo fail-closed) se `WHATSAPP_APP_SECRET` não estiver definido ou se a assinatura da Meta não bater com os bytes originais da requisição.
-- **Proteção Anti-CSRF e Cookie `HttpOnly`:** a leitura da caixa de entrada (`GET /api/whatsapp/inbox`) e o disparo ativo (`POST /api/whatsapp/send`) exigem sessão interna (`zinc_session`) e cabeçalho `X-Zinc-CSRF-Token`.
-- **LGPD & Limites:** a loja mantém controle na interface do ZiNC para **horário de silêncio**, **limite diário de disparos** e flag **Não perturbe (LGPD)** por cliente.
+- **Assinatura HMAC-SHA256 (`X-Hub-Signature-256`):** todo `POST /api/whatsapp/webhook` é recusado (`403` ou `503` em modo *fail-closed*) se `WHATSAPP_APP_SECRET` não estiver definido ou se a assinatura da Meta não conferir com os bytes originais da requisição.
+- **Proteção Anti-CSRF e Cookie `HttpOnly`:** a leitura da caixa de entrada (`GET /api/whatsapp/inbox`) e o disparo ativo (`POST /api/whatsapp/send`) exigem sessão interna (`ld_session`) ou cabeçalho `X-LD-CSRF-Token`.
+- **LGPD & limites operacionais:** cada empresa mantém controle na interface para **horário de silêncio**, **limite diário de disparos** e marcação **Não perturbe (LGPD)** por cliente.
 
 ---
 
-## 5. Templates recomendados para aprovar na Meta (`zinc_*`)
+## 5. Modelos recomendados para aprovar na Meta
 
-Para iniciar conversas fora da janela de 24h, cadastre na Meta os templates em **Português (Brasil)** alinhados aos modelos da aba **Modelos**:
+Para iniciar conversas fora da janela de 24h, cadastre na Meta os templates em **Português (Brasil)** alinhados à aba **Modelos**:
 
-- `zinc_confirmacao_sinal` — Confirmação de recebimento do sinal e reserva das peças.
-- `zinc_lembrete_entrega` — Janela de entrega/retirada do pedido.
-- `zinc_lembrete_devolucao` — Lembrete amigável da data de devolução.
-- `zinc_retorno_orcamento` — Acompanhamento de proposta comercial.
+- `ld_confirmacao_sinal` — confirmação de recebimento do sinal e reserva das peças.
+- `ld_lembrete_entrega` — janela de entrega/retirada do pedido.
+- `ld_lembrete_devolucao` — lembrete amigável da data de devolução.
+- `ld_retorno_orcamento` — acompanhamento de proposta comercial.
 
 ---
 
 ## 6. Resolução rápida de problemas
 
-- **"API Oficial em espera (.env)":** confirme que `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_ACCESS_TOKEN` estão preenchidos no ambiente do servidor e reinicie o processo. Enquanto isso, o botão verde **`wa.me`** funciona automaticamente como fallback.
+- **"API Oficial em espera (.env)":** confirme que `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_ACCESS_TOKEN` estão definidos no ambiente do servidor e reinicie o processo. Enquanto isso, o link oficial **`wa.me`** segue funcionando como alternativa.
 - **"Assinatura HMAC inválida":** verifique se o proxy reverso não alterou o corpo JSON nem removeu o cabeçalho `X-Hub-Signature-256`.
-- **Webhook não verifica na Meta:** confirme que o endereço é HTTPS válido e que `WHATSAPP_WEBHOOK_VERIFY_TOKEN` no servidor é idêntico ao digitado no painel da Meta.
+- **Webhook não verifica na Meta:** confirme que o endereço usa HTTPS válido e que `WHATSAPP_WEBHOOK_VERIFY_TOKEN` no servidor é idêntico ao digitado no painel da Meta.

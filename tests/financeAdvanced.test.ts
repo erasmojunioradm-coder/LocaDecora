@@ -186,10 +186,10 @@ describe('Financeiro Avançado — Metas, Previsão 90d & Inadimplência (Prompt
 
     const msgHoje = buildCollectionWhatsAppMessage({
       receivable: makeReceivable({ diasAtraso: 0, status: 'vence_hoje' }),
-      company: { ...DEFAULT_COMPANY_INFO, chavePix: 'pix@zinc.com.br' },
+      company: { ...DEFAULT_COMPANY_INFO, chavePix: 'pix@example.com' },
     });
     expect(msgHoje).toContain('vence hoje');
-    expect(msgHoje).toContain('pix@zinc.com.br');
+    expect(msgHoje).toContain('pix@example.com');
 
     const msgAtraso = buildCollectionWhatsAppMessage({
       receivable: evilRec,
@@ -205,7 +205,7 @@ describe('Financeiro Avançado — Metas, Previsão 90d & Inadimplência (Prompt
     });
     const aging = buildAgingReport([evilRec]);
     const html = buildExecutiveFinanceHtml({
-      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'ZiNC <img src=x onerror=alert(9)>' },
+      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'Empresa <img src=x onerror=alert(9)>' },
       monthPrefix: '2026-12',
       goal,
       aging,

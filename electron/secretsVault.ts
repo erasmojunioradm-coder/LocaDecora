@@ -44,7 +44,7 @@ export function maskSecretHint(value: string): string {
 }
 
 /**
- * Cofre seguro de credenciais do ZiNC Desktop backed by Electron `safeStorage`.
+ * Cofre seguro de credenciais do LocaDecora Desktop backed by Electron `safeStorage`.
  * Fail-closed: nunca grava segredo em texto puro caso o cofre do SO esteja indisponível.
  */
 export class SecretsVaultManager {

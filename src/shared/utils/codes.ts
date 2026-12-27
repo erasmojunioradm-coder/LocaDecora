@@ -1,7 +1,11 @@
 /**
  * Gerador de códigos internos, códigos de barras (EAN-13 com dígito verificador)
- * e payloads de etiqueta QR do ZiNC.
+ * e payloads de etiqueta QR do LocaDecora Er. Jr.
  */
+
+export type AssetQrEntity = 'produto' | 'unidade' | 'kit' | 'locacao';
+const ASSET_QR_ENTITIES = new Set<AssetQrEntity>(['produto', 'unidade', 'kit', 'locacao']);
+export const ASSET_QR_PREFIX = 'LD';
 
 export function generateInternalCode(prefix: string, sequence: number): string {
   const clean = prefix
@@ -32,8 +36,21 @@ export function generateInternalEan13(sequence: number): string {
 }
 
 /** Gera string de payload para QR Code de etiqueta patrimonial. */
-export function generateAssetQrPayload(entity: 'produto' | 'unidade' | 'kit' | 'locacao', code: string): string {
-  return `ZINC:${entity.toUpperCase()}:${code.trim().toUpperCase()}`;
+export function generateAssetQrPayload(entity: AssetQrEntity, code: string): string {
+  return `${ASSET_QR_PREFIX}:${entity.toUpperCase()}:${code.trim().toUpperCase()}`;
+}
+
+/** Lê de volta entidade e código de um payload de etiqueta QR gerado pelo sistema. */
+export function parseAssetQrPayload(
+  payload: string,
+): { entity: AssetQrEntity; code: string } | null {
+  const parts = String(payload ?? '').trim().split(':');
+  if (parts.length < 3 || parts[0].toUpperCase() !== ASSET_QR_PREFIX) return null;
+  const entity = parts[1].toLowerCase() as AssetQrEntity;
+  if (!ASSET_QR_ENTITIES.has(entity)) return null;
+  const code = parts.slice(2).join(':').trim().toUpperCase();
+  if (!code) return null;
+  return { entity, code };
 }
 
 /** Gera UUID v4 seguro em navegador e Node. */

@@ -8,7 +8,7 @@ import type {
 } from './types';
 
 /**
- * Interface oficial do provedor de WhatsApp do ZiNC.
+ * Interface oficial do provedor de WhatsApp do LocaDecora Er. Jr.
  * Suporta LinkWaMeProvider (links oficiais wa.me) e OfficialCloudApiProvider (Meta Cloud API via servidor).
  */
 export interface ProvedorWhatsApp {
@@ -197,12 +197,25 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
       if (this.cachedCsrfToken) {
         headers['X-LD-CSRF-Token'] = this.cachedCsrfToken;
       }
-      const res = await fetch('/api/whatsapp/inbox', {
+      let res = await fetch('/api/whatsapp/inbox', {
         method: 'GET',
         headers,
         credentials: 'same-origin',
         signal: AbortSignal.timeout(10_000),
       });
+      if (res.status === 401) {
+        await this.checkServerStatus();
+        const retryHeaders: Record<string, string> = {};
+        if (this.cachedCsrfToken) {
+          retryHeaders['X-LD-CSRF-Token'] = this.cachedCsrfToken;
+        }
+        res = await fetch('/api/whatsapp/inbox', {
+          method: 'GET',
+          headers: retryHeaders,
+          credentials: 'same-origin',
+          signal: AbortSignal.timeout(10_000),
+        });
+      }
       if (!res.ok) {
         return { ok: false, webhookConfigured: false, messages: [], statusUpdates: [] };
       }
@@ -282,13 +295,29 @@ export class OfficialCloudApiProvider implements ProvedorWhatsApp {
         headers['X-LD-CSRF-Token'] = this.cachedCsrfToken;
       }
 
-      const response = await fetch('/api/whatsapp/send', {
+      let response = await fetch('/api/whatsapp/send', {
         method: 'POST',
         headers,
         credentials: 'same-origin',
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(18_000),
       });
+      if (response.status === 401) {
+        await this.checkServerStatus();
+        const retryHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (this.cachedCsrfToken) {
+          retryHeaders['X-LD-CSRF-Token'] = this.cachedCsrfToken;
+        }
+        response = await fetch('/api/whatsapp/send', {
+          method: 'POST',
+          headers: retryHeaders,
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(18_000),
+        });
+      }
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         messageId?: string;

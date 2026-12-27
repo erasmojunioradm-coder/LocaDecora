@@ -211,7 +211,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
       dataEvento: '2027-02-11',
       dataDevolucaoPrevista: '2027-02-13',
       validadeAte: '2027-01-12',
-      atendente: 'Erasmo',
+      atendente: 'Responsável',
       itens: [],
       freteCents: 0,
       descontoCents: 0,
@@ -229,7 +229,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
     expect(duplicatedQuote!.atualizadoEm).toBe('2027-01-05');
 
     useQuotesStore.getState().updateQuoteStatus(duplicatedQuote!.id, 'aprovado');
-    const convertRes = useQuotesStore.getState().convertQuoteToRental(duplicatedQuote!.id, 'Erasmo');
+    const convertRes = useQuotesStore.getState().convertQuoteToRental(duplicatedQuote!.id, 'Responsável');
     expect(convertRes.ok).toBe(true);
 
     const persistedQuotes = JSON.parse(localStorage.getItem('locadecora_orcamentos_v1') || '[]');

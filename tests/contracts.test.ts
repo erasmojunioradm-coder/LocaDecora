@@ -31,7 +31,7 @@ describe('Contrato completo e assinatura (Prompt 10)', () => {
         DEFAULT_COMPANY_INFO,
         customer,
         DEFAULT_RENTAL_RULES,
-        'Erasmo'
+        'Responsável'
       );
 
     expect(doc.numero).toMatch(/^CTR-2026-\d{4}$/);
@@ -51,22 +51,22 @@ describe('Contrato completo e assinatura (Prompt 10)', () => {
       DEFAULT_COMPANY_INFO,
       undefined,
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
 
     // Antes de assinar, edição direta no rascunho é permitida
-    expect(store.updateContractDirect(doc.id, { totalCents: doc.totalCents }, 'Erasmo').ok).toBe(true);
+    expect(store.updateContractDirect(doc.id, { totalCents: doc.totalCents }, 'Responsável').ok).toBe(true);
 
     const signed = store.signOnScreen(
       doc.id,
       {
         clienteNome: rental.clienteNome,
         clienteDataUrl: 'data:image/png;base64,CLIENT',
-        empresaNome: 'ZiNC Decor & Festas',
-        empresaDataUrl: 'data:image/png;base64,ZINC',
+        empresaNome: 'Empresa Exemplo',
+        empresaDataUrl: 'data:image/png;base64,TESTE',
         testemunha1: 'Maria Silva',
       },
-      'Erasmo'
+      'Responsável'
     );
 
     expect(signed.ok).toBe(true);
@@ -79,7 +79,7 @@ describe('Contrato completo e assinatura (Prompt 10)', () => {
     // Tentativa de alterar valor diretamente após assinatura DEVE bloquear
     const blocked = useContractsStore
       .getState()
-      .updateContractDirect(doc.id, { totalCents: 100 }, 'Erasmo');
+      .updateContractDirect(doc.id, { totalCents: 100 }, 'Responsável');
     expect(blocked.ok).toBe(false);
     expect(blocked.error).toContain('Aditivo');
 
@@ -98,9 +98,9 @@ describe('Contrato completo e assinatura (Prompt 10)', () => {
       DEFAULT_COMPANY_INFO,
       undefined,
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
-    store.attachSignedExternalFile(doc.id, 'externa_govbr', 'contrato-assinado.pdf', 245760, 'Erasmo');
+    store.attachSignedExternalFile(doc.id, 'externa_govbr', 'contrato-assinado.pdf', 245760, 'Responsável');
 
     expect(useContractsStore.getState().checkIntegrity(doc.id).valid).toBe(true);
 

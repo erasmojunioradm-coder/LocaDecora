@@ -1,5 +1,5 @@
 /**
- * Barramento de eventos interno do ZiNC.
+ * Barramento de eventos interno do LocaDecora Er. Jr.
  * Permite atualizar Painel, selos do menu e alertas automaticamente ao salvar qualquer dado.
  */
 

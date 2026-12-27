@@ -162,8 +162,26 @@ export async function downloadAndVerifyInstallerFile(
         hasher.update(chunkBuf);
         if (!writeStream.write(chunkBuf)) {
           await new Promise<void>((resolve, reject) => {
-            writeStream.once('drain', resolve);
-            writeStream.once('error', reject);
+            const onAbort = () => {
+              cleanup();
+              reject(abortController.signal.reason ?? new Error('Download abortado.'));
+            };
+            const onDrain = () => {
+              cleanup();
+              resolve();
+            };
+            const onError = (err: Error) => {
+              cleanup();
+              reject(err);
+            };
+            const cleanup = () => {
+              writeStream.off('drain', onDrain);
+              writeStream.off('error', onError);
+              abortController.signal.removeEventListener('abort', onAbort);
+            };
+            writeStream.once('drain', onDrain);
+            writeStream.once('error', onError);
+            abortController.signal.addEventListener('abort', onAbort, { once: true });
           });
           resetIdleTimer();
         }
@@ -211,18 +229,25 @@ export async function downloadAndVerifyInstallerFile(
 
   sendStatus('downloading', `Validando integridade criptográfica (${expectedHash.type.toUpperCase()})...`, 94);
 
-  // 2. Validação Criptográfica do Hash
+  // 2. Validação Criptográfica do Hash (tempo constante)
+  const safeEqualStr = (a: string, b: string): boolean => {
+    const ba = Buffer.from(a, 'utf8');
+    const bb = Buffer.from(b, 'utf8');
+    return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+  };
   let match = false;
   const expectedClean = expectedHash.value.trim();
 
   if (expectedHash.type === 'sha256') {
     const calculatedHash = hasher.digest('hex').toLowerCase();
-    match = calculatedHash === expectedClean.toLowerCase();
+    match = safeEqualStr(calculatedHash, expectedClean.toLowerCase());
   } else {
     const digestBuf = hasher.digest();
     const calculatedBase64 = digestBuf.toString('base64');
     const calculatedHex = digestBuf.toString('hex').toLowerCase();
-    match = calculatedBase64 === expectedClean || calculatedHex === expectedClean.toLowerCase();
+    match =
+      safeEqualStr(calculatedBase64, expectedClean) ||
+      safeEqualStr(calculatedHex, expectedClean.toLowerCase());
   }
 
   if (!match) {

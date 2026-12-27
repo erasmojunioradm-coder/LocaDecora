@@ -342,7 +342,7 @@ describe('Tarefa 24 — Efeitos reais das regras da locação e cupons', () => {
           {
             id: 'u-atend',
             nome: 'Atendimento',
-            email: 'a@zinc.local',
+            email: 'a@example.com',
             telefone: '',
             cargo: 'Atendimento',
             papelId: 'atendimento',
@@ -369,7 +369,7 @@ describe('Tarefa 24 — Efeitos reais das regras da locação e cupons', () => {
           {
             id: 'u-admin',
             nome: 'Admin',
-            email: 'adm@zinc.local',
+            email: 'adm@example.com',
             telefone: '',
             cargo: 'Admin',
             papelId: 'admin',

@@ -47,10 +47,6 @@ import type {
 
 const STORAGE_KEY = STORAGE_KEYS.locacoes;
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function loadRentals(): RentalContract[] {
   const res = safeReadJson(STORAGE_KEY, (val): val is RentalContract[] => isArrayValue(val));
   if (res.status === 'corrupted') return [];
@@ -771,21 +767,27 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   recordPayment: (rentalId, entries, actorName) => {
-    if (!entries.length) return;
-    for (const entry of entries) {
+    const validEntries = entries
+      .map((e) => ({
+        ...e,
+        valorCents: Number.isFinite(e.valorCents) ? Math.round(e.valorCents) : 0,
+      }))
+      .filter((e) => e.valorCents > 0);
+    if (!validEntries.length) return;
+    for (const entry of validEntries) {
       assertDateInOpenMonth(entry.data, 'registrar pagamento de locação');
     }
     set((state) => {
       const rentals = state.rentals.map((r) => {
         if (r.id !== rentalId || r.status === 'cancelada') return r;
-        const added: PaymentEntry[] = entries.map((e) => ({
+        const added: PaymentEntry[] = validEntries.map((e) => ({
           ...e,
           id: `pg-${generateId().slice(0, 8)}`,
         }));
         const allPayments = [...r.pagamentos, ...added];
         const pagoLocacao = allPayments
           .filter((p) => p.objetivo !== 'caucao')
-          .reduce((sum, p) => sum + p.valorCents, 0);
+          .reduce((sum, p) => sum + Math.max(0, p.valorCents), 0);
         const saldo = Math.max(0, r.totalCents - pagoLocacao);
 
         let statusPagamento: RentalContract['statusPagamento'] = 'parcial';
@@ -1349,8 +1351,11 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
   },
 
   applyAddendumUpdate: (input) => {
+    const safeDiffCents = Number.isFinite(input.diferencaCents)
+      ? Math.round(input.diferencaCents)
+      : 0;
     const targetRental = get().rentals.find((r) => r.id === input.rentalId);
-    if (targetRental && targetRental.status !== 'cancelada' && input.diferencaCents !== 0) {
+    if (targetRental && targetRental.status !== 'cancelada' && safeDiffCents !== 0) {
       assertDateInOpenMonth(
         targetRental.vencimentoSaldo,
         'alterar valores de locação em competência fechada'
@@ -1360,9 +1365,21 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
     set((state) => {
       const rentals = state.rentals.map((r) => {
         if (r.id !== input.rentalId || r.status === 'cancelada') return r;
-        const nextTotal = Math.max(0, r.totalCents + input.diferencaCents);
+        const nextTotal = Math.max(0, r.totalCents + safeDiffCents);
         const nextSaldo = Math.max(0, nextTotal - r.valorPagoCents);
-        const nextAditivosCents = (r.aditivosCents ?? 0) + input.diferencaCents;
+        const nextAditivosCents = (r.aditivosCents ?? 0) + safeDiffCents;
+
+        let nextStatusPagamento: RentalContract['statusPagamento'] = 'parcial';
+        if (nextSaldo === 0) nextStatusPagamento = 'pago';
+        else if (r.valorPagoCents >= r.sinalSugeridoCents && r.sinalSugeridoCents > 0) {
+          nextStatusPagamento = 'sinal_pago';
+        } else if (r.valorPagoCents === 0) {
+          nextStatusPagamento = 'pendente';
+        }
+
+        const nextStatus =
+          r.status === 'finalizada' && nextSaldo > 0 ? ('devolvida' as const) : r.status;
+
         let nextItens = r.itens;
         if (input.addedItem && input.addedItem.quantidade > 0) {
           const existingIdx = r.itens.findIndex(
@@ -1401,6 +1418,8 @@ export const useRentalsStore = create<RentalsStoreState>((set, get) => ({
           aditivosCents: nextAditivosCents,
           totalCents: nextTotal,
           saldoCents: nextSaldo,
+          statusPagamento: nextStatusPagamento,
+          status: nextStatus,
           dataDevolucaoPrevista: input.novaDataDevolucao ?? r.dataDevolucaoPrevista,
           localEvento: input.novoLocalEvento ?? r.localEvento,
           historico: [

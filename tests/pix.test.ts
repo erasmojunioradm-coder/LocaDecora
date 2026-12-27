@@ -75,7 +75,7 @@ describe('Tarefa 9 · Pix válido com CRC-16, validação de chave e sem chave d
   });
 
   it('gera Pix de R$ 0,01 válido em locação, orçamento e PDV usando CRC-16 real e limites de nome (25) e cidade (15)', () => {
-    const payload = buildPixCopyPastePayload('financeiro@zincdecor.com.br', 1, 'LOC-2026-0160', {
+    const payload = buildPixCopyPastePayload('financeiro@example.com', 1, 'LOC-2026-0160', {
       merchantName: 'Decoração de Festas & Eventos Extraordinários LTDA',
       merchantCity: 'São José dos Campos',
     });
@@ -100,7 +100,7 @@ describe('Tarefa 9 · Pix válido com CRC-16, validação de chave e sem chave d
     // Subtags do Merchant Account Information (26)
     const sub26 = parseEmvTlvs(byId['26']);
     expect(sub26.find((s) => s.id === '00')?.value).toBe('br.gov.bcb.pix');
-    expect(sub26.find((s) => s.id === '01')?.value).toBe('financeiro@zincdecor.com.br');
+    expect(sub26.find((s) => s.id === '01')?.value).toBe('financeiro@example.com');
 
     // CRC-16 real conferindo os últimos 4 hex
     const bodyWithoutCrc = payload.slice(0, -4);

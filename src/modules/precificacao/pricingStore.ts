@@ -18,10 +18,6 @@ interface PersistedPricingState {
   scenarios: SavedPricingScenario[];
 }
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function clamp(val: unknown, fallback: number, min: number, max: number): number {
   return typeof val === 'number' && Number.isFinite(val) ? Math.max(min, Math.min(max, val)) : fallback;
 }
@@ -86,6 +82,7 @@ interface PricingStoreState extends PersistedPricingState {
   deleteScenario: (id: string) => void;
   updateDefaults: (patch: Partial<PricingDefaults>) => void;
   resetDefaults: () => void;
+  resetDemoPricing: () => void;
 }
 
 const initial = loadState();
@@ -151,6 +148,18 @@ export const usePricingStore = create<PricingStoreState>((set) => ({
       saveState(next);
       return next;
     }),
+
+  resetDemoPricing: () => {
+    const next: PersistedPricingState = {
+      defaults: {
+        ...DEFAULT_PRICING_CONFIG,
+        taxasPagamento: { ...DEFAULT_PRICING_CONFIG.taxasPagamento },
+      },
+      scenarios: [],
+    };
+    saveState(next);
+    set(next);
+  },
 }));
 
 registerStoreRehydrator(PRICING_STORAGE_KEY, () => {

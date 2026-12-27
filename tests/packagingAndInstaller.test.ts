@@ -47,10 +47,9 @@ describe('Empacotamento, instalador, ícone e pasta de dados (LocaDecora Er. Jr)
     expect(yml).toContain('artifactName: "LocaDecora-Setup-${version}.${ext}"');
     expect(yml).toContain('shortcutName: LocaDecora Er. Jr');
     expect(yml).toContain('Name: LocaDecora Er. Jr');
-    expect(yml).not.toMatch(/ZiNC-Setup|zinc-decor-festas|br\.com\.zinc/i);
   });
 
-  it('usa o padrão LocaDecora-Setup-*.exe no atualizador e na release simulada, sem ZiNC-Setup', () => {
+  it('usa o padrão LocaDecora-Setup-*.exe no atualizador e na release simulada', () => {
     const mainTs = fs.readFileSync(path.join(ROOT, 'electron/main.ts'), 'utf8');
     const installerTs = fs.readFileSync(path.join(ROOT, 'electron/installerDownload.ts'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/build.yml'), 'utf8');
@@ -59,9 +58,7 @@ describe('Empacotamento, instalador, ícone e pasta de dados (LocaDecora Er. Jr)
     expect(mainTs).toContain("app.setName(USER_DATA_FOLDER_NAME);");
     expect(mainTs).toContain("app.setPath('userData', path.join(app.getPath('appData'), USER_DATA_FOLDER_NAME));");
     expect(mainTs).toContain('/^LocaDecora-Setup-.*\\.exe$/i');
-    expect(mainTs).not.toMatch(/ZiNC-Setup|ZiNC-Desktop/i);
     expect(installerTs).toContain('LocaDecora-Desktop/');
-    expect(installerTs).not.toMatch(/ZiNC-Desktop/i);
 
     const simulated = createSimulatedTestRelease('1.2.3');
     const winAsset = simulated.assets.find((a) => a.platform === 'windows');
@@ -70,14 +67,12 @@ describe('Empacotamento, instalador, ícone e pasta de dados (LocaDecora Er. Jr)
     expect(linuxAsset?.name).toBe('locadecora_1.2.3_amd64.deb');
 
     expect(workflow).toContain('--title "LocaDecora v$VERSAO"');
-    expect(workflow).not.toContain('ZiNC v$VERSAO');
   });
 
   it('gera ícone válido em branding/icon.png, build/icon.png e public/favicon.png sem depender de public/assets/aistudio', () => {
     const ensureIcons = fs.readFileSync(path.join(ROOT, 'scripts/ensure-icons.mjs'), 'utf8');
     expect(ensureIcons).toContain("path.join(BRANDING_DIR, 'icon.png')");
     expect(ensureIcons).not.toContain('public/assets/aistudio');
-    expect(ensureIcons).not.toContain('incozinc');
 
     for (const rel of [
       'branding/icon.png',

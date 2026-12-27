@@ -76,7 +76,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
 
     const afterAddendum = readPersistedRental(memory.map, rental.id);
@@ -90,7 +90,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
       lostQty: 0,
     }));
 
-    const res = useRentalsStore.getState().performReturn(rental.id, conf, '', 'Erasmo');
+    const res = useRentalsStore.getState().performReturn(rental.id, conf, '', 'Responsável');
     expect(res.totalDamagesCents).toBe(0);
 
     const persisted = readPersistedRental(memory.map, rental.id);
@@ -113,7 +113,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
         manualDiffCents: extraCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
 
     const conf = rental.itens.map((i) =>
@@ -124,7 +124,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
 
     const res = useRentalsStore
       .getState()
-      .performReturn(rental.id, conf, '1 cadeira avariada', 'Erasmo');
+      .performReturn(rental.id, conf, '1 cadeira avariada', 'Responsável');
     expect(res.totalDamagesCents).toBe(chairLine.valorReposicaoCents);
 
     const expectedTotal = baseTotal + extraCents + chairLine.valorReposicaoCents;
@@ -147,7 +147,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
         novaDataDevolucao: '2026-12-25',
       },
       { ...DEFAULT_RENTAL_RULES, prorrogacaoTaxaDiaPercent: 10 },
-      'Erasmo'
+      'Responsável'
     );
     expect(adt).not.toBeNull();
     expect(adt!.diferencaCents).toBeGreaterThan(0);
@@ -160,7 +160,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
       lostQty: 0,
     }));
 
-    useRentalsStore.getState().performReturn(rental.id, conf, '', 'Erasmo');
+    useRentalsStore.getState().performReturn(rental.id, conf, '', 'Responsável');
 
     const persisted = readPersistedRental(memory.map, rental.id);
     expect(persisted.totalCents).toBe(totalWithExtension);
@@ -180,7 +180,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
         manualDiffCents: discountAdj,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
 
     const conf = rental.itens.map((i) => ({
@@ -190,7 +190,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
       lostQty: 0,
     }));
 
-    useRentalsStore.getState().performReturn(rental.id, conf, '', 'Erasmo');
+    useRentalsStore.getState().performReturn(rental.id, conf, '', 'Responsável');
 
     const persisted = readPersistedRental(memory.map, rental.id);
     expect(persisted.totalCents).toBe(Math.max(0, baseTotal + discountAdj));
@@ -222,7 +222,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
         : { lineId: i.id, okQty: i.quantidade, brokenQty: 0, lostQty: 0 }
     );
 
-    useRentalsStore.getState().performReturn(rental.id, conf, 'Avaria', 'Erasmo');
+    useRentalsStore.getState().performReturn(rental.id, conf, 'Avaria', 'Responsável');
 
     const persisted = readPersistedRental(memory.map, rental.id);
     expect(persisted.totalCents).toBe(legacyTotal + chairLine.valorReposicaoCents);
@@ -247,7 +247,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
         itemUnitCents: prod.valorLocacaoCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(adt).not.toBeNull();
 
@@ -262,7 +262,7 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
       lostQty: 0,
     }));
 
-    useRentalsStore.getState().performReturn(rental.id, conf, '', 'Erasmo');
+    useRentalsStore.getState().performReturn(rental.id, conf, '', 'Responsável');
 
     const persisted = readPersistedRental(memory.map, rental.id);
     expect(persisted.totalCents).toBe(expectedTotal);
@@ -281,10 +281,10 @@ describe('Tarefa 11 — Devolução preserva cobranças de termos aditivos', () 
           : { lineId: i.id, okQty: i.quantidade, brokenQty: 0, lostQty: 0 }
       ),
       'Avaria',
-      'Erasmo'
+      'Responsável'
     );
 
-    const copy = useRentalsStore.getState().duplicateRental(rental.id, 'Erasmo')!;
+    const copy = useRentalsStore.getState().duplicateRental(rental.id, 'Responsável')!;
     expect(copy).not.toBeNull();
     expect(copy.cobrancaDanosCents).toBe(0);
     expect(copy.totalCents).toBe(baseTotal);

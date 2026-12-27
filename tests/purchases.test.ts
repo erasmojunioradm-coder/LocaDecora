@@ -111,7 +111,7 @@ describe('Módulo Compras & Reposição de Estoque (Prompt 29)', () => {
 
     const html = buildPurchaseOrderHtml({
       order,
-      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'ZiNC <img src=x onerror=alert(2)>' },
+      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'Empresa <img src=x onerror=alert(2)>' },
     });
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).not.toContain('<img src=x onerror=alert(2)>');

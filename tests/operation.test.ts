@@ -26,13 +26,13 @@ describe('Etapas do dia (Prompt 16)', () => {
 
     const rental = DEFAULT_RENTALS[0];
     let stage = OPERATION_COLUMNS[0].id;
-    useOperationStore.getState().moveCardStage(rental, stage, 'Erasmo Júnior');
+    useOperationStore.getState().moveCardStage(rental, stage, 'Responsável Exemplo');
 
     while (stage !== 'finalizado') {
       const next = getNextStage(stage);
       expect(next).not.toBeNull();
       stage = next!;
-      useOperationStore.getState().moveCardStage(rental, stage, 'Erasmo Júnior');
+      useOperationStore.getState().moveCardStage(rental, stage, 'Responsável Exemplo');
     }
 
     const card = useOperationStore.getState().cardsByRentalId[rental.id];

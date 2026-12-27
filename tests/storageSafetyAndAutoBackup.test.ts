@@ -274,7 +274,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
       backups: [],
       settings: {
         ...useBackupStore.getState().settings,
-        extraFolderPath: '/tmp/zinc-backups',
+        extraFolderPath: '/tmp/locadecora-backups',
       },
     });
 
@@ -284,7 +284,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     });
     expect(created.ok).toBe(true);
     expect(created.record?.storageMode).toBe('file');
-    expect(created.record?.filePath).toContain('/tmp/zinc-backups/');
+    expect(created.record?.filePath).toContain('/tmp/locadecora-backups/');
     expect(created.record?.payloadRaw).toBeUndefined();
 
     // Confirma que o localStorage guarda apenas metadados (sem payloadRaw gigante)
@@ -313,10 +313,10 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
     ]);
   });
 
-  it('mantém restauração compatível com backups antigos que possuem payloadRaw e limpa pasta padrão legada', async () => {
+  it('mantém restauração compatível com backups antigos que possuem payloadRaw e preserva pasta escolhida', async () => {
     const legacyState = {
       settings: {
-        githubOwner: 'usuario',
+        githubOwner: 'erasmojunioradm-coder',
         githubRepo: 'LocaDecora',
         isPrivateRepo: false,
         tokenVaultHint: '',
@@ -324,7 +324,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
         autoDailyBackup: false,
         autoBackupTime: '19:00',
         maxKeepCount: 15,
-        extraFolderPath: 'Documentos/ZiNC Backups',
+        extraFolderPath: 'Documentos/LocaDecora Backups',
         lastBackupAtIso: null,
       },
       backups: [],
@@ -335,7 +335,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
 
     vi.resetModules();
     const { useBackupStore: reloaded } = await import('../src/modules/backup/backupStore');
-    expect(reloaded.getState().settings.extraFolderPath).toBe('');
+    expect(reloaded.getState().settings.extraFolderPath).toBe('Documentos/LocaDecora Backups');
 
     globalThis.localStorage.setItem(
       'locadecora_clientes_v1',
@@ -476,7 +476,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
         backups: [
           {
             id: 'bkp-file-1',
-            fileName: 'ZiNC_backup_teste.zip',
+            fileName: 'locadecora_backup_teste.zip',
             createdAtIso: '2026-12-21T19:00:00.000Z',
             createdAtLabel: '21/12/2026 às 16:00',
             appVersion: PRODUCT_VERSION,
@@ -488,7 +488,7 @@ describe('Segurança de salvamento, corrupção e backup automático (Tarefa 4)'
             reason: 'automatico',
             extraFolderSynced: true,
             storageMode: 'file',
-            filePath: '/tmp/ZiNC_backup_teste.zip',
+            filePath: '/tmp/locadecora_backup_teste.zip',
           },
         ],
         skippedVersion: null,

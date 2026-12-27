@@ -94,11 +94,11 @@ export function computeLateFeeCents(
   let computed = 0;
 
   if (rules.atrasoTipo === 'valor_unico') {
-    computed = rules.atrasoValorCentavos || 5000;
+    computed = Math.max(0, rules.atrasoValorCentavos ?? 5000);
   } else if (rules.atrasoTipo === 'percentual_dia') {
-    computed = percentageOfCents(totalRentalCents, (rules.atrasoPercentDia || 5) * daysLate);
+    computed = percentageOfCents(totalRentalCents, Math.max(0, rules.atrasoPercentDia ?? 5) * daysLate);
   } else {
-    computed = multiplyCents(rules.atrasoValorCentavos || 5000, daysLate);
+    computed = multiplyCents(Math.max(0, rules.atrasoValorCentavos ?? 5000), daysLate);
   }
 
   return Math.min(computed, capCents > 0 ? capCents : computed);

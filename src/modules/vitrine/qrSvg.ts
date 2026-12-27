@@ -68,7 +68,7 @@ const QR_SPECS: VersionSpec[] = [
 ];
 
 export function generateQrMatrix(text: string): boolean[][] {
-  const bytes = Array.from(new TextEncoder().encode(text || 'https://zinc.pages.dev'));
+  const bytes = Array.from(new TextEncoder().encode(text ?? ''));
   const spec =
     QR_SPECS.find((s) => s.dataCodewords >= bytes.length + 3) ??
     QR_SPECS[QR_SPECS.length - 1];
@@ -193,12 +193,19 @@ export function generateQrMatrix(text: string): boolean[][] {
   return mat.map((row) => row.map((cell) => Boolean(cell)));
 }
 
+function sanitizeSvgHexColor(raw: string, fallback: string): string {
+  const trimmed = String(raw ?? '').trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : fallback;
+}
+
 export function buildQrSvgMarkup(
   text: string,
   sizePx = 180,
   fgColor = '#0E1A3B',
   bgColor = '#FFFFFF'
 ): string {
+  const safeFg = sanitizeSvgHexColor(fgColor, '#0E1A3B');
+  const safeBg = sanitizeSvgHexColor(bgColor, '#FFFFFF');
   const matrix = generateQrMatrix(text);
   const quiet = 2;
   const total = matrix.length + quiet * 2;
@@ -212,8 +219,8 @@ export function buildQrSvgMarkup(
   }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" role="img" aria-label="QR Code do catálogo">` +
-    `<rect width="${total}" height="${total}" fill="${bgColor}"/>` +
-    `<g fill="${fgColor}">${rects.join('')}</g>` +
+    `<rect width="${total}" height="${total}" fill="${safeBg}"/>` +
+    `<g fill="${safeFg}">${rects.join('')}</g>` +
     `</svg>`
   );
 }

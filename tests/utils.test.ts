@@ -120,7 +120,7 @@ describe('Numeração, validadores, máscaras, códigos e eventos', () => {
     const ean = generateInternalEan13(1);
     expect(ean).toHaveLength(13);
     expect(ean.endsWith(computeEan13CheckDigit(ean.slice(0, 12)))).toBe(true);
-    expect(generateAssetQrPayload('unidade', 'cad-001')).toBe('ZINC:UNIDADE:CAD-001');
+    expect(generateAssetQrPayload('unidade', 'cad-001')).toBe('LD:UNIDADE:CAD-001');
   });
 
   it('dispara e remove ouvintes no barramento de eventos', () => {

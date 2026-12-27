@@ -61,17 +61,17 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         DEFAULT_COMPANY_INFO,
         undefined,
         DEFAULT_RENTAL_RULES,
-        'Erasmo'
+        'Responsável'
       );
     useContractsStore.getState().signOnScreen(
       doc.id,
       {
         clienteNome: rental.clienteNome,
         clienteDataUrl: 'data:image/png;base64,C',
-        empresaNome: 'ZiNC',
+        empresaNome: 'Empresa Exemplo',
         empresaDataUrl: 'data:image/png;base64,Z',
       },
-      'Erasmo'
+      'Responsável'
     );
 
     const adt = useAdvancedRentalsStore.getState().createAddendum(
@@ -82,7 +82,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         novaDataDevolucao: '2026-12-25',
       },
       { ...DEFAULT_RENTAL_RULES, prorrogacaoTaxaDiaPercent: 10 },
-      'Erasmo'
+      'Responsável'
     );
 
     expect(adt).not.toBeNull();
@@ -118,19 +118,19 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         manualDiffCents: 15000,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     )!;
     expect(adt.assinado).toBe(false);
 
     const store = useAdvancedRentalsStore.getState() as unknown as {
       signAddendum: (id: string, actorName: string) => boolean;
     };
-    expect(store.signAddendum(adt.id, 'Erasmo')).toBe(true);
+    expect(store.signAddendum(adt.id, 'Responsável')).toBe(true);
 
     const savedAdv = JSON.parse(memory.map.get('locadecora_locacao_avancada_v1') || '{}');
     const persistedAdt = savedAdv.addendums.find((a: { id: string }) => a.id === adt.id);
     expect(persistedAdt.assinado).toBe(true);
-    expect(persistedAdt.assinadoPor).toBe('Erasmo');
+    expect(persistedAdt.assinadoPor).toBe('Responsável');
     expect(persistedAdt.assinadoEm).toBeTruthy();
   });
 
@@ -166,7 +166,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         novaDataDevolucao: '2026-12-25',
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
 
     expect(result).toBeNull();
@@ -226,7 +226,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         novaDataDevolucao: originalDate,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(sameDay).toBeNull();
     expect(useAdvancedRentalsStore.getState().lastAddendumError).toMatch(/posterior/i);
@@ -239,7 +239,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         novaDataDevolucao: '2026-12-21',
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(earlier).toBeNull();
   });
@@ -263,7 +263,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         itemUnitCents: prod.valorLocacaoCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(blocked).toBeNull();
 
@@ -279,7 +279,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
         itemUnitCents: prod.valorLocacaoCents,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(ok).not.toBeNull();
 
@@ -294,7 +294,7 @@ describe('Tarefa 2 — Persistência, assinatura e disponibilidade de aditivos',
   it('recalcula lastBackupAtIso ao excluir o último backup', async () => {
     const res = await useBackupStore.getState().createFullBackup({
       reason: 'manual',
-      actorName: 'Erasmo',
+      actorName: 'Responsável',
     });
     expect(res.ok).toBe(true);
     expect(useBackupStore.getState().settings.lastBackupAtIso).toBeTruthy();

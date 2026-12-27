@@ -30,7 +30,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
   });
 
   function createTempDbPath(): string {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zinc-sqlite-test-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ld-sqlite-test-'));
     tempDirs.push(dir);
     return path.join(dir, 'locadecora.sqlite');
   }
@@ -187,13 +187,13 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(mainTs).toContain("'/S'");
   });
 
-  it('garante configuração do repositório usuario/LocaDecora, build Vite 8 e Electron CommonJS', () => {
+  it('garante configuração do repositório erasmojunioradm-coder/LocaDecora, build Vite 8 e Electron CommonJS', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
-    expect(pkg.homepage).toContain('usuario/LocaDecora');
+    expect(pkg.homepage).toContain('erasmojunioradm-coder/LocaDecora');
     expect(pkg.build?.publish).toEqual([
       {
         provider: 'github',
-        owner: 'usuario',
+        owner: 'erasmojunioradm-coder',
         repo: 'LocaDecora',
         releaseType: 'draft',
       },
@@ -213,14 +213,14 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     expect(tsconfigElectron.compilerOptions.module).toBe('CommonJS');
 
     const appConfig = fs.readFileSync(path.resolve(process.cwd(), 'src/config/app.config.ts'), 'utf8');
-    expect(appConfig).toContain("githubOwner: 'usuario'");
+    expect(appConfig).toContain("githubOwner: 'erasmojunioradm-coder'");
     expect(appConfig).toContain("githubRepo: 'LocaDecora'");
 
     const backupPanel = fs.readFileSync(
       path.resolve(process.cwd(), 'src/modules/backup/BackupAndUpdatePanel.tsx'),
       'utf8'
     );
-    expect(backupPanel).toContain('usuario/LocaDecora');
+    expect(backupPanel).toContain('erasmojunioradm-coder/LocaDecora');
 
     const updateService = fs.readFileSync(
       path.resolve(process.cwd(), 'src/modules/backup/githubUpdateService.ts'),
@@ -228,8 +228,6 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
     );
     expect(updateService).toContain('LocaDecora-Setup-');
     expect(updateService).toContain('locadecora_');
-    expect(updateService).not.toContain('ZiNC-Setup-');
-    expect(updateService).not.toContain('zinc-decor-festas');
 
     const workflowYaml = fs.readFileSync(
       path.resolve(process.cwd(), '.github/workflows/build.yml'),

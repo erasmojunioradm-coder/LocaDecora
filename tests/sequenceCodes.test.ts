@@ -126,11 +126,11 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
         contratoAssinado: false,
         pagamentos: [],
       },
-      'Erasmo'
+      'Responsável'
     );
     expect(newRental.numero).toBe('LOC-2027-0001');
 
-    const dupRental = useRentalsStore.getState().duplicateRental(newRental.id, 'Erasmo');
+    const dupRental = useRentalsStore.getState().duplicateRental(newRental.id, 'Responsável');
     expect(dupRental?.numero).toBe('LOC-2027-0002');
 
     // 2. ORC em 02/01/2027
@@ -172,14 +172,14 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     // 3. CTR em 02/01/2027
     const newContract = useContractsStore
       .getState()
-      .generateFromRental(newRental, 'entrega_montagem', DEFAULT_COMPANY_INFO, undefined, DEFAULT_RENTAL_RULES, 'Erasmo');
+      .generateFromRental(newRental, 'entrega_montagem', DEFAULT_COMPANY_INFO, undefined, DEFAULT_RENTAL_RULES, 'Responsável');
     expect(newContract.numero).toBe('CTR-2027-0001');
 
     // 4. PDV em 02/01/2027
-    usePdvStore.getState().openRegister(10000, 'Erasmo');
+    usePdvStore.getState().openRegister(10000, 'Responsável');
     const saleRes = usePdvStore.getState().completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente Balcão',
       itens: [
         {
@@ -206,7 +206,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
         novaDataDevolucao: '2027-01-13',
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(addendum?.numero).toBe('ADT-2027-0001');
 
@@ -222,7 +222,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
         custoCents: 5000,
         observacao: 'Ajuste',
       },
-      'Erasmo'
+      'Responsável'
     );
     expect(order.codigo).toBe('OS-2027-001');
 
@@ -315,7 +315,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
       JSON.stringify({
         register: {
           id: 'cx-1',
-          operador: 'Erasmo',
+          operador: 'Responsável',
           abertoEm: '02/01 09:00',
           valorInicialCents: 10000,
           status: 'aberto',
@@ -326,8 +326,8 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
             id: 'pdv-2',
             numero: 'PDV-2027-0002',
             dataHora: '02/01 10:00',
-            operador: 'Erasmo',
-            vendedor: 'Erasmo',
+            operador: 'Responsável',
+            vendedor: 'Responsável',
             clienteNome: 'Maria',
             itens: [],
             subtotalCents: 1400,
@@ -359,7 +359,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
             diferencaCents: 0,
             assinado: false,
             criadoEm: '02/01 09:00',
-            criadoPor: 'Erasmo',
+            criadoPor: 'Responsável',
           },
         ],
         optionHolds: [],
@@ -474,8 +474,8 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     expect(createdQuote.numero).toBe('ORC-2027-0006');
 
     const saleRes = usePdvStore.getState().completeSale({
-      operador: 'Erasmo',
-      vendedor: 'Erasmo',
+      operador: 'Responsável',
+      vendedor: 'Responsável',
       clienteNome: 'Cliente Novo',
       itens: [
         {
@@ -501,7 +501,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
         manualDiffCents: 0,
       },
       DEFAULT_RENTAL_RULES,
-      'Erasmo'
+      'Responsável'
     );
     expect(adt?.numero).toBe('ADT-2027-0003');
 
@@ -516,13 +516,13 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
         custoCents: 1000,
         observacao: '',
       },
-      'Erasmo'
+      'Responsável'
     );
     expect(os.codigo).toBe('OS-2027-016');
 
     const ctr = useContractsStore
       .getState()
-      .generateFromRental(rental, 'entrega_montagem', DEFAULT_COMPANY_INFO, undefined, DEFAULT_RENTAL_RULES, 'Erasmo');
+      .generateFromRental(rental, 'entrega_montagem', DEFAULT_COMPANY_INFO, undefined, DEFAULT_RENTAL_RULES, 'Responsável');
     expect(ctr.numero).toBe('CTR-2027-0005');
   });
 
@@ -619,7 +619,7 @@ describe('Tarefa 8 · Numeração por ano atual e sem repetição após remoçã
     const { useRentalsStore } = await import('../src/modules/locacao/rentalsStore');
     vi.setSystemTime(new Date(2027, 0, 2, 12, 0, 0));
     const baseRental = useRentalsStore.getState().rentals[0];
-    const r1 = useRentalsStore.getState().duplicateRental(baseRental.id, 'Erasmo');
+    const r1 = useRentalsStore.getState().duplicateRental(baseRental.id, 'Responsável');
     expect(r1?.numero).toBe('LOC-2027-0001');
   });
 });

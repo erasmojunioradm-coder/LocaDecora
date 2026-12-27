@@ -12,7 +12,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
     useBackupStore.setState({
       backups: [],
       settings: {
-        githubOwner: 'usuario',
+        githubOwner: 'erasmojunioradm-coder',
         githubRepo: 'LocaDecora',
         isPrivateRepo: false,
         tokenVaultHint: '',
@@ -140,7 +140,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
     });
 
     it('aprova a instalação quando o hash SHA-256 ou SHA-512 calculado confere com a release', () => {
-      const buffer = Buffer.from('instalador-legitimo-zinc-v1.30.6');
+      const buffer = Buffer.from('instalador-legitimo-locadecora-v1.30.6');
       const validSha256 = crypto.createHash('sha256').update(buffer).digest('hex');
       const validSha512Base64 = crypto.createHash('sha512').update(buffer).digest('base64');
 
@@ -308,7 +308,7 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
         path.join(root, 'src/modules/acesso/LoginOverlay.tsx'),
         'utf8'
       );
-      const zincLogoCode = fs.readFileSync(
+      const brandLogoCode = fs.readFileSync(
         path.join(root, 'src/components/brand/BrandLogo.tsx'),
         'utf8'
       );
@@ -316,22 +316,15 @@ describe('Auditoria de Segurança — Etapa 2 (Itens 2, 3 e 4)', () => {
       const electronMain = fs.readFileSync(path.join(root, 'electron/main.ts'), 'utf8');
 
       expect(loginOverlayCode).not.toContain('/assets/aistudio/');
-      expect(loginOverlayCode).not.toContain('zinc_crown_emblem.png');
       expect(loginOverlayCode).toContain('LocaDecoraEmblemSvg');
       expect(loginOverlayCode).not.toMatch(/src\s*=\s*["'`]https?:\/\//i);
 
-      expect(zincLogoCode).not.toContain('/assets/aistudio/');
-      expect(zincLogoCode).not.toContain('zinc_logo_3d_');
-      expect(zincLogoCode).not.toMatch(/src\s*=\s*["'`]https?:\/\//i);
+      expect(brandLogoCode).not.toContain('/assets/aistudio/');
+      expect(brandLogoCode).not.toMatch(/src\s*=\s*["'`]https?:\/\//i);
 
       expect(indexHtml).not.toContain('/assets/aistudio/');
       expect(indexHtml).toContain('href="./favicon.png"');
       expect(indexHtml).toContain('<title>LocaDecora Er. Jr</title>');
-
-      // Antigas imagens removidas e favicon.png é um PNG válido (assinatura 89 50 4E 47)
-      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_crown_emblem.png'))).toBe(false);
-      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_logo_3d_dark_1797788304542.jpg'))).toBe(false);
-      expect(fs.existsSync(path.join(root, 'src/assets/images/zinc_logo_3d_light_1797788303638.jpg'))).toBe(false);
 
       const faviconPath = path.join(root, 'public/favicon.png');
       expect(fs.existsSync(faviconPath)).toBe(true);

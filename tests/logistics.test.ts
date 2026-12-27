@@ -211,7 +211,7 @@ describe('Módulo Rotas & Romaneio de Entregas/Coletas (Prompt 27)', () => {
     });
 
     const html = buildManifestHtml({
-      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'ZiNC <img src=x onerror=alert(2)>' },
+      company: { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'Empresa <img src=x onerror=alert(2)>' },
       date: '2026-12-20',
       motorista: 'Carlos "B"',
       vehicle: DEFAULT_VEHICLES[1],

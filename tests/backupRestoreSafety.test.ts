@@ -47,7 +47,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
       writable: true,
     });
     useBackupStore.setState({ backups: [] });
-    useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Inicial' });
+    useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Inicial' });
   });
 
   afterEach(() => {
@@ -61,8 +61,8 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   });
 
   it('restaura backup local sem sobrescrever locadecora_acesso_v1 com dados antigos da memória', async () => {
-    useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Original' });
-    expect(readPersistedCompanyName()).toBe('ZiNC Original');
+    useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Original' });
+    expect(readPersistedCompanyName()).toBe('Empresa Original');
 
     const backupRes = await useBackupStore.getState().createFullBackup({
       reason: 'manual',
@@ -71,19 +71,19 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     expect(backupRes.ok).toBe(true);
     expect(backupRes.record).toBeDefined();
 
-    useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Alterada' });
-    expect(readPersistedCompanyName()).toBe('ZiNC Alterada');
+    useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Alterada' });
+    expect(readPersistedCompanyName()).toBe('Empresa Alterada');
 
     const restored = await useBackupStore.getState().restoreBackup({
       backupId: backupRes.record!.id,
       actorName: 'Admin',
     });
     expect(restored.ok).toBe(true);
-    expect(readPersistedCompanyName()).toBe('ZiNC Original');
+    expect(readPersistedCompanyName()).toBe('Empresa Original');
 
     // Mesmo que algum módulo tente registrar auditoria antes do reload, não pode regravar por cima
     useAccessStore.getState().logAudit('Backup', 'Teste pós-restauração', 'Não deve sobrescrever');
-    expect(readPersistedCompanyName()).toBe('ZiNC Original');
+    expect(readPersistedCompanyName()).toBe('Empresa Original');
   });
 
   it('permite exportar ZIP (sem senha) e importar de volta restaurando no localStorage', async () => {
@@ -138,7 +138,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     expect(readPersistedCompanyName()).toBe('Empresa Protegida');
   });
 
-  it('rejeita backup sem chaves zinc_* e preserva dados atuais sem criar backup de segurança', async () => {
+  it('rejeita backup sem chaves ld_* e preserva dados atuais sem criar backup de segurança', async () => {
     useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Preservada' });
     const emptyEnvelope = await encodeBackupEnvelope({
       appVersion: PRODUCT_VERSION,
@@ -190,7 +190,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   });
 
   it('restaura múltiplos módulos (acentos, emojis, dados reais) e garante backup de segurança gravado no localStorage', async () => {
-    useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Festas & Decoração — SP 🎉' });
+    useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Festas & Decoração — SP 🎉' });
     globalThis.localStorage.setItem(
       'locadecora_clientes_v1',
       JSON.stringify([{ id: 'cli-real-1', nome: 'Ana Júlia Conceição' }])
@@ -229,7 +229,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
     expect(restored.safetyBackupId).toBeTruthy();
 
     // Confirma que todos os módulos voltaram no localStorage
-    expect(readPersistedCompanyName()).toBe('ZiNC Festas & Decoração — SP 🎉');
+    expect(readPersistedCompanyName()).toBe('Empresa Festas & Decoração — SP 🎉');
     expect(JSON.parse(globalThis.localStorage.getItem('locadecora_clientes_v1')!)[0].nome).toBe(
       'Ana Júlia Conceição'
     );
@@ -290,14 +290,14 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
   });
 
   it('cancela restauração e preserva dados se o backup de segurança pré-restauração não for gravado no localStorage', async () => {
-    useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Ponto Bom' });
+    useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Ponto Bom' });
     const bkp = await useBackupStore.getState().createFullBackup({
       reason: 'manual',
       actorName: 'Admin',
     });
     expect(bkp.ok && bkp.record).toBeTruthy();
 
-    useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Antes de Restaurar' });
+    useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Antes de Restaurar' });
 
     const storage = globalThis.localStorage;
     const originalSetItem = storage.setItem.bind(storage);
@@ -313,7 +313,7 @@ describe('Segurança de restauração e importação de backup (Tarefa 3)', () =
       actorName: 'Admin',
     });
     expect(res.ok).toBe(false);
-    expect(readPersistedCompanyName()).toBe('ZiNC Antes de Restaurar');
+    expect(readPersistedCompanyName()).toBe('Empresa Antes de Restaurar');
   });
 
   it('não salva backup em texto puro quando o usuário informa senha e crypto.subtle está indisponível', async () => {

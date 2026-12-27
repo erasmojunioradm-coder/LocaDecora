@@ -80,7 +80,7 @@ describe('Catálogo — Produtos e Serviços (Prompt 5)', () => {
     const createdUnits = store.generateUnitsForProduct('prd-cad-001', 2);
     expect(createdUnits).toHaveLength(2);
     expect(createdUnits[0].codigoBarras).toMatch(/^\d{13}$/);
-    expect(createdUnits[0].qrPayload).toContain('ZINC:UNIDADE:CAD-001-');
+    expect(createdUnits[0].qrPayload).toContain('LD:UNIDADE:CAD-001-');
   });
 
   it('aplica ações em lote de reajuste percentual de locação', () => {

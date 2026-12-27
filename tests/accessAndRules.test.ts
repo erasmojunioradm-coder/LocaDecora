@@ -68,7 +68,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
 
   it('avalia força de senha, gera PBKDF2-SHA256 com sal aleatório compatível com Node crypto e protege PIN', () => {
     expect(evaluatePasswordStrength('123').score).toBeLessThanOrEqual(1);
-    expect(evaluatePasswordStrength('Zinc@2026!').score).toBe(4);
+    expect(evaluatePasswordStrength('DemoPass@2026!').score).toBe(4);
 
     const hashA = hashPasswordWithSalt('MinhaSenha@9');
     const hashB = hashPasswordWithSalt('MinhaSenha@9');
@@ -126,7 +126,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const { useAccessStore: freshStore } = await import('../src/modules/acesso/accessStore');
     const setup = freshStore.getState().setupFirstAdmin({
       nome: 'Admin Principal',
-      email: 'dono@locadora.com.br',
+      email: 'dono@example.com',
       password: 'MinhaSenhaUnica@1',
       pinPdv: '4321',
     });
@@ -141,11 +141,11 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
   it('bloqueia login após 5 tentativas incorretas', () => {
     useAccessStore.setState({ failedAttempts: 0, lockedUntilMs: 0 });
     for (let i = 0; i < 4; i++) {
-      const r = useAccessStore.getState().attemptLogin('admin@locadora.com.br', 'errada');
+      const r = useAccessStore.getState().attemptLogin('admin@example.com', 'errada');
       expect(r.ok).toBe(false);
       expect(r.error).toContain('tentativas');
     }
-    const fifth = useAccessStore.getState().attemptLogin('admin@locadora.com.br', 'errada');
+    const fifth = useAccessStore.getState().attemptLogin('admin@example.com', 'errada');
     expect(fifth.ok).toBe(false);
     expect(fifth.error).toContain('bloqueado');
     // Reset clean for next tests
@@ -165,14 +165,14 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const store = freshStore.getState();
     store.setupFirstAdmin({
       nome: 'Admin Loja',
-      email: 'dono.lixeira@locadora.com.br',
+      email: 'dono.lixeira@example.com',
       password: 'AdminLixeira@99',
       pinPdv: '1010',
     });
 
     const created = freshStore.getState().createUser({
       nome: 'Mariana Lixeira',
-      email: 'mariana.teste@zinc.com.br',
+      email: 'mariana.teste@example.com',
       telefone: '(11) 99111-2233',
       cargo: 'Atendente Pleno',
       papelId: 'atendimento',
@@ -184,7 +184,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
 
     const createdUser = freshStore
       .getState()
-      .users.find((u) => u.email === 'mariana.teste@zinc.com.br')!;
+      .users.find((u) => u.email === 'mariana.teste@example.com')!;
     expect(createdUser).toBeDefined();
 
     const delRes = freshStore.getState().deleteUserToTrash(createdUser.id);
@@ -195,11 +195,11 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
 
     const trashEntry = freshStore
       .getState()
-      .trashItems.find((t) => t.nome.includes('mariana.teste@zinc.com.br'))!;
+      .trashItems.find((t) => t.nome.includes('mariana.teste@example.com'))!;
     expect(trashEntry).toBeDefined();
     expect(trashEntry.registroCompleto).toMatchObject({
       id: createdUser.id,
-      email: 'mariana.teste@zinc.com.br',
+      email: 'mariana.teste@example.com',
       cargo: 'Atendente Pleno',
       comissaoPercent: 7,
     });
@@ -227,7 +227,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const persistedUser = parsedPersisted.users.find((u) => u.id === createdUser.id)!;
     expect(persistedUser).toMatchObject({
       id: createdUser.id,
-      email: 'mariana.teste@zinc.com.br',
+      email: 'mariana.teste@example.com',
       cargo: 'Atendente Pleno',
     });
     expect(isProtectedPinHash(persistedUser.pinPdv)).toBe(true);
@@ -243,7 +243,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(reloaded.getState().verifyUserPin(createdUser.id, '0000')).toBe(false);
     const loginAttempt = reloaded
       .getState()
-      .attemptLogin('mariana.teste@zinc.com.br', 'SenhaTeste@123');
+      .attemptLogin('mariana.teste@example.com', 'SenhaTeste@123');
     expect(loginAttempt.ok).toBe(true);
     expect(reloaded.getState().isAuthenticated).toBe(true);
   });
@@ -255,7 +255,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
         {
           id: legacyTrashId,
           tabela: 'usuarios',
-          nome: 'Usuário Antigo (antigo@zinc.com.br)',
+          nome: 'Usuário Antigo (antigo@example.com)',
           excluidoEmIso: '2026-12-01T10:00:00.000Z',
           excluidoPor: 'Admin',
         },
@@ -281,13 +281,13 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const { useAccessStore: freshStore } = await import('../src/modules/acesso/accessStore');
     const setup = freshStore.getState().setupFirstAdmin({
       nome: 'Admin Lixeira Duplicado',
-      email: 'admin.dup@zinc.com.br',
+      email: 'admin.dup@example.com',
       password: 'AdminDup@123',
       pinPdv: '1234',
     });
     expect(setup.ok).toBe(true);
 
-    const email = 'duplicado.lixeira@zinc.com.br';
+    const email = 'duplicado.lixeira@example.com';
     expect(
       freshStore.getState().createUser({
         nome: 'Primeiro Cadastro',
@@ -359,17 +359,17 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(state.getAuthGateMode()).toBe('first_admin_setup');
 
     // Garante que nenhuma senha de demonstração funciona
-    expect(state.attemptLogin('admin@zinc.com.br', 'Zinc@2026').ok).toBe(false);
-    expect(state.attemptLogin('atendimento@zinc.com.br', 'Atend@2026').ok).toBe(false);
-    expect(state.attemptLogin('estoque@zinc.com.br', 'Estoq@2026').ok).toBe(false);
+    expect(state.attemptLogin('admin@example.com', 'DemoPass@2026').ok).toBe(false);
+    expect(state.attemptLogin('atendimento@example.com', 'Atend@2026').ok).toBe(false);
+    expect(state.attemptLogin('estoque@example.com', 'Estoq@2026').ok).toBe(false);
 
     // App inteiro renderizado sem sessão exibe somente a tela de setup/login, sem X, sem atalhos demo e sem dados do ERP
     const unauthHtml = renderToStaticMarkup(React.createElement(App));
     expect(unauthHtml).toContain('Configuração do Primeiro Administrador');
     expect(unauthHtml).not.toContain('Fechar tela de login');
     expect(unauthHtml).not.toContain('Acesso rápido de demonstração');
-    expect(unauthHtml).not.toContain('admin@zinc.com.br');
-    expect(unauthHtml).not.toContain('Zinc@2026');
+    expect(unauthHtml).not.toContain('admin@example.com');
+    expect(unauthHtml).not.toContain('DemoPass@2026');
     expect(unauthHtml).not.toContain('Consulta rápida');
     expect(unauthHtml).not.toContain('Trocar usuário');
     expect(unauthHtml).not.toContain('Painel de Controle');
@@ -383,7 +383,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
 
     const badShort = freshStore.getState().setupFirstAdmin({
       nome: 'Gestora Real',
-      email: 'gestora@sualocadora.com.br',
+      email: 'gestora@example.com',
       password: '123',
       pinPdv: '1234',
     });
@@ -391,7 +391,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
 
     const setup = freshStore.getState().setupFirstAdmin({
       nome: 'Gestora Real',
-      email: 'gestora@sualocadora.com.br',
+      email: 'gestora@example.com',
       password: 'SenhaPropria@2027',
       pinPdv: '5678',
     });
@@ -420,13 +420,13 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(gateHtml).toContain('Entrar no sistema');
     expect(gateHtml).not.toContain('Fechar tela de login');
     expect(gateHtml).not.toContain('Acesso rápido de demonstração');
-    expect(gateHtml).not.toContain('gestora@sualocadora.com.br');
+    expect(gateHtml).not.toContain('gestora@example.com');
     expect(gateHtml).not.toContain('Consulta rápida');
 
     // Só entra com a senha própria correta
-    expect(reopened.getState().attemptLogin('gestora@sualocadora.com.br', 'errada').ok).toBe(false);
+    expect(reopened.getState().attemptLogin('gestora@example.com', 'errada').ok).toBe(false);
     expect(
-      reopened.getState().attemptLogin('gestora@sualocadora.com.br', 'SenhaPropria@2027').ok
+      reopened.getState().attemptLogin('gestora@example.com', 'SenhaPropria@2027').ok
     ).toBe(true);
   });
 
@@ -436,20 +436,20 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
         {
           id: 'usr-admin-demo',
           nome: 'Dono Loja Antiga',
-          email: 'admin@zinc.com.br',
+          email: 'admin@example.com',
           telefone: '(11) 98888-1000',
           cargo: 'Proprietário / Administrador',
           papelId: 'admin',
           ativo: true,
           pinPdv: '1234',
           comissaoPercent: 0,
-          senhaHash: hashPasswordWithSalt('Zinc@2026'),
+          senhaHash: hashPasswordWithSalt('DemoPass@2026'),
           demonstracao: true,
         },
         {
           id: 'usr-atend-demo',
           nome: 'Atendente Demo',
-          email: 'atendimento@zinc.com.br',
+          email: 'atendimento@example.com',
           telefone: '',
           cargo: 'Consultora',
           papelId: 'atendimento',
@@ -462,7 +462,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
         {
           id: 'usr-oper-demo',
           nome: 'Estoquista Demo',
-          email: 'estoque@zinc.com.br',
+          email: 'estoque@example.com',
           telefone: '',
           cargo: 'Estoquista',
           papelId: 'operacao',
@@ -513,7 +513,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(upgraded.getState().company.nomeFantasia).toBe('Locadora Legada Real');
     expect(upgraded.getState().users.some((u) => u.id === 'usr-atend-demo')).toBe(false);
     expect(upgraded.getState().users.some((u) => u.id === 'usr-oper-demo')).toBe(false);
-    expect(upgraded.getState().attemptLogin('admin@zinc.com.br', 'Zinc@2026').ok).toBe(false);
+    expect(upgraded.getState().attemptLogin('admin@example.com', 'DemoPass@2026').ok).toBe(false);
     expect(upgraded.getState().getAuthGateMode()).toBe('claim_legacy_admin');
 
     // Usuário atual define senha própria e recebe chave de recuperação sem perder os dados
@@ -527,7 +527,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(claim.recoveryKey).toMatch(/^LD-/);
     expect(upgraded.getState().users.some((u) => u.id === 'usr-admin-demo')).toBe(false);
     expect(upgraded.getState().getAuthGateMode()).toBe('login');
-    expect(upgraded.getState().attemptLogin('admin@zinc.com.br', 'Zinc@2026').ok).toBe(false);
+    expect(upgraded.getState().attemptLogin('admin@example.com', 'DemoPass@2026').ok).toBe(false);
     expect(
       upgraded.getState().attemptLogin('dono@locadoralegada.com.br', 'NovaSenhaPropria@2027').ok
     ).toBe(true);
@@ -538,7 +538,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const { useAccessStore: freshStore } = await import('../src/modules/acesso/accessStore');
     const setup = freshStore.getState().setupFirstAdmin({
       nome: 'Admin Recuperação',
-      email: 'admin.rec@locadora.com.br',
+      email: 'admin.rec@example.com',
       password: 'SenhaAntiga@1',
       pinPdv: '1111',
     });
@@ -548,7 +548,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
 
     // Chave errada é rejeitada
     const badRec = freshStore.getState().recoverAdminPassword({
-      email: 'admin.rec@locadora.com.br',
+      email: 'admin.rec@example.com',
       recoveryKey: 'LD-ERR0-ERR0-ERR0-ERR0',
       newPassword: 'SenhaNova@2',
     });
@@ -557,7 +557,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     // Chave válida (mesmo sem hífens e em minúsculas) redefine senha e rotaciona chave
     const condensed = normalizeRecoveryKey(firstKey).toLowerCase();
     const okRec = freshStore.getState().recoverAdminPassword({
-      email: 'admin.rec@locadora.com.br',
+      email: 'admin.rec@example.com',
       recoveryKey: condensed,
       newPassword: 'SenhaNova@2',
     });
@@ -566,19 +566,19 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(okRec.nextRecoveryKey).not.toBe(firstKey);
 
     // Antiga senha e antiga chave de recuperação deixam de funcionar
-    expect(freshStore.getState().attemptLogin('admin.rec@locadora.com.br', 'SenhaAntiga@1').ok).toBe(
+    expect(freshStore.getState().attemptLogin('admin.rec@example.com', 'SenhaAntiga@1').ok).toBe(
       false
     );
     expect(
       freshStore.getState().recoverAdminPassword({
-        email: 'admin.rec@locadora.com.br',
+        email: 'admin.rec@example.com',
         recoveryKey: firstKey,
         newPassword: 'Outra@3',
       }).ok
     ).toBe(false);
 
     // Nova senha funciona
-    expect(freshStore.getState().attemptLogin('admin.rec@locadora.com.br', 'SenhaNova@2').ok).toBe(
+    expect(freshStore.getState().attemptLogin('admin.rec@example.com', 'SenhaNova@2').ok).toBe(
       true
     );
   });
@@ -609,7 +609,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const { useAccessStore: freshStore } = await import('../src/modules/acesso/accessStore');
     freshStore.getState().setupFirstAdmin({
       nome: 'Admin Ocioso',
-      email: 'ocioso@locadora.com.br',
+      email: 'ocioso@example.com',
       password: 'SenhaOcioso@1',
       pinPdv: '2222',
     });
@@ -627,8 +627,8 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(freshStore.getState().lockedReason).toBe('inactivity');
   });
 
-  it('rejeita hash legado zinc-h1 e valida criar usuário, entrar, trocar senha, PIN do caixa e chave de recuperação LD-', async () => {
-    const unsupportedLegacyHash = 'zinc-h1$saltlegado12$deadbeef01234567';
+  it('rejeita hash legado legado-h1 e valida criar usuário, entrar, trocar senha, PIN do caixa e chave de recuperação LD-', async () => {
+    const unsupportedLegacyHash = 'legado-h1$saltlegado12$deadbeef01234567';
     expect(isCurrentPasswordHash(unsupportedLegacyHash)).toBe(false);
     expect(verifyPasswordWithUpgrade('SenhaAntigaReal@77', unsupportedLegacyHash)).toEqual({
       valid: false,
@@ -642,7 +642,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
         {
           id: 'usr-admin-real',
           nome: 'Carla Administradora',
-          email: 'carla.admin@locadora.com.br',
+          email: 'carla.admin@example.com',
           telefone: '(11) 98877-6655',
           cargo: 'Gerente / Admin',
           papelId: 'admin',
@@ -655,7 +655,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
         {
           id: 'usr-hash-legado',
           nome: 'Antigo Legado',
-          email: 'legado@locadora.com.br',
+          email: 'legado@example.com',
           telefone: '',
           cargo: 'Atendente',
           papelId: 'atendimento',
@@ -684,13 +684,13 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
         {
           id: 'tr-user-pin-legado',
           tabela: 'usuarios',
-          nome: 'Ex Colaborador (ex@locadora.com.br)',
+          nome: 'Ex Colaborador (ex@example.com)',
           excluidoEmIso: '2026-10-01T10:00:00.000Z',
           excluidoPor: 'Admin',
           registroCompleto: {
             id: 'usr-ex-legado',
             nome: 'Ex Colaborador',
-            email: 'ex@locadora.com.br',
+            email: 'ex@example.com',
             telefone: '',
             cargo: 'Atendente',
             papelId: 'atendimento',
@@ -730,14 +730,14 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(migratedStore.getState().verifyUserPin(carlaBefore.id, '4589')).toBe(true);
     expect(migratedStore.getState().verifyUserPin(carlaBefore.id, '0000')).toBe(false);
 
-    // Hash legado zinc-h1 é rejeitado no login
+    // Hash legado legado-h1 é rejeitado no login
     expect(
-      migratedStore.getState().attemptLogin('legado@locadora.com.br', 'SenhaAntigaReal@77').ok
+      migratedStore.getState().attemptLogin('legado@example.com', 'SenhaAntigaReal@77').ok
     ).toBe(false);
 
     // Admin entra normalmente e cria novo usuário
     expect(
-      migratedStore.getState().attemptLogin('carla.admin@locadora.com.br', 'SenhaAdmin@77').ok
+      migratedStore.getState().attemptLogin('carla.admin@example.com', 'SenhaAdmin@77').ok
     ).toBe(true);
 
     // Restaura usuário da lixeira com PIN em texto puro -> também protege o PIN na restauração
@@ -749,7 +749,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     // Cria usuário novo -> senha e PIN nascem protegidos com PBKDF2 e sal aleatório
     const createdNew = migratedStore.getState().createUser({
       nome: 'Lucas Novo',
-      email: 'lucas.novo@locadora.com.br',
+      email: 'lucas.novo@example.com',
       telefone: '(11) 97777-8888',
       cargo: 'Consultor',
       papelId: 'atendimento',
@@ -762,7 +762,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     // Troca a senha do novo usuário e verifica
     const lucasCreated = migratedStore
       .getState()
-      .users.find((u) => u.email === 'lucas.novo@locadora.com.br')!;
+      .users.find((u) => u.email === 'lucas.novo@example.com')!;
     expect(
       migratedStore.getState().resetUserPassword(lucasCreated.id, 'NovaSenhaLucas@99').ok
     ).toBe(true);
@@ -780,17 +780,17 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const carlaReopened = reopened.getState().users.find((u) => u.id === 'usr-admin-real')!;
     const lucasReopened = reopened
       .getState()
-      .users.find((u) => u.email === 'lucas.novo@locadora.com.br')!;
+      .users.find((u) => u.email === 'lucas.novo@example.com')!;
 
     expect(isCurrentPasswordHash(carlaReopened.senhaHash)).toBe(true);
     expect(isCurrentPasswordHash(lucasReopened.senhaHash)).toBe(true);
     expect(isProtectedPinHash(lucasReopened.pinPdv)).toBe(true);
 
     expect(
-      reopened.getState().attemptLogin('lucas.novo@locadora.com.br', 'SenhaNovaUser@22').ok
+      reopened.getState().attemptLogin('lucas.novo@example.com', 'SenhaNovaUser@22').ok
     ).toBe(false);
     expect(
-      reopened.getState().attemptLogin('lucas.novo@locadora.com.br', 'NovaSenhaLucas@99').ok
+      reopened.getState().attemptLogin('lucas.novo@example.com', 'NovaSenhaLucas@99').ok
     ).toBe(true);
     expect(reopened.getState().verifyUserPin(lucasReopened.id, '6543')).toBe(true);
     expect(reopened.getState().updateUserPin(lucasReopened.id, '8420').ok).toBe(true);
@@ -800,14 +800,14 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     // Chave de recuperação LD- redefine senha do admin e gera nova chave LD-
     reopened.getState().lockSession('manual');
     const recovered = reopened.getState().recoverAdminPassword({
-      email: 'carla.admin@locadora.com.br',
+      email: 'carla.admin@example.com',
       recoveryKey: initialRecoveryKey,
       newPassword: 'SenhaRecuperada@2027',
     });
     expect(recovered.ok).toBe(true);
     expect(recovered.nextRecoveryKey).toMatch(/^LD-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     expect(
-      reopened.getState().attemptLogin('carla.admin@locadora.com.br', 'SenhaRecuperada@2027').ok
+      reopened.getState().attemptLogin('carla.admin@example.com', 'SenhaRecuperada@2027').ok
     ).toBe(true);
     expect(
       verifyPassword(

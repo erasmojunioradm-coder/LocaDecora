@@ -13,7 +13,7 @@ function isDateInRange(dateStr: LocalDate, start: LocalDate, end: LocalDate): bo
 }
 
 /**
- * Motor base de disponibilidade por data do ZiNC.
+ * Motor base de disponibilidade por data do LocaDecora Er. Jr.
  * Utilizado pelo mapa de calor do Estoque (Prompt 7) e reutilizado pelo módulo de Locação (Prompt 9).
  */
 export function computeProductAvailabilityOnDate(

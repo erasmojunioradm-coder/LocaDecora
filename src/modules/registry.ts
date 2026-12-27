@@ -1,5 +1,5 @@
 /**
- * Registro central dos módulos de negócio do ZiNC (src/modules/<modulo>).
+ * Registro central dos módulos de negócio do LocaDecora Er. Jr (src/modules/<modulo>).
  * Cada módulo seguinte (Prompts 3 a 23) adicionará suas pastas aqui:
  * tipos, serviços, repositórios e componentes.
  */

@@ -19,10 +19,10 @@ function formatBrDate(iso: string): string {
 function buildLateRuleText(rules: RentalRules): string {
   const base =
     rules.atrasoTipo === 'valor_unico'
-      ? `taxa única de ${formatBRL(rules.atrasoValorCentavos || 5000)} por atraso`
+      ? `taxa única de ${formatBRL(rules.atrasoValorCentavos ?? 5000)} por atraso`
       : rules.atrasoTipo === 'percentual_dia'
-      ? `${rules.atrasoPercentDia || 5}% do valor da locação por dia de atraso`
-      : `valor fixo de ${formatBRL(rules.atrasoValorCentavos || 5000)} por dia de atraso`;
+      ? `${rules.atrasoPercentDia ?? 5}% do valor da locação por dia de atraso`
+      : `valor fixo de ${formatBRL(rules.atrasoValorCentavos ?? 5000)} por dia de atraso`;
 
   return `${base}, com carência de ${rules.atrasoCarenciaHoras}h e teto máximo de ${rules.atrasoTetoPercent}% do contrato. Após ${rules.diasNaoDevolvida} dias de atraso, a peça é considerada não devolvida.`;
 }

@@ -23,10 +23,6 @@ interface PersistedLogisticsState {
   routesByDate: Record<string, DailyRoutePlan>;
 }
 
-function canUseStorage(): boolean {
-  return typeof globalThis !== 'undefined' && typeof globalThis.localStorage !== 'undefined';
-}
-
 function loadState(): PersistedLogisticsState {
   const res = safeReadJson(LOGISTICS_STORAGE_KEY, (val): val is Partial<PersistedLogisticsState> =>
     isPlainObject(val)
@@ -77,6 +73,7 @@ interface LogisticsStoreState extends PersistedLogisticsState {
   toggleStopCompleted: (date: LocalDate, stopId: string) => void;
   addVehicle: (v: Omit<FleetVehicle, 'id'>) => void;
   removeVehicle: (id: string) => void;
+  resetDemoLogistics: () => void;
 }
 
 const initial = loadState();
@@ -149,6 +146,12 @@ export const useLogisticsStore = create<LogisticsStoreState>((set) => ({
       saveState(next);
       return next;
     }),
+
+  resetDemoLogistics: () => {
+    const next: PersistedLogisticsState = { vehicles: [...DEFAULT_VEHICLES], routesByDate: {} };
+    saveState(next);
+    set(next);
+  },
 }));
 
 registerStoreRehydrator(LOGISTICS_STORAGE_KEY, () => {

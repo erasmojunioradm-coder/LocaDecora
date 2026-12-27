@@ -120,7 +120,7 @@ describe('Auditoria de Segurança, Resiliência e Limpeza de Produção (Prompt 
       if (useAccessStore.getState().users.length === 0) {
         useAccessStore.getState().setupFirstAdmin({
           nome: 'Admin Real Teste',
-          email: 'admin.real@teste.com.br',
+          email: 'admin.real@example.com',
           password: 'SenhaForte@99',
           pinPdv: '7777',
         });
@@ -133,7 +133,7 @@ describe('Auditoria de Segurança, Resiliência e Limpeza de Produção (Prompt 
         rg: '',
         dataNascimento: null,
         telefone: '11999990000',
-        email: 'real@cliente.com',
+        email: 'real@example.com',
         instagram: '',
         origem: 'WhatsApp',
         observacoes: 'Cliente real',
@@ -267,9 +267,9 @@ describe('Auditoria de Segurança, Resiliência e Limpeza de Produção (Prompt 
         expect(acessoRaw.users.length).toBeGreaterThanOrEqual(1);
         expect(acessoRaw.company).toBeTruthy();
 
-        useAccessStore.getState().setCompany({ nomeFantasia: 'ZiNC Teste Persist' });
+        useAccessStore.getState().setCompany({ nomeFantasia: 'Empresa Teste Persist' });
         const acessoUpdated = JSON.parse(storeMap.get(ACCESS_STORAGE_KEY) || '{}');
-        expect(acessoUpdated.company.nomeFantasia).toBe('ZiNC Teste Persist');
+        expect(acessoUpdated.company.nomeFantasia).toBe('Empresa Teste Persist');
       } finally {
         Object.defineProperty(globalThis, 'localStorage', {
           configurable: true,

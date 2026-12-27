@@ -16,21 +16,29 @@ import {
 import { useAgendaStore } from '../agenda/agendaStore';
 import { useAssistantStore } from '../assistente/assistantStore';
 import { useBackupStore } from '../backup/backupStore';
+import { useCalculatorStore } from '../calculadora/calculatorStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { DEFAULT_CHECKLIST_TEMPLATES } from '../checklists/checklistEngine';
 import { CHECKLISTS_STORAGE_KEY, useChecklistsStore } from '../checklists/checklistStore';
 import { useCustomersStore } from '../clientes/customersStore';
+import { usePurchaseStore } from '../compras/purchaseStore';
 import { useContractsStore } from '../contratos/contractsStore';
 import { useStockStore } from '../estoque/stockStore';
+import { useLoyaltyStore } from '../fidelizacao/loyaltyStore';
 import { useAccountantStore } from '../financeiro/accountantStore';
+import { useFinanceGoalsStore } from '../financeiro/financeGoalsStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
+import { useLogisticsStore } from '../logistica/logisticsStore';
 import { useOperationStore } from '../operacao/operationStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
+import { useAlertsStore } from '../painel/dashboardEngine';
 import { usePdvStore } from '../pdv/pdvStore';
+import { usePricingStore } from '../precificacao/pricingStore';
 import { useSalonStore } from '../salao2d/salonStore';
+import { useVitrineStore } from '../vitrine/vitrineStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 
 export const TRAINING_MODE_ACTIVE_KEY = STORAGE_KEYS.trainingActive;
@@ -326,7 +334,7 @@ export async function enterTrainingMode(
   }
 
   try {
-    // Reinicia apenas as stores operacionais com dados de demonstração seguros para treinamento
+    // Reinicia todas as stores operacionais isoladas para evitar vazamento de dados reais no treinamento
     useCatalogStore.getState().resetDemoCatalog();
     useCustomersStore.getState().resetDemoCustomers();
     useKitsGalleryStore.getState().resetDemoKitsGallery();
@@ -337,11 +345,19 @@ export async function enterTrainingMode(
     useStockStore.getState().resetDemoStock();
     useOperationStore.getState().resetDemoOperation();
     useFinanceStore.getState().resetDemoFinance();
+    useFinanceGoalsStore.getState().resetDemoFinanceGoals();
     useAccountantStore.getState().resetDemoAccountant();
     usePdvStore.getState().resetDemoPdv();
     useWhatsAppStore.getState().resetDemoWhatsApp();
     useAgendaStore.getState().resetDemoAgenda();
     useSalonStore.getState().resetDemoSalons();
+    usePurchaseStore.getState().resetDemoPurchases();
+    useLogisticsStore.getState().resetDemoLogistics();
+    usePricingStore.getState().resetDemoPricing();
+    useCalculatorStore.getState().resetDemoCalculator();
+    useLoyaltyStore.getState().resetDemoLoyalty();
+    useVitrineStore.getState().resetVitrineDefaults();
+    useAlertsStore.getState().resetAlertsPrefs();
     useAssistantStore.getState().resetDismissedActions();
 
     // Limpa checklists de prática sem afetar dados salvos no snapshot

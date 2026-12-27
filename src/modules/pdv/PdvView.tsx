@@ -354,7 +354,7 @@ export const PdvView: React.FC<{
   const pixResult = buildPixBrCodeResult({
     chavePix: company.chavePix,
     valorCents: totalCents,
-    ref: 'ZINCPDV',
+    ref: 'LDPDV',
     merchantName:
       company.nomeFantasia?.trim() ||
       company.razaoSocial?.trim() ||

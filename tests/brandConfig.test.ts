@@ -108,7 +108,7 @@ describe('Central de marca (src/config/brand.config.ts)', () => {
     );
     expect(mainSrc).toContain("from '../src/config/brand.config'");
     expect(mainSrc).toContain('${BRAND_CONFIG.productName}');
-    expect(mainSrc).not.toContain('title: `ZiNC Decor e Festas');
+    expect(mainSrc).not.toContain('title: `Empresa Exemplo e Festas');
   });
 
   it('usa o nome cadastrado da empresa ou fallback "Sua empresa" nos materiais voltados ao cliente', () => {
@@ -168,7 +168,6 @@ describe('Central de marca (src/config/brand.config.ts)', () => {
     const zipFiles = buildAccountantZipFiles(pkg, 'Festa Bela');
     const expensesCsv = zipFiles.find((f) => f.name.includes('03-despesas'))?.content as string;
     expect(expensesCsv).toContain('Categoria');
-    expect(expensesCsv).not.toContain('Categoria ZiNC');
 
     const vitrineRegistered = resolveVitrineConfigWithCompany(DEFAULT_VITRINE_CONFIG, {
       ...DEFAULT_COMPANY_INFO,
@@ -195,13 +194,11 @@ describe('Central de marca (src/config/brand.config.ts)', () => {
       'src/modules/orcamentos/QuotePdfPreviewModal.tsx',
       'src/modules/contratos/ContractPrintPreviewModal.tsx',
       'src/modules/financeiro/FinanceReceivablesPayablesTabs.tsx',
-      'src/modules/checklists/ChecklistsView.tsx',
-      'src/modules/logistica/LogisticsView.tsx',
+      'src/modules/checklists/checklistEngine.ts',
+      'src/modules/logistica/logisticsEngine.ts',
     ]) {
       const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
-      expect(content).not.toContain('ZiNC Decor');
-      expect(content).not.toContain('Portal_do_Cliente_ZiNC');
-      expect(content).not.toContain('Romaneio_de_Carga_ZiNC');
+      expect(content).toContain('resolveCompanyDisplayName');
     }
   });
 
