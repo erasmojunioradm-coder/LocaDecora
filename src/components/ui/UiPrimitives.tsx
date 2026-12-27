@@ -176,11 +176,11 @@ export const UiModal: React.FC<UiModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`ld-animate-in w-full ${maxWidthClass} bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden ld-print-shell`}
+        className={`ld-animate-in w-full ${maxWidthClass} max-h-[calc(100vh-2rem)] flex flex-col bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden ld-print-shell`}
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className={`flex items-start justify-between px-5 py-4 border-b border-[#DCE3F2] ${
+          className={`shrink-0 flex items-start justify-between px-5 py-4 border-b border-[#DCE3F2] ${
             hideHeaderOnPrint ? 'ld-no-print' : ''
           }`}
         >
@@ -201,7 +201,7 @@ export const UiModal: React.FC<UiModalProps> = ({
             <X className="w-4.5 h-4.5" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-5 min-h-0 overflow-y-auto ld-print-expand">{children}</div>
       </div>
     </div>
   );

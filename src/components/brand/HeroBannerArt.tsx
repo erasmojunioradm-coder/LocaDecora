@@ -96,7 +96,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
       {/* Left copy block */}
       <div className="relative z-10 flex flex-col justify-center max-w-[54%]">
-        <h1 className="font-serif leading-[1.08] tracking-tight text-balance line-clamp-2">
+        <h1 className="font-serif leading-[1.16] tracking-tight text-balance pb-1 line-clamp-2">
           <span
             className={`text-white font-bold ${
               isLongTitle ? 'text-[1.85rem]' : isMediumTitle ? 'text-[2.2rem]' : 'text-[2.65rem]'
@@ -113,6 +113,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
                 }`}
                 style={{
                   background: 'linear-gradient(180deg, #FFF0C4 0%, #DFBC72 58%, #B9913F 100%)',
+                  backgroundClip: 'text',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}
@@ -230,7 +231,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
           {/* Small glowing pillar candle left */}
           <g transform="translate(166, 118)">
-            <circle cx="9" cy="12" r="16" fill="url(#candleFlame)" opacity="0.45" className="ld-candle-flame" />
+            <circle cx="9" cy="12" r="16" fill="url(#candleFlame)" opacity="0.45" />
             <path d="M9 6 Q13 13 9 18 Q5 13 9 6 Z" fill="#FDE68A" className="ld-candle-flame" />
             <rect x="2" y="19" width="14" height="24" rx="2" fill="#FFF8EE" opacity="0.92" />
             <rect x="2" y="38" width="14" height="5" rx="1" fill="#DFBC72" opacity="0.45" />
@@ -245,7 +246,7 @@ export const HeroBannerArt: React.FC<HeroBannerArtProps> = ({ activeTab, onTabCh
 
           {/* Right pillar candle */}
           <g transform="translate(342, 112)">
-            <circle cx="10" cy="12" r="18" fill="url(#candleFlame)" opacity="0.5" className="ld-candle-flame" />
+            <circle cx="10" cy="12" r="18" fill="url(#candleFlame)" opacity="0.5" />
             <path d="M10 4 Q14.5 13 10 19 Q5.5 13 10 4 Z" fill="#FDE68A" className="ld-candle-flame" />
             <rect x="2" y="20" width="16" height="30" rx="2" fill="#FFF8EE" opacity="0.95" />
             <rect x="2" y="45" width="16" height="5" rx="1" fill="#DFBC72" opacity="0.45" />
