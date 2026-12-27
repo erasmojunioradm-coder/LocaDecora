@@ -1,0 +1,162 @@
+{
+  "name": "locadecora",
+  "productName": "LocaDecora Er. Jr",
+  "desktopName": "locadecora.desktop",
+  "private": true,
+  "version": "1.30.8",
+  "description": "LocaDecora Er. Jr — sistema completo de gestão para locação de móveis, decoração e festas.",
+  "author": {
+    "name": "Erasmo Lemos Sousa Júnior",
+    "email": "erasmojunior.adm@gmail.com"
+  },
+  "homepage": "https://github.com/usuario/LocaDecora#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/usuario/LocaDecora.git"
+  },
+  "build": {
+    "appId": "br.com.locadecora.app",
+    "productName": "LocaDecora Er. Jr",
+    "executableName": "locadecora",
+    "copyright": "Copyright © 2026 LocaDecora Er. Jr",
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node",
+      "node_modules/better-sqlite3/**"
+    ],
+    "npmRebuild": true,
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json",
+      "build/icon.png",
+      "!**/*.ts",
+      "!tests/**",
+      "!docs/**",
+      "!.github/**",
+      "!.env*",
+      "!public/assets/aistudio/**",
+      "!dist/assets/aistudio/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "LocaDecora-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LocaDecora Er. Jr"
+    },
+    "linux": {
+      "target": [
+        "deb"
+      ],
+      "category": "Office",
+      "icon": "build/icons",
+      "executableName": "locadecora",
+      "artifactName": "${name}_${version}_${arch}.${ext}",
+      "maintainer": "Erasmo Lemos Sousa Júnior <erasmojunior.adm@gmail.com>",
+      "synopsis": "Sistema completo de gestão para locação de móveis e festas",
+      "description": "LocaDecora Er. Jr — locação de acervo, contratos com assinatura, agenda, logística, estoque, financeiro, PDV e catálogo online.",
+      "desktop": {
+        "entry": {
+          "Name": "LocaDecora Er. Jr",
+          "Comment": "Gestão completa para locação de móveis e festas",
+          "Categories": "Office;"
+        }
+      }
+    },
+    "deb": {
+      "compression": "gz",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "usuario",
+        "repo": "LocaDecora",
+        "releaseType": "draft"
+      }
+    ]
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "vite build && npm run build:electron",
+    "build:electron": "node scripts/build-electron.mjs",
+    "preview": "vite preview",
+    "clean": "rm -rf dist dist-electron release server.js",
+    "lint": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --publish never",
+    "dist:dir": "npm run build && electron-builder --dir --publish never"
+  },
+  "dependencies": {
+    "@fontsource/great-vibes": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/qrcode": "^1.5.6",
+    "@vitejs/plugin-react": "^6.1.1",
+    "better-sqlite3": "^13.2.0",
+    "date-fns": "^4.4.0",
+    "dexie": "^4.4.7",
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
+    "express": "^4.21.2",
+    "lucide-react": "^0.546.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "react-is": "^19.0.1",
+    "recharts": "^3.11.3",
+    "vite": "^8.3.0",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  }
+}
