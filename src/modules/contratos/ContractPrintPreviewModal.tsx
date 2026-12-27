@@ -16,6 +16,7 @@ import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton, UiInput, UiStatusTag } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import type { RentalContract } from '../locacao/types';
@@ -382,21 +383,30 @@ export const ContractPrintPreviewModal: React.FC<{
               <>
                 {/* Página 1 */}
                 <article className="bg-white rounded-xl border border-[#E5E2F2] shadow-sm p-7 space-y-3 text-[0.76rem] text-[#0E1A3B] leading-relaxed ld-print-page">
-                  <header className="flex items-start justify-between border-b-2 border-[#163BB8] pb-3">
-                    <div>
-                      <p className="font-serif text-[1.4rem] font-bold text-[#0E1A3B] leading-none">
-                        {resolveCompanyDisplayName(company.nomeFantasia)}
-                      </p>
-                      {(company.razaoSocial || company.documento) && (
-                        <p className="text-[0.68rem] text-[#526082] mt-1">
-                          {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
-                        </p>
+                  <header className="flex items-start justify-between border-b-2 border-[#163BB8] pb-3 gap-4">
+                    <div className="flex items-start gap-3">
+                      {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+                        <img
+                          src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                          alt={resolveCompanyDisplayName(company.nomeFantasia)}
+                          className="h-12 max-w-[140px] object-contain shrink-0"
+                        />
                       )}
-                      {printHeader.trim() && (
-                        <p className="text-[0.68rem] text-[#163BB8] font-semibold mt-0.5 whitespace-pre-line">
-                          {printHeader}
+                      <div>
+                        <p className="font-serif text-[1.4rem] font-bold text-[#0E1A3B] leading-none">
+                          {resolveCompanyDisplayName(company.nomeFantasia)}
                         </p>
-                      )}
+                        {(company.razaoSocial || company.documento) && (
+                          <p className="text-[0.68rem] text-[#526082] mt-1">
+                            {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                        {printHeader.trim() && (
+                          <p className="text-[0.68rem] text-[#163BB8] font-semibold mt-0.5 whitespace-pre-line">
+                            {printHeader}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-[0.85rem] text-[#163BB8]">{doc.numero}</p>

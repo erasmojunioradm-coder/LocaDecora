@@ -12,6 +12,7 @@ import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton, UiInput, UiModal } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
@@ -158,18 +159,27 @@ export const RentalOperationsModal: React.FC<{
           {/* Cabeçalho exclusivo do Romaneio impresso */}
           <div className="ld-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
-                  {resolveCompanyDisplayName(company.nomeFantasia)}
-                </p>
-                {printHeader.trim() && (
-                  <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">
-                    {printHeader}
-                  </p>
+              <div className="flex items-start gap-3">
+                {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+                  <img
+                    src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                    alt={resolveCompanyDisplayName(company.nomeFantasia)}
+                    className="h-11 max-w-[130px] object-contain shrink-0"
+                  />
                 )}
-                <p className="text-[0.72rem] text-[#526082] mt-0.5">
-                  ROMANEIO DE SAÍDA E CONFERÊNCIA DE PEÇAS
-                </p>
+                <div>
+                  <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
+                    {resolveCompanyDisplayName(company.nomeFantasia)}
+                  </p>
+                  {printHeader.trim() && (
+                    <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                      {printHeader}
+                    </p>
+                  )}
+                  <p className="text-[0.72rem] text-[#526082] mt-0.5">
+                    ROMANEIO DE SAÍDA E CONFERÊNCIA DE PEÇAS
+                  </p>
+                </div>
               </div>
               <div className="text-right text-[0.74rem]">
                 <p className="font-bold text-[#163BB8] font-mono">{rental.numero}</p>

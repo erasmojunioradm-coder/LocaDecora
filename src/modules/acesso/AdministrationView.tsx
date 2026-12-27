@@ -38,6 +38,12 @@ import { useCatalogStore } from '../catalogo/catalogStore';
 import { parseBRLToCents } from '../../shared/utils/money';
 import { formatPixKeyForDisplay, validateAndNormalizePixKey } from '../../shared/utils/pix';
 import { todayLocal } from '../../shared/utils/dates';
+import {
+  estimateDataUrlBytes,
+  getSafeCompanyLogoUrl,
+  isSafeCompanyLogoUrl,
+  processCompanyLogoFile,
+} from '../../shared/utils/companyLogo';
 import { PixKeysManagerModal } from './PixKeysManagerModal';
 
 const ADMIN_TABS = [
@@ -110,6 +116,45 @@ export const AdministrationView: React.FC<{
   const [importStats, setImportStats] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const sheetInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoProcessing, setLogoProcessing] = useState(false);
+
+  const safeCompanyLogo = getSafeCompanyLogoUrl(company.logoDataUrl);
+
+  const handleUploadCompanyLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setLogoProcessing(true);
+    try {
+      const processed = await processCompanyLogoFile(file);
+      setCompany({ logoDataUrl: processed.dataUrl });
+      persistNow();
+      logAudit(
+        'Administração',
+        'Atualizou logo da empresa',
+        `${processed.width}x${processed.height}px · ${Math.max(1, Math.round(processed.sizeBytes / 1024))} KB`
+      );
+      onNotify(
+        `Logo salva (${processed.width}×${processed.height} px · ${Math.max(1, Math.round(processed.sizeBytes / 1024))} KB)!`,
+        'success'
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Não foi possível processar a logo.',
+        'warning'
+      );
+    } finally {
+      setLogoProcessing(false);
+    }
+  };
+
+  const handleRemoveCompanyLogo = () => {
+    setCompany({ logoDataUrl: '' });
+    persistNow();
+    logAudit('Administração', 'Removeu logo da empresa', 'Voltou a exibir apenas texto.');
+    onNotify('Logo removida. Os documentos voltarão a exibir o nome em texto.', 'info');
+  };
 
   useEffect(() => {
     if (activeTab === 'Importar/Exportar') {
@@ -154,9 +199,23 @@ export const AdministrationView: React.FC<{
           const safeCompanyPatch: Record<string, unknown> = {};
           const rawCompany = obj.company as Record<string, unknown>;
           for (const key of Object.keys(company)) {
+            if (key === 'logoDataUrl') {
+              const rawLogo = rawCompany[key];
+              if (rawLogo === '' || (typeof rawLogo === 'string' && isSafeCompanyLogoUrl(rawLogo))) {
+                safeCompanyPatch[key] = rawLogo;
+              }
+              continue;
+            }
             if (key in rawCompany && typeof rawCompany[key] === typeof (company as unknown as Record<string, unknown>)[key]) {
               safeCompanyPatch[key] = rawCompany[key];
             }
+          }
+          if (
+            !('logoDataUrl' in safeCompanyPatch) &&
+            typeof rawCompany.logoDataUrl === 'string' &&
+            (rawCompany.logoDataUrl === '' || isSafeCompanyLogoUrl(rawCompany.logoDataUrl))
+          ) {
+            safeCompanyPatch.logoDataUrl = rawCompany.logoDataUrl;
           }
           if (Object.keys(safeCompanyPatch).length > 0) {
             setCompany(safeCompanyPatch as Partial<typeof company>);
@@ -564,6 +623,57 @@ export const AdministrationView: React.FC<{
               value={company.cidade ?? ''}
               onChange={(e) => setCompany({ cidade: e.target.value })}
             />
+            <div className="col-span-3 rounded-2xl bg-[#F5F8FE] border border-[#CED8EC] p-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                <div className="w-24 h-14 rounded-xl bg-white border border-[#DCE3F2] flex items-center justify-center overflow-hidden shrink-0 px-2">
+                  {safeCompanyLogo ? (
+                    <img
+                      src={safeCompanyLogo}
+                      alt="Logo da empresa"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  ) : (
+                    <Building2 className="w-6 h-6 text-[#94A3B8]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-[0.84rem] font-bold text-[#0E1A3B]">Logo da empresa</h4>
+                  <p className="text-[0.72rem] text-[#526082] mt-0.5">
+                    {safeCompanyLogo
+                      ? `Salva (${Math.max(1, Math.round(estimateDataUrlBytes(safeCompanyLogo) / 1024))} KB). Aparece apenas nos cabeçalhos de orçamentos, contratos, recibos, checklists e vitrine.`
+                      : 'PNG ou JPG (redimensionada automaticamente para máx. 600 px e até ~300 KB). Sem logo, os documentos exibem o nome em texto.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  className="hidden"
+                  onChange={(e) => void handleUploadCompanyLogo(e)}
+                />
+                <UiButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={logoProcessing}
+                  onClick={() => logoInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {logoProcessing ? 'Processando...' : safeCompanyLogo ? 'Trocar logo' : 'Enviar logo'}
+                </UiButton>
+                {safeCompanyLogo && (
+                  <UiButton
+                    size="sm"
+                    variant="outline"
+                    onClick={handleRemoveCompanyLogo}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remover
+                  </UiButton>
+                )}
+              </div>
+            </div>
             <div className="col-span-3 rounded-2xl bg-[#F5F8FE] border border-[#CED8EC] p-3.5 flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">

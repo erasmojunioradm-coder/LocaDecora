@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import {
   ArrowLeft,
   CalendarDays,
@@ -297,9 +298,17 @@ export const VitrinePreviewFrame: React.FC<{
           <button
             type="button"
             onClick={() => setRoute({ page: 'home' })}
-            className="text-[0.98rem] font-extrabold text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-[0.98rem] font-extrabold text-[#0E1A3B] whitespace-nowrap shrink-0 cursor-pointer flex items-center"
           >
-            {snapshot.config.logoText || snapshot.config.siteTitle}
+            {getSafeCompanyLogoUrl(snapshot.config.logoDataUrl) ? (
+              <img
+                src={getSafeCompanyLogoUrl(snapshot.config.logoDataUrl)!}
+                alt={snapshot.config.logoText || snapshot.config.siteTitle}
+                className="h-8 max-w-[130px] object-contain"
+              />
+            ) : (
+              snapshot.config.logoText || snapshot.config.siteTitle
+            )}
           </button>
 
           {!isMobile && (

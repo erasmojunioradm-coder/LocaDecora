@@ -26,6 +26,7 @@ import {
   resolveCompanyDisplayName,
 } from '../../config/brand.config';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import {
   logPermissionDenial,
@@ -931,6 +932,13 @@ export const PdvView: React.FC<{
               }`}
             >
               <div className="text-center space-y-0.5">
+                {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+                  <img
+                    src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                    alt={resolveCompanyDisplayName(company.nomeFantasia)}
+                    className="h-10 max-w-[120px] object-contain mx-auto mb-1"
+                  />
+                )}
                 <p className="font-bold text-[0.88rem]">{resolveCompanyDisplayName(company.nomeFantasia)}</p>
                 {company.documento && (
                   <p className="text-[0.66rem] text-[#526082]">CNPJ/CPF: {company.documento}</p>

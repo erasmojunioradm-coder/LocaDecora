@@ -243,6 +243,7 @@ export const DEFAULT_COMPANY_INFO: CompanyInfo = {
   instagram: '',
   chavePix: '',
   chavesPix: [],
+  logoDataUrl: '',
 };
 
 export const DEFAULT_RENTAL_RULES: RentalRules = {

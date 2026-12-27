@@ -22,6 +22,7 @@ import {
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
@@ -526,23 +527,32 @@ export const FinanceReceivablesTab: React.FC<{
           <div className="flex flex-col gap-3 text-[0.82rem]">
             <article className="rounded-xl border border-[#DCE3F2] bg-white p-6 space-y-4 ld-print-keep">
               <header className="flex items-start justify-between gap-4 border-b-2 border-[#163BB8] pb-3">
-                <div>
-                  <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight">
-                    {companyDisplayName}
-                  </p>
-                  <p className="text-[0.72rem] text-[#526082]">
-                    {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
-                  </p>
-                  {(company.endereco || company.telefone) && (
-                    <p className="text-[0.7rem] text-[#526082]">
-                      {[company.endereco, company.telefone].filter(Boolean).join(' · ')}
-                    </p>
+                <div className="flex items-start gap-3">
+                  {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+                    <img
+                      src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                      alt={companyDisplayName}
+                      className="h-11 max-w-[130px] object-contain shrink-0"
+                    />
                   )}
-                  {printHeader.trim() && (
-                    <p className="text-[0.7rem] text-[#163BB8] font-semibold mt-1 whitespace-pre-line">
-                      {printHeader}
+                  <div>
+                    <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight">
+                      {companyDisplayName}
                     </p>
-                  )}
+                    <p className="text-[0.72rem] text-[#526082]">
+                      {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
+                    </p>
+                    {(company.endereco || company.telefone) && (
+                      <p className="text-[0.7rem] text-[#526082]">
+                        {[company.endereco, company.telefone].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {printHeader.trim() && (
+                      <p className="text-[0.7rem] text-[#163BB8] font-semibold mt-1 whitespace-pre-line">
+                        {printHeader}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-[0.7rem] uppercase font-bold text-[#526082]">Recibo</p>

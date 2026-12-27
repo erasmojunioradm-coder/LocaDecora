@@ -5,6 +5,7 @@ import { UiButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import type { QuoteRecord } from './types';
 
@@ -27,6 +28,7 @@ export const QuotePdfPreviewModal: React.FC<{
   if (!quote) return null;
 
   const companyDisplayName = resolveCompanyDisplayName(company.nomeFantasia);
+  const companyLogoUrl = getSafeCompanyLogoUrl(company.logoDataUrl);
   const sinalCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
   const pixResult = buildPixBrCodeResult({
     chavePix: company.chavePix,
@@ -113,18 +115,29 @@ export const QuotePdfPreviewModal: React.FC<{
         <div className="flex-1 min-h-0 overflow-auto p-5 ld-print-document">
           <article className="bg-white rounded-xl border border-[#DCE3F2] shadow-sm p-8 space-y-5 text-[0.8rem] text-[#0E1A3B] ld-print-page">
             <div className="rounded-xl p-5 text-white flex items-center justify-between" style={{ background: 'linear-gradient(120deg, #071342 0%, #2B1760 100%)' }}>
-              <div>
-                <p className="font-serif text-[1.6rem] font-bold leading-none">
-                  {companyDisplayName}
-                </p>
-                <p className="text-[0.76rem] text-white/80 mt-1">
-                  Proposta {quote.numero} · {quote.eventoTipo} · {quote.convidados} convidados
-                </p>
-                {printHeader.trim() && (
-                  <p className="text-[0.68rem] text-[#F3DC9F] mt-0.5 whitespace-pre-line">
-                    {printHeader}
-                  </p>
+              <div className="flex items-center gap-3.5">
+                {companyLogoUrl && (
+                  <img
+                    src={companyLogoUrl}
+                    alt={companyDisplayName}
+                    className="h-12 max-w-[140px] object-contain rounded-lg bg-white/95 p-1 shrink-0"
+                  />
                 )}
+                <div>
+                  {!companyLogoUrl && (
+                    <p className="font-serif text-[1.6rem] font-bold leading-none">
+                      {companyDisplayName}
+                    </p>
+                  )}
+                  <p className="text-[0.76rem] text-white/80 mt-1">
+                    {companyLogoUrl ? `${companyDisplayName} · ` : ''}Proposta {quote.numero} · {quote.eventoTipo} · {quote.convidados} convidados
+                  </p>
+                  {printHeader.trim() && (
+                    <p className="text-[0.68rem] text-[#F3DC9F] mt-0.5 whitespace-pre-line">
+                      {printHeader}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="text-right text-[0.75rem]">
                 <p className="text-[#F3DC9F] font-bold">Válida até {brDate(quote.validadeAte)}</p>

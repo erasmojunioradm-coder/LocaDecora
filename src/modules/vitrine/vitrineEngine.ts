@@ -3,6 +3,7 @@ import {
   resolveCompanyDisplayName,
 } from '../../config/brand.config';
 import { STORAGE_KEYS } from '../../config/storageKeys';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { addDaysLocal, formatDateBR } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, type Cents } from '../../shared/utils/money';
 import type { RentalRules } from '../acesso/types';
@@ -629,7 +630,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 .topbar-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
-.brand{font-weight:800;font-size:1.05rem;white-space:nowrap}
+.brand{font-weight:800;font-size:1.05rem;white-space:nowrap;display:inline-flex;align-items:center;gap:.5rem}.brand-logo{height:34px;max-width:140px;width:auto;object-fit:contain;display:block}
 .nav{display:flex;gap:14px;font-size:.86rem;color:var(--muted);overflow-x:auto}.nav a{white-space:nowrap}
 .cta{background:var(--accent);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:.84rem;min-height:42px;display:inline-flex;align-items:center;border:none;cursor:pointer;white-space:nowrap}
 .hero{padding:24px 0 16px}.hero-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px}
@@ -677,10 +678,16 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
     url: baseUrl,
   };
 
+  const safeLogoUrl = getSafeCompanyLogoUrl(snapshot.config.logoDataUrl);
+  const brandLabel = escapeHtml(snapshot.config.logoText || snapshot.config.siteTitle);
+  const brandInner = safeLogoUrl
+    ? `<img class="brand-logo" src="${escapeHtml(safeLogoUrl)}" alt="${brandLabel}" />`
+    : brandLabel;
+
   const navHtml = `
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="brand" href="/">${escapeHtml(snapshot.config.logoText || snapshot.config.siteTitle)}</a>
+    <a class="brand" href="/">${brandInner}</a>
     <nav class="nav">
       <a href="/">Início</a>
       <a href="/kits/">Kits</a>

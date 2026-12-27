@@ -7,6 +7,7 @@ import {
   safeWriteJson,
 } from '../../shared/storage/safeLocalStorage';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import type { CompanyInfo } from '../acesso/types';
 import type {
   PublishMethod,
@@ -138,10 +139,16 @@ export function resolveVitrineConfigWithCompany(
       ? company.instagram.trim()
       : config.instagramHandle;
 
+  const logoDataUrl =
+    getSafeCompanyLogoUrl(company?.logoDataUrl) ??
+    getSafeCompanyLogoUrl(config.logoDataUrl) ??
+    '';
+
   return {
     ...config,
     siteTitle,
     logoText,
+    logoDataUrl,
     address,
     instagramHandle,
   };

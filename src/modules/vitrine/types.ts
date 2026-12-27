@@ -39,6 +39,7 @@ export interface VitrineConfig {
   bannerSubtitle: string;
   bannerImageUrl: string;
   logoText: string;
+  logoDataUrl?: string;
   primaryColor: string;
   goldColor: string;
   whatsappNumber: string;

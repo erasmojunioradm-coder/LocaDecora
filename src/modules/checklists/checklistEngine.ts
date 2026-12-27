@@ -1,6 +1,7 @@
 import type { CompanyInfo, RentalRules } from '../acesso/types';
 import type { RentalContract } from '../locacao/types';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import type {
@@ -246,6 +247,7 @@ export function buildClientEventPortalHtml(params: {
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
     header { background:linear-gradient(135deg,#071342,#3B1FA6); color:#fff; border-radius:16px; padding:22px; margin-bottom:16px; }
     header .brand { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#DFBC72; font-weight:700; }
+    header .brand-logo { max-height:46px; max-width:180px; width:auto; height:auto; object-fit:contain; background:#fff; border-radius:8px; padding:4px 8px; display:block; margin-bottom:6px; }
     header h1 { margin:6px 0 4px; font-size:22px; }
     header p { margin:0; opacity:.88; font-size:13px; }
     .timeline { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:16px; }
@@ -288,7 +290,11 @@ export function buildClientEventPortalHtml(params: {
       <button type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
     </div>
     <header>
-      <div class="brand">${e(companyDisplayName)}</div>
+      ${
+        getSafeCompanyLogoUrl(company.logoDataUrl)
+          ? `<img class="brand-logo" src="${e(getSafeCompanyLogoUrl(company.logoDataUrl))}" alt="${e(companyDisplayName)}" />`
+          : `<div class="brand">${e(companyDisplayName)}</div>`
+      }
       <h1>${e(rental.eventoTipo)} · ${e(rental.clienteNome)}</h1>
       <p>Contrato ${e(rental.numero)} · ${e(rental.convidados)} convidados${rental.localEvento ? ` · ${e(rental.localEvento)}` : ''}</p>
     </header>

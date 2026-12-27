@@ -68,6 +68,7 @@ export interface CompanyInfo {
   instagram: string;
   chavePix: string;
   chavesPix?: PixKeyEntry[];
+  logoDataUrl?: string;
 }
 
 export interface RentalRules {
