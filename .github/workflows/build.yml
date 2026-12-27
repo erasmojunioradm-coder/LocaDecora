@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --legacy-peer-deps
+      - run: npm install --legacy-peer-deps --include=optional
       - run: node scripts/ensure-icons.mjs
       - run: npm run typecheck
       - run: npm run lint
@@ -66,7 +66,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --legacy-peer-deps
+      - run: npm install --legacy-peer-deps --include=optional
+      - name: Garantir binários nativos no Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          MISSING=$(node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { createRequire } = require("node:module");
+            const rootReq = createRequire(path.join(process.cwd(), "package.json"));
+            const viteReq = (() => {
+              try { return createRequire(rootReq.resolve("vite/package.json")); } catch { return rootReq; }
+            })();
+            const twReq = (() => {
+              try { return createRequire(rootReq.resolve("@tailwindcss/vite/package.json")); } catch { return rootReq; }
+            })();
+            const pairs = [
+              [viteReq, "rolldown", "@rolldown/binding-win32-x64-msvc"],
+              [rootReq, "esbuild", "@esbuild/win32-x64"],
+              [viteReq, "lightningcss", "lightningcss-win32-x64-msvc"],
+              [twReq, "@tailwindcss/oxide", "@tailwindcss/oxide-win32-x64-msvc"],
+            ];
+            const toInstall = [];
+            for (const [req, parent, binding] of pairs) {
+              try {
+                const parentPkgPath = req.resolve(parent + "/package.json");
+                const parentVer = JSON.parse(fs.readFileSync(parentPkgPath, "utf8")).version;
+                const bindingPkgPath = path.join(process.cwd(), "node_modules", binding, "package.json");
+                const bindingVer = fs.existsSync(bindingPkgPath)
+                  ? JSON.parse(fs.readFileSync(bindingPkgPath, "utf8")).version
+                  : null;
+                if (bindingVer !== parentVer) {
+                  toInstall.push(`${binding}@${parentVer}`);
+                }
+              } catch {}
+            }
+            process.stdout.write(toInstall.join(" "));
+          ')
+          if [ -n "$MISSING" ]; then
+            echo "Instalando binários nativos ausentes no Windows: $MISSING"
+            npm install --no-save --legacy-peer-deps --include=optional $MISSING
+          fi
       - run: node scripts/ensure-icons.mjs
       - run: npm run build
       - name: Configurar assinatura opcional no Windows
