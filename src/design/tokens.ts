@@ -181,9 +181,9 @@ export const NAV_ITEMS: NavItemDef[] = [
     tabs: ['Lista', 'Aniversariantes', 'Ranking', 'Inativos'],
     columnsHint: ['Cliente', 'WhatsApp', 'Último evento', 'Etiqueta'],
     sampleRows: [
-      { col1: 'Mariana Souza', col2: '(11) 98421-3310', col3: '17/12/2026', col4: 'VIP' },
-      { col1: 'Buffet Primavera', col2: '(11) 97110-4821', col3: '18/12/2026', col4: 'Parceiro' },
-      { col1: 'Lucas & Camila', col2: '(11) 99302-7745', col3: '18/12/2026', col4: 'Bom pagador' },
+      { col1: 'Mariana Souza', col2: '(11) 90000-0001', col3: '17/12/2026', col4: 'VIP' },
+      { col1: 'Buffet Primavera', col2: '(11) 90000-0002', col3: '18/12/2026', col4: 'Parceiro' },
+      { col1: 'Lucas & Camila', col2: '(11) 90000-0003', col3: '18/12/2026', col4: 'Bom pagador' },
     ],
   },
   {

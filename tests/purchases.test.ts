@@ -72,7 +72,7 @@ describe('Módulo Compras & Reposição de Estoque (Prompt 29)', () => {
       id: 'cmp-1',
       numero: 'CMP-2026-0001',
       supplierNome: 'Forn A',
-      supplierTelefone: '(11) 98888-0000',
+      supplierTelefone: '(11) 90000-0000',
       status: 'recebido_parcial',
       dataEmissao: '2026-12-20',
       previsaoEntrega: '2026-12-27',
@@ -96,7 +96,7 @@ describe('Módulo Compras & Reposição de Estoque (Prompt 29)', () => {
       id: 'cmp-xss',
       numero: '=CMP-2026-0002',
       supplierNome: 'Forn <script>alert(1)</script>',
-      supplierTelefone: '(11) 97777-1111',
+      supplierTelefone: '(11) 90000-0011',
       status: 'enviado',
       dataEmissao: '2026-12-20',
       previsaoEntrega: '2026-12-27',
@@ -153,7 +153,7 @@ describe('Módulo Compras & Reposição de Estoque (Prompt 29)', () => {
       usePurchaseStore.setState({ orders: [], nextSeq: 1 });
       const created = usePurchaseStore.getState().createOrder({
         supplierNome: 'Metalúrgica Festa',
-        supplierTelefone: '(11) 96666-0000',
+        supplierTelefone: '(11) 90000-0006',
         previsaoEntrega: '2026-12-30',
         freteCents: 1500,
         descontoCents: 500,

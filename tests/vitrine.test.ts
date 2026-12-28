@@ -135,7 +135,7 @@ describe('Módulo Vitrine Site — Catálogo Online (Prompt 20)', () => {
       ],
       form: {
         nome: 'Mariana Souza',
-        whatsapp: '11999998888',
+        whatsapp: '11900000099',
         dataEvento: '2026-12-28',
         dataRetirada: '2026-12-27',
         convidados: '80',
@@ -146,7 +146,7 @@ describe('Módulo Vitrine Site — Catálogo Online (Prompt 20)', () => {
       availability: snapshot.availability,
     });
 
-    expect(wa.primaryUrl).toContain('wa.me/5511998881000');
+    expect(wa.primaryUrl).toContain('wa.me/5511900000000');
     expect(wa.messages[0]).toContain('Origem: Instagram (vitrine)');
     expect(wa.messages[0]).toContain('Isto é um pedido de orçamento, sem pagamento');
   });

@@ -173,7 +173,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const created = freshStore.getState().createUser({
       nome: 'Mariana Lixeira',
       email: 'mariana.teste@example.com',
-      telefone: '(11) 99111-2233',
+      telefone: '(11) 90000-0011',
       cargo: 'Atendente Pleno',
       papelId: 'atendimento',
       pinPdv: '7788',
@@ -437,7 +437,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
           id: 'usr-admin-demo',
           nome: 'Dono Loja Antiga',
           email: 'admin@example.com',
-          telefone: '(11) 98888-1000',
+          telefone: '(11) 90000-0010',
           cargo: 'Proprietário / Administrador',
           papelId: 'admin',
           ativo: true,
@@ -519,7 +519,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     // Usuário atual define senha própria e recebe chave de recuperação sem perder os dados
     const claim = upgraded.getState().claimLegacyAdmin({
       nome: 'Dono Loja Antiga',
-      email: 'dono@locadoralegada.com.br',
+      email: 'dono.legado@example.com',
       password: 'NovaSenhaPropria@2027',
       pinPdv: '4545',
     });
@@ -529,7 +529,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     expect(upgraded.getState().getAuthGateMode()).toBe('login');
     expect(upgraded.getState().attemptLogin('admin@example.com', 'DemoPass@2026').ok).toBe(false);
     expect(
-      upgraded.getState().attemptLogin('dono@locadoralegada.com.br', 'NovaSenhaPropria@2027').ok
+      upgraded.getState().attemptLogin('dono.legado@example.com', 'NovaSenhaPropria@2027').ok
     ).toBe(true);
   });
 
@@ -643,7 +643,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
           id: 'usr-admin-real',
           nome: 'Carla Administradora',
           email: 'carla.admin@example.com',
-          telefone: '(11) 98877-6655',
+          telefone: '(11) 90000-0055',
           cargo: 'Gerente / Admin',
           papelId: 'admin',
           ativo: true,
@@ -750,7 +750,7 @@ describe('Acesso, permissões, login real e inatividade (Prompt 4 + Tarefa 21)',
     const createdNew = migratedStore.getState().createUser({
       nome: 'Lucas Novo',
       email: 'lucas.novo@example.com',
-      telefone: '(11) 97777-8888',
+      telefone: '(11) 90000-0088',
       cargo: 'Consultor',
       papelId: 'atendimento',
       pinPdv: '6543',

@@ -25,7 +25,7 @@ function setAdminUser(roleId: RoleId = 'admin') {
     id: `user-${roleId}`,
     nome: 'Admin Upgrade',
     email: `${roleId}@example.com`,
-    telefone: '(11) 99999-0000',
+    telefone: '(11) 90000-0000',
     cargo: roleId,
     papelId: roleId,
     ativo: true,
@@ -119,7 +119,7 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
     // Cria um cliente real exclusivo antes do treino
     const realCustomer = useCustomersStore
       .getState()
-      .quickCreateCustomer('Cliente Real VIP Oficial', '(11) 98888-7777');
+      .quickCreateCustomer('Cliente Real VIP Oficial', '(11) 90000-0077');
     expect(isTrainingModeActive()).toBe(false);
 
     const preBackup = await useBackupStore.getState().createFullBackup({
@@ -141,7 +141,7 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
     // Dentro do treino, o cliente VIP oficial NÃO pode ser sujado e modificações ficam isoladas
     useCustomersStore
       .getState()
-      .quickCreateCustomer('Cliente Treino Fictício', '(11) 91111-2222');
+      .quickCreateCustomer('Cliente Treino Fictício', '(11) 90000-0022');
     expect(
       useCustomersStore.getState().customers.some((c) => c.nome === 'Cliente Treino Fictício')
     ).toBe(true);

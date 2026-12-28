@@ -631,7 +631,7 @@ export const PurchasesView: React.FC<{
                     <input
                       value={supplierCustomPhone}
                       onChange={(e) => setSupplierCustomPhone(e.target.value)}
-                      placeholder="(11) 99999-0000"
+                      placeholder="(11) 90000-0000"
                       className="w-full h-9 rounded-lg border border-[#CED8EC] bg-white px-2.5 text-[0.78rem]"
                     />
                   </div>

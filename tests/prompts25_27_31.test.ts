@@ -217,11 +217,11 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
             changes: [
               {
                 value: {
-                  contacts: [{ wa_id: '5511988887777', profile: { name: 'Juliana Eventos' } }],
+                  contacts: [{ wa_id: '5511900000077', profile: { name: 'Juliana Eventos' } }],
                   messages: [
                     {
                       id: 'wamid.inbound.001',
-                      from: '5511988887777',
+                      from: '5511900000077',
                       timestamp: '1766000000',
                       type: 'text',
                       text: { body: 'Olá! Gostaria de orçamento para 100 cadeiras.' },
@@ -230,7 +230,7 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
                   statuses: [
                     {
                       id: 'wamid.outbound.001',
-                      recipient_id: '5511988887777',
+                      recipient_id: '5511900000077',
                       status: 'read',
                       timestamp: '1766000005',
                     },

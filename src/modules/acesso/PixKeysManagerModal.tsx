@@ -272,13 +272,13 @@ export const PixKeysManagerModal: React.FC<{
                     label="Chave Pix"
                     placeholder={
                       selectedTipo === 'phone'
-                        ? '+5511999998888'
+                        ? '+5511900000000'
                         : selectedTipo === 'cnpj'
                         ? '00.000.000/0001-00'
                         : selectedTipo === 'cpf'
                         ? '000.000.000-00'
                         : selectedTipo === 'email'
-                        ? 'financeiro@empresa.com'
+                        ? 'financeiro@example.com'
                         : '123e4567-e89b-12d3-a456-426614174000'
                     }
                     value={chaveInput}

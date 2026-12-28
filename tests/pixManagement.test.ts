@@ -123,7 +123,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
         company: {
           nomeFantasia: 'Empresa Legada Festas',
           cidade: 'Campinas',
-          chavePix: '+5519988887777',
+          chavePix: '+5519900000077',
         },
       })
     );
@@ -133,9 +133,9 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
     const company = freshStore.getState().company;
 
     expect(company.chavesPix?.length).toBe(1);
-    expect(company.chavesPix?.[0].chave).toBe('+5519988887777');
+    expect(company.chavesPix?.[0].chave).toBe('+5519900000077');
     expect(company.chavesPix?.[0].principal).toBe(true);
-    expect(company.chavePix).toBe('+5519988887777');
+    expect(company.chavePix).toBe('+5519900000077');
   });
 
   it('permite escolher entre múltiplas chaves Pix no PaymentPanelModal', async () => {
@@ -250,7 +250,7 @@ describe('Gerenciador Exclusivo de Chaves Pix · Segurança e Auditoria', () => 
     });
     const k2 = store.addPixKey({
       tipo: 'phone',
-      chave: '+5511988887777',
+      chave: '+5511900000077',
       descricao: 'WhatsApp Balcão',
       principal: false,
     });

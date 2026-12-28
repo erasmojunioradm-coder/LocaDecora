@@ -83,7 +83,7 @@ export const BaseVerificationPanel: React.FC<{
           simulacaoTeste: true,
           clienteTeste: 'Mariana Souza',
           cpf: '529.982.247-25',
-          telefone: '(11) 98421-3310',
+          telefone: '(11) 90000-0001',
           senhaExemplo: 'segredo-nao-deve-aparecer',
         },
       });

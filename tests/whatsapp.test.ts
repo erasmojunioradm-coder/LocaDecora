@@ -26,24 +26,24 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
   });
 
   it('gera links oficiais wa.me corretamente sem bibliotecas não oficiais', () => {
-    const url = defaultWhatsAppProvider.buildSendUrl('(11) 99999-0000', 'Olá Loja!');
-    expect(url.startsWith('https://wa.me/5511999990000?text=')).toBe(true);
+    const url = defaultWhatsAppProvider.buildSendUrl('(11) 90000-0000', 'Olá Loja!');
+    expect(url.startsWith('https://wa.me/5511900000000?text=')).toBe(true);
     expect(url).toContain('Ol%C3%A1');
     expect(defaultWhatsAppProvider.kind).toBe('wa_me_link');
     expect(getWhatsAppProvider('official_api').kind).toBe('official_api');
   });
 
   it('normaliza corretamente telefones com DDD 55, com +55 e com outros DDDs', () => {
-    expect(normalizeBrPhoneForWa('(55) 99999-8888')).toBe('5555999998888');
-    expect(normalizeBrPhoneForWa('(55) 3222-1111')).toBe('555532221111');
-    expect(normalizeBrPhoneForWa('+55 (55) 99999-8888')).toBe('5555999998888');
-    expect(normalizeBrPhoneForWa('+55 11 99999-0000')).toBe('5511999990000');
-    expect(normalizeBrPhoneForWa('+55 11 3333-4444')).toBe('551133334444');
-    expect(normalizeBrPhoneForWa('(11) 99999-0000')).toBe('5511999990000');
-    expect(normalizeBrPhoneForWa('(21) 3333-4444')).toBe('552133334444');
+    expect(normalizeBrPhoneForWa('(55) 90000-0088')).toBe('5555900000088');
+    expect(normalizeBrPhoneForWa('(55) 3000-0011')).toBe('555530000011');
+    expect(normalizeBrPhoneForWa('+55 (55) 90000-0088')).toBe('5555900000088');
+    expect(normalizeBrPhoneForWa('+55 11 90000-0000')).toBe('5511900000000');
+    expect(normalizeBrPhoneForWa('+55 11 3000-0044')).toBe('551130000044');
+    expect(normalizeBrPhoneForWa('(11) 90000-0000')).toBe('5511900000000');
+    expect(normalizeBrPhoneForWa('(21) 3000-0044')).toBe('552130000044');
     expect(normalizeBrPhoneForWa('')).toBe('');
-    expect(defaultWhatsAppProvider.buildSendUrl('(55) 99999-8888', 'Oi')).toContain(
-      'https://wa.me/5555999998888?text='
+    expect(defaultWhatsAppProvider.buildSendUrl('(55) 90000-0088', 'Oi')).toContain(
+      'https://wa.me/5555900000088?text='
     );
   });
 
@@ -85,7 +85,7 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
     expect(isWithinAllowedHours('21:00', '08:00', businessHour)).toBe(true);
 
     const lgpdBlocked = evaluateDispatchPolicy({
-      phone: '(11) 99999-1111',
+      phone: '(11) 90000-0011',
       doNotDisturb: true,
       quietHoursStart: '21:00',
       quietHoursEnd: '08:00',
@@ -97,7 +97,7 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
     expect(lgpdBlocked.code).toBe('lgpd_opt_out');
 
     const limitBlocked = evaluateDispatchPolicy({
-      phone: '(11) 99999-1111',
+      phone: '(11) 90000-0011',
       quietHoursStart: '21:00',
       quietHoursEnd: '08:00',
       sentTodayCount: 80,
@@ -157,7 +157,7 @@ describe('Central de WhatsApp e API Oficial (Prompts 14 e 31)', () => {
       .dispatchQueueItem('wa-q2', { now: businessHour });
     expect(failRes.ok).toBe(false);
     expect(failRes.status).toBe('falha');
-    expect(failRes.fallbackUrl).toContain('https://wa.me/5511966554433');
+    expect(failRes.fallbackUrl).toContain('https://wa.me/5511900000004');
 
     const logs = useWhatsAppStore.getState().dispatchLogs;
     expect(logs.length).toBe(2);

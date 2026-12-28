@@ -19,14 +19,14 @@ describe('Clientes (Prompt 8)', () => {
     expect(byCpf).toHaveLength(1);
     expect(byCpf[0].codigo).toBe('CLI-001');
 
-    const byPhone = findDuplicateCustomers(DEFAULT_CUSTOMERS, { telefone: '11987651122' });
+    const byPhone = findDuplicateCustomers(DEFAULT_CUSTOMERS, { telefone: '11900000002' });
     expect(byPhone).toHaveLength(1);
     expect(byPhone[0].codigo).toBe('CLI-002');
   });
 
   it('cria cliente rápido em 5s e mescla duas fichas preservando histórico e totais', () => {
     const store = useCustomersStore.getState();
-    const quick = store.quickCreateCustomer('Lucas Duplicado', '(11) 99123-4455');
+    const quick = store.quickCreateCustomer('Lucas Duplicado', '(11) 90000-0001');
     expect(quick.codigo).toBe('CLI-005');
 
     const merged = mergeCustomerRecords(DEFAULT_CUSTOMERS[0], DEFAULT_CUSTOMERS[1]);

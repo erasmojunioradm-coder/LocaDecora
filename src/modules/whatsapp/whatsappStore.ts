@@ -77,7 +77,7 @@ export const DEFAULT_WA_QUEUE: WhatsAppQueueItem[] = [
   {
     id: 'wa-q1',
     clienteNome: 'Buffet Bella Vita LTDA',
-    clienteTelefone: '(11) 99876-5432',
+    clienteTelefone: '(11) 90000-0003',
     motivo: 'Devolução atrasada (2 dias)',
     categoria: 'atraso',
     mensagem:
@@ -87,7 +87,7 @@ export const DEFAULT_WA_QUEUE: WhatsAppQueueItem[] = [
   {
     id: 'wa-q2',
     clienteNome: 'Grupo Horizon Corporativo',
-    clienteTelefone: '(11) 96655-4433',
+    clienteTelefone: '(11) 90000-0004',
     motivo: 'Entrega amanhã (08:00 às 11:00)',
     categoria: 'entrega',
     mensagem:
@@ -97,7 +97,7 @@ export const DEFAULT_WA_QUEUE: WhatsAppQueueItem[] = [
   {
     id: 'wa-q3',
     clienteNome: 'Fernanda Martins',
-    clienteTelefone: '(11) 98765-3210',
+    clienteTelefone: '(11) 90000-0005',
     motivo: 'Follow-up de orçamento (2 dias sem resposta)',
     categoria: 'orcamento',
     mensagem:
@@ -107,7 +107,7 @@ export const DEFAULT_WA_QUEUE: WhatsAppQueueItem[] = [
   {
     id: 'wa-q4',
     clienteNome: 'Lucas & Camila Ferreira',
-    clienteTelefone: '(11) 99123-4455',
+    clienteTelefone: '(11) 90000-0001',
     motivo: 'Lembrete de devolução (21/12)',
     categoria: 'devolucao',
     mensagem:
@@ -120,7 +120,7 @@ export const DEFAULT_FUNNEL: FunnelCard[] = [
   {
     id: 'fn-1',
     contatoNome: 'Carolina Dias',
-    contatoTelefone: '(11) 98111-2233',
+    contatoTelefone: '(11) 90000-0051',
     eventoTipo: 'Chá Revelação',
     dataPretendida: '2027-01-24',
     convidados: 50,
@@ -132,7 +132,7 @@ export const DEFAULT_FUNNEL: FunnelCard[] = [
   {
     id: 'fn-2',
     contatoNome: 'Ricardo Alves',
-    contatoTelefone: '(11) 97222-3344',
+    contatoTelefone: '(11) 90000-0052',
     eventoTipo: 'Formatura',
     dataPretendida: '2027-02-06',
     convidados: 120,
@@ -144,7 +144,7 @@ export const DEFAULT_FUNNEL: FunnelCard[] = [
   {
     id: 'fn-3',
     contatoNome: 'Fernanda Martins',
-    contatoTelefone: '(11) 98765-3210',
+    contatoTelefone: '(11) 90000-0005',
     eventoTipo: 'Aniversário 15 anos',
     dataPretendida: '2026-12-27',
     convidados: 100,
@@ -156,7 +156,7 @@ export const DEFAULT_FUNNEL: FunnelCard[] = [
   {
     id: 'fn-4',
     contatoNome: 'TechCorp Eventos',
-    contatoTelefone: '(11) 96333-4455',
+    contatoTelefone: '(11) 90000-0054',
     eventoTipo: 'Confraternização',
     dataPretendida: '2027-01-16',
     convidados: 80,
@@ -262,7 +262,7 @@ function loadState(): PersistedWaState {
       quietHoursStart: parsed.quietHoursStart ?? '21:00',
       quietHoursEnd: parsed.quietHoursEnd ?? '08:00',
       dailyLimit: typeof parsed.dailyLimit === 'number' && parsed.dailyLimit > 0 ? parsed.dailyLimit : 80,
-      businessPhone: parsed.businessPhone ?? '(11) 99999-0000',
+      businessPhone: parsed.businessPhone ?? '(11) 90000-0000',
     };
   }
   return {
@@ -277,7 +277,7 @@ function loadState(): PersistedWaState {
     quietHoursStart: '21:00',
     quietHoursEnd: '08:00',
     dailyLimit: 80,
-    businessPhone: '(11) 99999-0000',
+    businessPhone: '(11) 90000-0000',
   };
 }
 
@@ -1039,7 +1039,7 @@ export const useWhatsAppStore = create<WhatsAppStoreState>((set, get) => ({
       quietHoursStart: '21:00',
       quietHoursEnd: '08:00',
       dailyLimit: 80,
-      businessPhone: '(11) 99999-0000',
+      businessPhone: '(11) 90000-0000',
     };
     saveState(fresh);
     set(fresh);

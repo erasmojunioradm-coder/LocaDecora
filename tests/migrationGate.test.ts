@@ -46,7 +46,7 @@ describe('Trava de Qualidade, SQLite Desktop e Migrações (Prompt 22)', () => {
       const created = manager.create('clientes', {
         prefixoNumero: 'CLI',
         criado_por: 'Teste Automatizado',
-        dados: { nome: 'Cliente SQLite Real', telefone: '11988887777' },
+        dados: { nome: 'Cliente SQLite Real', telefone: '11900000077' },
       });
       expect(created.numero).toMatch(/^CLI-\d{4}-\d{4}$/);
 

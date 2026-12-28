@@ -26,7 +26,7 @@ function makeReceivable(patch: Partial<ComputedReceivable>): ComputedReceivable 
     codigo: patch.codigo ?? 'LOC-01',
     origem: patch.origem ?? 'locacao_saldo',
     clienteNome: patch.clienteNome ?? 'Cliente A',
-    clienteTelefone: patch.clienteTelefone ?? '(11) 98888-7777',
+    clienteTelefone: patch.clienteTelefone ?? '(11) 90000-0077',
     descricao: patch.descricao ?? 'Saldo locação',
     parcelaAtual: 1,
     totalParcelas: 1,

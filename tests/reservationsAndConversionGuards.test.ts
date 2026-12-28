@@ -23,7 +23,7 @@ function resetAllStores(): void {
         id: 'usr-admin-demo',
         nome: 'Responsável Exemplo',
         email: 'teste.um@example.com',
-        telefone: '(11) 98888-1000',
+        telefone: '(11) 90000-0010',
         cargo: 'Administrador',
         papelId: 'admin',
         ativo: true,
@@ -36,7 +36,7 @@ function resetAllStores(): void {
         id: 'usr-atend-demo',
         nome: 'Ana Paula Mendes',
         email: 'ana.teste@example.com',
-        telefone: '(11) 97777-2020',
+        telefone: '(11) 90000-0020',
         cargo: 'Consultora de Eventos',
         papelId: 'atendimento',
         ativo: true,
@@ -72,7 +72,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     const holdQty = Math.max(1, product.estoqueTotal - 1);
     const activeHold = useAdvancedRentalsStore.getState().createOptionHold({
       clienteNome: 'Lucas & Camila Ferreira',
-      clienteTelefone: '(11) 99123-4455',
+      clienteTelefone: '(11) 90000-0001',
       productId: product.id,
       produtoNome: product.nome,
       quantidade: holdQty,
@@ -173,7 +173,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     // Reserva todo o estoque via opção 24h ativa
     useAdvancedRentalsStore.getState().createOptionHold({
       clienteNome: 'Cliente A',
-      clienteTelefone: '(11) 99999-0000',
+      clienteTelefone: '(11) 90000-0000',
       productId: product.id,
       produtoNome: product.nome,
       quantidade: product.estoqueTotal,
@@ -187,7 +187,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
       ...base,
       clienteId: 'cli-2',
       clienteNome: 'Fernanda Martins',
-      clienteTelefone: '(11) 98765-3210',
+      clienteTelefone: '(11) 90000-0002',
       clienteDocumento: '111.222.333-44',
       eventoTipo: 'Aniversário',
       localEvento: 'Salão Teste',
@@ -260,7 +260,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     const qValid = quotesStore.createQuote({
       clienteId: 'cli-1',
       clienteNome: 'Lucas & Camila Ferreira',
-      clienteTelefone: '(11) 99123-4455',
+      clienteTelefone: '(11) 90000-0001',
       eventoTipo: 'Casamento',
       convidados: 60,
       localEvento: 'Chácara Bela Vista',
@@ -298,7 +298,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     const qSecond = useQuotesStore.getState().createQuote({
       clienteId: 'cli-2',
       clienteNome: 'Fernanda Martins',
-      clienteTelefone: '(11) 98765-3210',
+      clienteTelefone: '(11) 90000-0002',
       eventoTipo: 'Aniversário',
       convidados: 30,
       localEvento: 'Espaço Jardim',
@@ -351,7 +351,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     const qHoldToRefuse = useQuotesStore.getState().createQuote({
       clienteId: 'cli-2',
       clienteNome: 'Fernanda Martins',
-      clienteTelefone: '(11) 98765-3210',
+      clienteTelefone: '(11) 90000-0002',
       eventoTipo: 'Noivado',
       convidados: 20,
       localEvento: 'Espaço Jardim',
@@ -401,7 +401,7 @@ describe('Reservas 24h, bloqueio de conflitos e travas de conversão (Tarefa 18)
     const overdueQuote = useQuotesStore.getState().createQuote({
       clienteId: 'cli-1',
       clienteNome: 'Lucas & Camila Ferreira',
-      clienteTelefone: '(11) 99123-4455',
+      clienteTelefone: '(11) 90000-0001',
       eventoTipo: 'Jantar',
       convidados: 20,
       localEvento: 'Casa',

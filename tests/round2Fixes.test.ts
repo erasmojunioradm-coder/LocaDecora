@@ -163,7 +163,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
     it('recusa iniciar treinamento sem backup em arquivo válido prévio', async () => {
       const realCustomer = useCustomersStore
         .getState()
-        .quickCreateCustomer('Cliente Real Sem Backup', '(11) 98888-0001');
+        .quickCreateCustomer('Cliente Real Sem Backup', '(11) 90000-0001');
 
       const res = await enterTrainingMode();
       expect(res.ok).toBe(false);
@@ -177,7 +177,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
     it('não entra no treinamento se a gravação da cópia (localStorage cheio) falhar e preserva os dados reais', async () => {
       const realCustomer = useCustomersStore
         .getState()
-        .quickCreateCustomer('Cliente Real VIP Disco Cheio', '(11) 98888-0002');
+        .quickCreateCustomer('Cliente Real VIP Disco Cheio', '(11) 90000-0002');
       const fileBackupVerified = await createPreTrainingBackup();
 
       const originalSetItem = globalThis.localStorage.setItem.bind(globalThis.localStorage);
@@ -225,7 +225,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
 
       const realCustomer = useCustomersStore
         .getState()
-        .quickCreateCustomer('Cliente Real DB ReadBack', '(11) 97777-0003');
+        .quickCreateCustomer('Cliente Real DB ReadBack', '(11) 90000-0003');
       const fileBackupVerified = await createPreTrainingBackup();
 
       const res = await enterTrainingMode({ fileBackupVerified });
@@ -256,7 +256,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
 
       const realCustomer = useCustomersStore
         .getState()
-        .quickCreateCustomer('Cliente Real Oficial Reabertura', '(11) 96666-0004');
+        .quickCreateCustomer('Cliente Real Oficial Reabertura', '(11) 90000-0004');
       const fileBackupVerified = await createPreTrainingBackup();
 
       const entered = await enterTrainingMode({ fileBackupVerified });
@@ -267,7 +267,7 @@ describe('Rodada 2 — Tarefas A, B e C', () => {
       // Altera dados dentro do treinamento
       useCustomersStore
         .getState()
-        .quickCreateCustomer('Cliente Temporário de Treino', '(11) 91111-9999');
+        .quickCreateCustomer('Cliente Temporário de Treino', '(11) 90000-0099');
 
       // Simula fechamento e reabertura do programa: limpa cache em memória e recarrega do banco
       const reopenedCache = new Map<string, string>();

@@ -59,7 +59,7 @@ export const QuickCustomerModal: React.FC<{
         />
         <UiInput
           label="WhatsApp / Telefone *"
-          placeholder="(11) 99999-9999"
+          placeholder="(11) 90000-0000"
           value={telefone}
           onChange={(e) => setTelefone(maskPhoneBR(e.target.value))}
         />

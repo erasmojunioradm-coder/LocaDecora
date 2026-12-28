@@ -630,7 +630,7 @@ export const LoginOverlay: React.FC<{
                     required
                     value={setupEmail}
                     onChange={(e) => setSetupEmail(e.target.value)}
-                    placeholder="voce@sualocadora.com.br"
+                    placeholder="voce@example.com"
                     autoComplete="email"
                     className="w-full rounded-[0.55rem] border border-[#E6CE96]/42 bg-[#0B1E63]/55 px-3 py-2 text-[0.82rem] text-white placeholder:text-[#A9B9E6]/65 focus:border-[#F0D594] focus:outline-none"
                   />
@@ -804,7 +804,7 @@ export const LoginOverlay: React.FC<{
                     required
                     value={recEmail}
                     onChange={(e) => setRecEmail(e.target.value)}
-                    placeholder="admin@sualocadora.com.br"
+                    placeholder="admin@example.com"
                     autoComplete="email"
                     className="w-full rounded-[0.55rem] border border-[#E6CE96]/42 bg-[#0B1E63]/55 px-3.5 py-2 text-[0.82rem] text-white placeholder:text-[#A9B9E6]/65 focus:border-[#F0D594] focus:outline-none"
                   />
@@ -934,7 +934,7 @@ export const LoginOverlay: React.FC<{
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="seu@email.com.br"
+                    placeholder="seu@example.com"
                     autoComplete="username"
                     className="w-full rounded-[0.55rem] border border-[#E6CE96]/42 bg-[#0B1E63]/55 hover:border-[#E6CE96]/65 focus:border-[#F0D594] focus:bg-[#0B1E63]/72 pl-3.5 pr-10 py-2.5 text-[0.83rem] text-white placeholder:text-[#A9B9E6]/65 focus:outline-none focus:ring-2 focus:ring-[#DFBC72]/28 transition-all"
                   />

@@ -82,7 +82,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
     const realQuote = useQuotesStore.getState().createQuote({
       clienteId: 'cli-real-1',
       clienteNome: 'Cliente Real Orçamento',
-      clienteTelefone: '(11) 98888-7777',
+      clienteTelefone: '(11) 90000-0077',
       eventoTipo: 'Casamento Real',
       convidados: 120,
       localEvento: 'Salão Real',
@@ -202,7 +202,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
 
     useWhatsAppStore.getState().addQueueItem({
       clienteNome: 'Cliente Real WA',
-      clienteTelefone: '(11) 97777-6666',
+      clienteTelefone: '(11) 90000-0066',
       motivo: 'Orçamento real',
       categoria: 'orcamento',
       mensagem: 'Olá, cliente real!',
@@ -242,7 +242,7 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
       rentalNumero: 'LOC-2027-0001',
       clienteId: 'cli-real-1',
       clienteNome: 'Cliente Real',
-      clienteTelefone: '(11) 97777-6666',
+      clienteTelefone: '(11) 90000-0066',
     });
     const realSurveyId = useLoyaltyStore.getState().surveys[0].id;
 

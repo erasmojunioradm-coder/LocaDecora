@@ -129,7 +129,7 @@ describe('Painel real, Alertas e Busca Global (Prompt 17)', () => {
     const kits = useKitsGalleryStore.getState().kits;
 
     const byPhone = runGlobalSearch({
-      query: '991234455',
+      query: '900000001',
       allowedRoutes: allAllowed,
       navItems: NAV_ITEMS,
       customers,
@@ -143,7 +143,7 @@ describe('Painel real, Alertas e Busca Global (Prompt 17)', () => {
     // Usuário restrito sem acesso a clientes/locacao não vê resultados dessas áreas
     const restricted = new Set<NavRouteId>(['painel', 'etapas']);
     const restrictedRes = runGlobalSearch({
-      query: '991234455',
+      query: '900000001',
       allowedRoutes: restricted,
       navItems: NAV_ITEMS,
       customers,

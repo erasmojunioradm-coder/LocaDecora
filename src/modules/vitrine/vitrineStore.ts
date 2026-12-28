@@ -97,7 +97,7 @@ export const DEFAULT_VITRINE_CONFIG: VitrineConfig = {
   logoText: 'Sua empresa',
   primaryColor: '#163BB8',
   goldColor: '#B9913F',
-  whatsappNumber: '5511998881000',
+  whatsappNumber: '5511900000000',
   instagramHandle: '',
   address: '',
   openingHours: 'Seg a Sex 09h às 18h · Sáb 09h às 13h',

@@ -30,7 +30,7 @@ describe('Central de Erros (Prompt 3)', () => {
         senhaUsuario: 'minhasenha123',
         token: 'abc.def.ghi',
         cpf: '529.982.247-25',
-        telefone: '(11) 98421-3310',
+        telefone: '(11) 90000-0010',
       },
       true
     ) as Record<string, unknown>;

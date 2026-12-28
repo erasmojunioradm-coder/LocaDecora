@@ -176,7 +176,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
       versao: 1,
       clienteId: 'cli-1',
       clienteNome: 'Cliente Antigo',
-      clienteTelefone: '(11) 99999-0000',
+      clienteTelefone: '(11) 90000-0000',
       eventoTipo: 'Festa',
       convidados: 50,
       localEvento: 'Salão',
@@ -203,7 +203,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
     const createdQuote = useQuotesStore.getState().createQuote({
       clienteId: 'cli-2',
       clienteNome: 'Maria Teste',
-      clienteTelefone: '(11) 98888-7777',
+      clienteTelefone: '(11) 90000-0077',
       eventoTipo: 'Casamento',
       convidados: 80,
       localEvento: 'Espaço Luz',
@@ -262,7 +262,7 @@ describe('Datas dinâmicas em horário local (Tarefa 6)', () => {
     });
     useAdvancedRentalsStore.getState().addWaitlistEntry({
       clienteNome: 'João Fila',
-      clienteTelefone: '(11) 97777-6666',
+      clienteTelefone: '(11) 90000-0066',
       productId: 'prd-cad-001',
       produtoNome: 'Cadeira Tiffany Branca',
       quantidade: 20,

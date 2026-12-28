@@ -264,7 +264,7 @@ export const SettingsAndDesignView: React.FC<SettingsAndDesignViewProps> = ({
             <h2 className="text-[0.96rem] font-bold text-[#0E1A3B]">Formulários Base</h2>
             <div className="grid grid-cols-2 gap-3">
               <UiInput label="Nome do cliente" placeholder="Ex.: Mariana Souza" />
-              <UiInput label="WhatsApp" placeholder="(11) 98421-3310" />
+              <UiInput label="WhatsApp" placeholder="(11) 90000-0001" />
               <UiSelect
                 label="Tipo de evento"
                 options={[

@@ -101,8 +101,8 @@ describe('Numeração, validadores, máscaras, códigos e eventos', () => {
     expect(isValidCPF('11111111111')).toBe(false);
     expect(isValidCNPJ('11222333000181')).toBe(true);
     expect(isValidCNPJ('11222333000182')).toBe(false);
-    expect(isValidPhoneBR('11984213310')).toBe(true);
-    expect(isValidPhoneBR('1133334444')).toBe(true);
+    expect(isValidPhoneBR('11900000010')).toBe(true);
+    expect(isValidPhoneBR('1130000044')).toBe(true);
     expect(isValidPhoneBR('12345')).toBe(false);
     expect(isValidCEP('01310-100')).toBe(true);
     expect(isValidCEP('01310')).toBe(false);
@@ -111,7 +111,7 @@ describe('Numeração, validadores, máscaras, códigos e eventos', () => {
   it('aplica máscaras brasileiras', () => {
     expect(maskCPF('52998224725')).toBe('529.982.247-25');
     expect(maskCNPJ('11222333000181')).toBe('11.222.333/0001-81');
-    expect(maskPhoneBR('11984213310')).toBe('(11) 98421-3310');
+    expect(maskPhoneBR('11900000010')).toBe('(11) 90000-0010');
     expect(maskCEP('01310100')).toBe('01310-100');
   });
 

@@ -100,7 +100,7 @@ export function validateAndNormalizePixKey(rawKey: string): PixKeyValidationResu
     }
     return {
       valid: false,
-      reason: 'Telefone Pix inválido. Use +55 seguido do DDD e número (ex.: +5511999998888).',
+      reason: 'Telefone Pix inválido. Use +55 seguido do DDD e número (ex.: +5511900000000).',
     };
   }
 
@@ -159,13 +159,13 @@ export function validateAndNormalizePixKey(rawKey: string): PixKeyValidationResu
       }
       return {
         valid: false,
-        reason: 'CPF inválido ou telefone sem +55. Para telefone, informe +55 antes do DDD (ex.: +5511999998888).',
+        reason: 'CPF inválido ou telefone sem +55. Para telefone, informe +55 antes do DDD (ex.: +5511900000000).',
       };
     }
     if (digits.length === 10 || digits.length === 11 || (digits.startsWith('55') && (digits.length === 12 || digits.length === 13))) {
       return {
         valid: false,
-        reason: 'Chave Pix de telefone deve começar com +55 (ex.: +5511999998888).',
+        reason: 'Chave Pix de telefone deve começar com +55 (ex.: +5511900000000).',
       };
     }
   }
