@@ -11,3 +11,8 @@ Este arquivo registra o histórico público do **LocaDecora Er. Jr** a partir do
 - **Módulos completos de gestão:** estoque e kits, clientes (com consulta opcional de CEP via ViaCEP), orçamentos, contratos (modelos de partida com aviso jurídico), agenda drag-and-drop, checklists, financeiro com fechamento mensal, PDV, salão 2D, assistente offline, central de ajuda (`F1`) com Modo Treinamento e atendimento WhatsApp (`wa.me` ou API Oficial Meta opcional).
 - **Licença e documentação pública (rascunhos legais):** `LICENSE` (MIT), `THIRD_PARTY_LICENSES.md` (268 dependências de produção auditadas), `docs/TERMOS_DE_USO.md`, `docs/POLITICA_DE_PRIVACIDADE.md`, `SECURITY.md`, aba **Configurações → Sobre**, `README.md`, `docs/PARA_DESENVOLVEDORES.md`, `docs/GUIA_DO_NOVO_CLIENTE.md` e `docs/COMO_PUBLICAR_UMA_VERSAO.md` com suporte a `SHA256SUMS.txt`.
 - **Segurança e qualidade:** validação uniforme de remetente IPC no Electron, cofre nativo `safeStorage` para token privado de atualização, proteção anti-CSRF (`X-LD-CSRF-Token`) e cookie `HttpOnly` (`ld_session`) nas rotas internas de WhatsApp, fontes `@fontsource/*` embutidas 100% offline e suíte automatizada Vitest.
+
+## [1.0.1] — 2026-12-27
+### Melhorias e Correções
+- **Limpeza de demonstração aprimorada:** a rotina "Começar do Zero" agora limpa 100% dos dados fictícios, incluindo saldos bancários iniciais (zerando contas), fornecedores de exemplo, locais de eventos, veículos de frota, locais de depósito e rotinas diárias da operação.
+- **Resiliência e estabilidade:** correções e refinamentos em testes unitários e sincronização de dados persistentes.

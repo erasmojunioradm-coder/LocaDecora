@@ -72,6 +72,9 @@ const FACTORY_DEMO_STOCK_MOVEMENT_IDS = new Set(['smv-1', 'smv-2', 'smv-3', 'smv
 const FACTORY_DEMO_MAINTENANCE_IDS = new Set(['os-1', 'os-2']);
 const FACTORY_DEMO_WA_QUEUE_IDS = new Set(['wa-q1', 'wa-q2', 'wa-q3', 'wa-q4']);
 const FACTORY_DEMO_WA_FUNNEL_IDS = new Set(['fn-1', 'fn-2', 'fn-3', 'fn-4']);
+const FACTORY_DEMO_VENUE_IDS = new Set(['ven-1', 'ven-2', 'ven-3']);
+const FACTORY_DEMO_DAMAGE_RULE_IDS = new Set(['dr-1', 'dr-2', 'dr-3', 'dr-4', 'dr-5']);
+const FACTORY_DEMO_LOCATION_IDS = new Set(['loc-1', 'loc-2', 'loc-3', 'loc-4']);
 
 /**
  * Mapa de IDs de exemplo de fábrica nas tabelas relacionais (garante remoção completa na limpeza de demonstração).
@@ -79,6 +82,9 @@ const FACTORY_DEMO_WA_FUNNEL_IDS = new Set(['fn-1', 'fn-2', 'fn-3', 'fn-4']);
 export const FACTORY_DEMO_RELATIONAL_IDS: Partial<Record<AppTableName, readonly string[]>> = {
   aditivos: ['adt-1'],
   reservas: ['opt-1'],
+  locais_evento: ['ven-1', 'ven-2', 'ven-3'],
+  tabela_danos: ['dr-1', 'dr-2', 'dr-3', 'dr-4', 'dr-5'],
+  locais_estoque: ['loc-1', 'loc-2', 'loc-3', 'loc-4'],
   orcamentos: ['orc-1', 'orc-2'],
   lancamentos: [
     'rec:rec-man-001',
@@ -392,11 +398,15 @@ export function extractRelationalBatchesForModule(
         ),
         makeBatch(
           'locais_evento',
-          asArray(parsed.venues).map((v, idx) => toSyncRow(v, 'locv', idx))
+          asArray(parsed.venues).map((v, idx) =>
+            toSyncRow(v, 'locv', idx, { factoryDemoIds: FACTORY_DEMO_VENUE_IDS })
+          )
         ),
         makeBatch(
           'tabela_danos',
-          asArray(parsed.damageRules).map((d, idx) => toSyncRow(d, 'av', idx))
+          asArray(parsed.damageRules).map((d, idx) =>
+            toSyncRow(d, 'av', idx, { factoryDemoIds: FACTORY_DEMO_DAMAGE_RULE_IDS })
+          )
         )
       );
       break;
@@ -424,6 +434,12 @@ export function extractRelationalBatchesForModule(
           'manutencoes',
           asArray(parsed.maintenanceOrders).map((m, idx) =>
             toSyncRow(m, 'os', idx, { factoryDemoIds: FACTORY_DEMO_MAINTENANCE_IDS })
+          )
+        ),
+        makeBatch(
+          'locais_estoque',
+          asArray(parsed.locations).map((l, idx) =>
+            toSyncRow(l, 'loc', idx, { factoryDemoIds: FACTORY_DEMO_LOCATION_IDS })
           )
         )
       );

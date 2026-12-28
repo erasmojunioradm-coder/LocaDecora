@@ -24,6 +24,7 @@ import { useFinanceStore } from '../financeiro/financeStore';
 import { useOperationStore } from '../operacao/operationStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
+import { useLogisticsStore, LOGISTICS_STORAGE_KEY } from '../logistica/logisticsStore';
 import { useAgendaStore } from '../agenda/agendaStore';
 import { useChecklistsStore, CHECKLISTS_STORAGE_KEY } from '../checklists/checklistStore';
 import { SALON_STORAGE_KEY, useSalonStore } from '../salao2d/salonStore';
@@ -66,6 +67,11 @@ const DEMO_WA_FUNNEL_IDS = new Set(['fn-1', 'fn-2', 'fn-3', 'fn-4']);
 const DEMO_WA_NOTE_IDS = new Set(['nt-1']);
 const DEMO_AGENDA_CUSTOM_IDS = new Set(['ag-c1']);
 const DEMO_TRASH_IDS = new Set(['tr-1']);
+const DEMO_VENUE_IDS = new Set(['ven-1', 'ven-2', 'ven-3']);
+const DEMO_DAMAGE_RULE_IDS = new Set(['dr-1', 'dr-2', 'dr-3', 'dr-4', 'dr-5']);
+const DEMO_SUPPLIER_IDS = new Set(['forn-001', 'forn-002', 'forn-003']);
+const DEMO_LOCATION_IDS = new Set(['loc-1', 'loc-2', 'loc-3', 'loc-4']);
+const DEMO_LOGISTICS_VEHICLE_IDS = new Set(['veh-fiorino', 'veh-van', 'veh-caminhao']);
 
 export interface DemoCleanupPreviewItem {
   label: string;
@@ -83,6 +89,13 @@ export interface DemoCleanupPreview {
   contratos: number;
   orcamentos: number;
   financeiro: number;
+  fornecedores?: number;
+  veiculos?: number;
+  locaisEvento?: number;
+  locaisEstoque?: number;
+  tabelaDanos?: number;
+  saldosIniciaisDemo?: number;
+  etapasOperacao?: number;
   estoque: number;
   operacao: number;
   whatsapp: number;
@@ -104,6 +117,9 @@ export interface PurgeResult {
   bancoRegistrosRemovidos: number;
   orcamentosRemovidos: number;
   financeiroRemovidos: number;
+  fornecedoresRemovidos?: number;
+  locaisEventoRemovidos?: number;
+  veiculosRemovidos?: number;
   estoqueRemovidos: number;
   whatsappRemovidos: number;
   agendaRemovidos: number;
@@ -142,6 +158,8 @@ function computeDemoPartitions() {
     (o) => !isDemoByIdOrFlag(o, DEMO_OPTION_HOLD_IDS)
   );
   const realWaitlist = advStore.waitlist.filter((w) => !isDemoByIdOrFlag(w, DEMO_WAITLIST_IDS));
+  const realVenues = advStore.venues.filter((v) => !isDemoByIdOrFlag(v, DEMO_VENUE_IDS));
+  const realDamageRules = advStore.damageRules.filter((d) => !isDemoByIdOrFlag(d, DEMO_DAMAGE_RULE_IDS));
 
   const kitsStore = useKitsGalleryStore.getState();
   const realKits = kitsStore.kits.filter((k) => k.demonstracao !== true);
@@ -163,6 +181,9 @@ function computeDemoPartitions() {
   );
   const realDeposits = finStore.deposits.filter((d) => !isDemoByIdOrFlag(d, DEMO_DEPOSIT_IDS));
   const realPayables = finStore.payables.filter((p) => !isDemoByIdOrFlag(p, DEMO_PAYABLE_IDS));
+  const realSuppliers = finStore.suppliers.filter((s) => !isDemoByIdOrFlag(s, DEMO_SUPPLIER_IDS));
+  const cleanedAccounts = finStore.accounts.map((acc) => ({ ...acc, saldoInicialCents: 0 }));
+  const demoAccountsWithBalanceCount = finStore.accounts.filter((acc) => acc.saldoInicialCents > 0).length;
 
   const stockStore = useStockStore.getState();
   const realAllocations = stockStore.allocations.filter(
@@ -187,6 +208,12 @@ function computeDemoPartitions() {
   const realThirdPartyItems = stockStore.thirdPartyItems.filter(
     (t) => !isDemoByIdOrFlag(t, DEMO_THIRD_PARTY_IDS)
   );
+  const realLocations = stockStore.locations.filter((l) => !isDemoByIdOrFlag(l, DEMO_LOCATION_IDS));
+
+  const logisticsStore = useLogisticsStore.getState();
+  const realVehicles = logisticsStore.vehicles.filter(
+    (v) => !isDemoByIdOrFlag(v, DEMO_LOGISTICS_VEHICLE_IDS)
+  );
 
   const opStore = useOperationStore.getState();
   const nextCardsByRentalId: typeof opStore.cardsByRentalId = {};
@@ -198,11 +225,24 @@ function computeDemoPartitions() {
       nextCardsByRentalId[rentalId] = card;
     }
   }
+  const cleanedDailySteps = opStore.dailySteps.map((s) => ({
+    ...s,
+    responsavel: '',
+    status: 'pendente' as const,
+    justificativaPulo: undefined,
+    iniciadoEm: undefined,
+    concluidoEm: undefined,
+  }));
+  const demoDailyStepsCount = opStore.dailySteps.filter(
+    (s) => s.status !== 'pendente' || Boolean(s.responsavel)
+  ).length;
 
   const waStore = useWhatsAppStore.getState();
   const realWaQueue = waStore.queue.filter((q) => !isDemoByIdOrFlag(q, DEMO_WA_QUEUE_IDS));
   const realWaFunnel = waStore.funnel.filter((f) => !isDemoByIdOrFlag(f, DEMO_WA_FUNNEL_IDS));
   const realWaNotes = waStore.notes.filter((n) => !isDemoByIdOrFlag(n, DEMO_WA_NOTE_IDS));
+  const isDemoWaPhone = waStore.businessPhone === '(11) 90000-0000';
+  const cleanedBusinessPhone = isDemoWaPhone ? '' : waStore.businessPhone;
 
   const agendaStore = useAgendaStore.getState();
   const realCustomEntries = agendaStore.customEntries.filter(
@@ -247,6 +287,8 @@ function computeDemoPartitions() {
     realAddendums,
     realOptionHolds,
     realWaitlist,
+    realVenues,
+    realDamageRules,
     kitsStore,
     realKits,
     realAlbums,
@@ -259,6 +301,9 @@ function computeDemoPartitions() {
     realManualReceivables,
     realDeposits,
     realPayables,
+    realSuppliers,
+    cleanedAccounts,
+    demoAccountsWithBalanceCount,
     stockStore,
     realAllocations,
     realOnStreet,
@@ -268,13 +313,20 @@ function computeDemoPartitions() {
     realLostDemands,
     realReplenishments,
     realThirdPartyItems,
+    realLocations,
+    logisticsStore,
+    realVehicles,
     opStore,
     nextCardsByRentalId,
     removedOpCards,
+    cleanedDailySteps,
+    demoDailyStepsCount,
     waStore,
     realWaQueue,
     realWaFunnel,
     realWaNotes,
+    cleanedBusinessPhone,
+    isDemoWaPhone,
     agendaStore,
     realCustomEntries,
     checklistStore,
@@ -305,6 +357,8 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     p.realAddendums.length +
     (p.advStore.optionHolds.length - p.realOptionHolds.length) +
     (p.advStore.waitlist.length - p.realWaitlist.length);
+  const locaisEvento = p.advStore.venues.length - p.realVenues.length;
+  const tabelaDanos = p.advStore.damageRules.length - p.realDamageRules.length;
   const kits = p.kitsStore.kits.length - p.realKits.length;
   const albuns = p.kitsStore.albums.length - p.realAlbums.length;
   const contratos = p.contractsStore.contracts.length - p.realContracts.length;
@@ -314,6 +368,8 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     p.realManualReceivables.length +
     (p.finStore.deposits.length - p.realDeposits.length) +
     (p.finStore.payables.length - p.realPayables.length);
+  const fornecedores = p.finStore.suppliers.length - p.realSuppliers.length;
+  const saldosIniciaisDemo = p.demoAccountsWithBalanceCount;
   const estoque =
     p.stockStore.allocations.length -
     p.realAllocations.length +
@@ -324,12 +380,16 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     (p.stockStore.lostDemands.length - p.realLostDemands.length) +
     (p.stockStore.replenishments.length - p.realReplenishments.length) +
     (p.stockStore.thirdPartyItems.length - p.realThirdPartyItems.length);
+  const locaisEstoque = p.stockStore.locations.length - p.realLocations.length;
+  const veiculos = p.logisticsStore.vehicles.length - p.realVehicles.length;
   const operacao = p.removedOpCards;
+  const etapasOperacao = p.demoDailyStepsCount;
   const whatsapp =
     p.waStore.queue.length -
     p.realWaQueue.length +
     (p.waStore.funnel.length - p.realWaFunnel.length) +
-    (p.waStore.notes.length - p.realWaNotes.length);
+    (p.waStore.notes.length - p.realWaNotes.length) +
+    (p.isDemoWaPhone ? 1 : 0);
   const agenda = p.agendaStore.customEntries.length - p.realCustomEntries.length;
   const checklists = p.removedChecklists;
   const salao2d = p.salonStore.layouts.length - p.realSalons.length;
@@ -342,13 +402,20 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     { label: 'Categorias de exemplo', count: categorias },
     { label: 'Locações de exemplo', count: locacoes },
     { label: 'Aditivos / reservas / espera de exemplo', count: locacaoAvancada },
+    { label: 'Locais de eventos de exemplo', count: locaisEvento },
+    { label: 'Regras de avaria de exemplo', count: tabelaDanos },
     { label: 'Kits de exemplo', count: kits },
     { label: 'Álbuns de exemplo', count: albuns },
     { label: 'Contratos de exemplo', count: contratos },
     { label: 'Orçamentos de exemplo', count: orcamentos },
     { label: 'Lançamentos financeiros de exemplo', count: financeiro },
+    { label: 'Fornecedores de exemplo', count: fornecedores },
+    { label: 'Contas com saldo fictício a zerar', count: saldosIniciaisDemo },
     { label: 'Registros de estoque de exemplo', count: estoque },
+    { label: 'Locais de depósito de exemplo', count: locaisEstoque },
+    { label: 'Veículos de frota de exemplo', count: veiculos },
     { label: 'Cartões de operação de locações demo', count: operacao },
+    { label: 'Etapas de rotina com dados de exemplo a resetar', count: etapasOperacao },
     { label: 'Itens de fila / funil / notas WhatsApp de exemplo', count: whatsapp },
     { label: 'Compromissos de agenda de exemplo', count: agenda },
     { label: 'Checklists de locações demo', count: checklists },
@@ -366,13 +433,20 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     categorias,
     locacoes,
     locacaoAvancada,
+    locaisEvento,
+    tabelaDanos,
     kits,
     albuns,
     contratos,
     orcamentos,
     financeiro,
+    fornecedores,
+    saldosIniciaisDemo,
     estoque,
+    locaisEstoque,
+    veiculos,
     operacao,
+    etapasOperacao,
     whatsapp,
     agenda,
     checklists,
@@ -433,6 +507,9 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     contratosRemovidos: preview.contratos,
     orcamentosRemovidos: preview.orcamentos,
     financeiroRemovidos: preview.financeiro,
+    fornecedoresRemovidos: preview.fornecedores,
+    locaisEventoRemovidos: preview.locaisEvento,
+    veiculosRemovidos: preview.veiculos,
     estoqueRemovidos: preview.estoque,
     whatsappRemovidos: preview.whatsapp,
     agendaRemovidos: preview.agenda,
@@ -471,13 +548,13 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useRentalsStore.setState({ rentals: p.realRentals });
   writeStorageJson(STORAGE_KEYS.locacoes, p.realRentals);
 
-  // 4. Locação Avançada — remove apenas IDs de exemplo / flag demonstracao
+  // 4. Locação Avançada — remove IDs de exemplo / flag demonstracao (aditivos, reservas, espera, locais e avarias)
   const nextAdv = {
     addendums: p.realAddendums,
     optionHolds: p.realOptionHolds,
     waitlist: p.realWaitlist,
-    venues: p.advStore.venues,
-    damageRules: p.advStore.damageRules,
+    venues: p.realVenues,
+    damageRules: p.realDamageRules,
   };
   useAdvancedRentalsStore.setState(nextAdv);
   writeStorageJson(STORAGE_KEYS.locacaoAvancada, nextAdv);
@@ -505,10 +582,10 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useQuotesStore.setState({ quotes: p.realQuotes });
   writeStorageJson(STORAGE_KEYS.orcamentos, p.realQuotes);
 
-  // 8. Financeiro — preserva contas, fornecedores, overrides, comissões, extratos e lançamentos reais
+  // 8. Financeiro — zera saldos fictícios das contas e remove fornecedores de exemplo
   const nextFin = {
-    accounts: p.finStore.accounts,
-    suppliers: p.finStore.suppliers,
+    accounts: p.cleanedAccounts,
+    suppliers: p.realSuppliers,
     manualReceivables: p.realManualReceivables,
     linkedOverrides: p.finStore.linkedOverrides,
     deposits: p.realDeposits,
@@ -522,7 +599,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   // 8b. Metas & Cobrança: não possui registros de exemplo -> preservado integralmente
   // 8c. Pacote do Contador: fechamentos/reaberturas/pacotes são reais -> preservados integralmente
 
-  // 9. Estoque — remove apenas IDs de exemplo / flag demonstracao; preserva inventários e locais
+  // 9. Estoque — remove IDs de exemplo / flag demonstracao e locais de depósito demo
   const nextStock = {
     allocations: p.realAllocations,
     onStreet: p.realOnStreet,
@@ -532,15 +609,15 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     cyclicSchedules: p.realCyclicSchedules,
     lostDemands: p.realLostDemands,
     replenishments: p.realReplenishments,
-    locations: p.stockStore.locations,
+    locations: p.realLocations,
     thirdPartyItems: p.realThirdPartyItems,
   };
   useStockStore.setState(nextStock);
   writeStorageJson(STORAGE_KEYS.estoque, nextStock);
 
-  // 10. Operação — preserva dailySteps e cartões de locações reais
+  // 10. Operação — limpa etapas diárias com responsáveis/horários fictícios e cartões vinculados a locações demo
   const nextOp = {
-    dailySteps: p.opStore.dailySteps,
+    dailySteps: p.cleanedDailySteps,
     cardsByRentalId: p.nextCardsByRentalId,
   };
   useOperationStore.setState(nextOp);
@@ -548,7 +625,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
 
   // 11. PDV: não possui dados demo de fábrica -> caixa aberto, vendas, suspensas e histórico preservados integralmente
 
-  // 12. WhatsApp — remove apenas IDs de exemplo; preserva dispatchLogs, templates e automações
+  // 12. WhatsApp — remove IDs de exemplo; reseta telefone comercial fictício e mensagens simuladas
   const nextWa = {
     providerMode: p.waStore.providerMode,
     queue: p.realWaQueue,
@@ -557,10 +634,11 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     automations: p.waStore.automations,
     notes: p.realWaNotes,
     dispatchLogs: p.waStore.dispatchLogs,
+    inboxMessages: [],
     quietHoursStart: p.waStore.quietHoursStart,
     quietHoursEnd: p.waStore.quietHoursEnd,
     dailyLimit: p.waStore.dailyLimit,
-    businessPhone: p.waStore.businessPhone,
+    businessPhone: p.cleanedBusinessPhone,
   };
   useWhatsAppStore.setState(nextWa);
   writeStorageJson(STORAGE_KEYS.whatsapp, nextWa);
@@ -581,7 +659,14 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useChecklistsStore.setState(nextChecklists);
   writeStorageJson(CHECKLISTS_STORAGE_KEY, nextChecklists);
 
-  // 13c. Logística / Rotas: não possui rotas de exemplo -> preservada integralmente
+  // 13c. Logística / Frota — remove veículos de demonstração
+  const nextLogistics = {
+    vehicles: p.realVehicles,
+    routesByDate: p.logisticsStore.routesByDate,
+  };
+  useLogisticsStore.setState(nextLogistics);
+  writeStorageJson(LOGISTICS_STORAGE_KEY, nextLogistics);
+
   // 13d. Compras & Reposição: não possui pedidos de exemplo -> preservada integralmente
   // 13e. Pós-Evento, NPS & Fidelização: não possui pesquisas/ajustes de exemplo -> preservada integralmente
 
@@ -611,7 +696,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useAccessStore.getState().logAudit(
     'Administração',
     'Limpeza de demonstração',
-    `Backup ${backupRes.record.id}. Removidos: ${result.clientesRemovidos} clientes, ${result.produtosRemovidos} produtos, ${result.locacoesRemovidas} locações, ${result.kitsRemovidos} kits, ${result.orcamentosRemovidos} orçamentos e ${result.financeiroRemovidos} lançamentos financeiros de exemplo.`
+    `Backup ${backupRes.record.id}. Removidos: ${result.clientesRemovidos} clientes, ${result.produtosRemovidos} produtos, ${result.locacoesRemovidas} locações, ${result.kitsRemovidos} kits, ${result.orcamentosRemovidos} orçamentos, ${result.financeiroRemovidos} lançamentos financeiros, ${preview.fornecedores ?? 0} fornecedores, ${preview.veiculos ?? 0} veículos e ${preview.locaisEvento ?? 0} locais de eventos de exemplo.`
   );
   useAccessStore.getState().persistNow();
 

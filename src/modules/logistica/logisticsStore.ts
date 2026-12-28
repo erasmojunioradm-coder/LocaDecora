@@ -34,7 +34,7 @@ function loadState(): PersistedLogisticsState {
     const parsed = res.value;
     return {
       vehicles:
-        Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0
+        Array.isArray(parsed.vehicles)
           ? parsed.vehicles
           : [...DEFAULT_VEHICLES],
       routesByDate: isPlainObject(parsed.routesByDate)
