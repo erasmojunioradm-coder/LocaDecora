@@ -67,10 +67,10 @@ export const AssistantView: React.FC<{
 
   const [tab, setTab] = useState(TABS[0]);
   const [question, setQuestion] = useState('');
-  const [extraTicketPercent, setExtraTicketPercent] = useState(10);
-  const [convertQuotesPercent, setConvertQuotesPercent] = useState(40);
-  const [extraStockInvestReais, setExtraStockInvestReais] = useState(4500);
-  const [extraMonthlyGainReais, setExtraMonthlyGainReais] = useState(1800);
+  const [extraTicketPercent, setExtraTicketPercent] = useState(0);
+  const [convertQuotesPercent, setConvertQuotesPercent] = useState(0);
+  const [extraStockInvestReais, setExtraStockInvestReais] = useState(0);
+  const [extraMonthlyGainReais, setExtraMonthlyGainReais] = useState(0);
 
   const [today, setToday] = useState(() => todayLocal());
 

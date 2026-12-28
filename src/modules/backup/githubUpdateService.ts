@@ -57,7 +57,13 @@ function isSafeHttpsUrl(rawUrl: unknown): rawUrl is string {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
   try {
     const parsed = new URL(rawUrl.trim());
-    return parsed.protocol === 'https:';
+    const host = parsed.hostname.toLowerCase();
+    return (
+      parsed.protocol === 'https:' &&
+      (host === 'github.com' ||
+        host === 'api.github.com' ||
+        host.endsWith('.githubusercontent.com'))
+    );
   } catch {
     return false;
   }

@@ -33,7 +33,7 @@ import { useRentalsStore } from '../locacao/rentalsStore';
 import type { RentalContract } from '../locacao/types';
 import { useQuotesStore } from '../orcamentos/quotesStore';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
-import { DEFAULT_TEAM_MEMBERS, OPERATION_COLUMNS } from './defaults';
+import { OPERATION_COLUMNS } from './defaults';
 import {
   buildEndOfDaySummaryText,
   buildTeamPerformance,
@@ -60,6 +60,7 @@ export const OperationsView: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onOpenStock, onNotify }) => {
   const companyName = useAccessStore((s) => s.company.nomeFantasia);
+  const accessUsers = useAccessStore((s) => s.users);
   const rentals = useRentalsStore((s) => s.rentals);
   const quotes = useQuotesStore((s) => s.quotes);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
@@ -100,8 +101,26 @@ export const OperationsView: React.FC<{
   const stageOf = (r: RentalContract): OperationStageId =>
     cardsByRentalId[r.id]?.stage ?? deriveInitialStageFromRental(r, todayIso);
 
+  const teamMembers = useMemo(() => {
+    const names = new Set<string>();
+    for (const u of accessUsers) {
+      if (u.ativo && u.nome.trim()) names.add(u.nome.trim());
+    }
+    if (actorName.trim()) names.add(actorName.trim());
+    for (const step of dailySteps) {
+      if (step.responsavel.trim()) names.add(step.responsavel.trim());
+    }
+    for (const card of Object.values(cardsByRentalId)) {
+      if (card.responsavel.trim()) names.add(card.responsavel.trim());
+    }
+    for (const r of rentals) {
+      if (r.equipeResponsavel?.trim()) names.add(r.equipeResponsavel.trim());
+    }
+    return Array.from(names);
+  }, [accessUsers, actorName, dailySteps, cardsByRentalId, rentals]);
+
   const responsibleOf = (r: RentalContract): string =>
-    cardsByRentalId[r.id]?.responsavel || r.equipeResponsavel || DEFAULT_TEAM_MEMBERS[0];
+    cardsByRentalId[r.id]?.responsavel || r.equipeResponsavel || '';
 
   const filteredRentals = useMemo(() => {
     if (teamFilter === 'todos') return activeRentals;
@@ -290,7 +309,9 @@ export const OperationsView: React.FC<{
                         <Clock className="w-3 h-3" />
                         {step.horario}
                       </span>
-                      <span className="text-[0.7rem] text-[#526082]">· {step.responsavel}</span>
+                      <span className="text-[0.7rem] text-[#526082]">
+                        · {step.responsavel || 'Sem responsável'}
+                      </span>
                       {overdue && (
                         <UiStatusTag label="Atrasada" bg="#FEE2E2" color="#B91C1C" />
                       )}
@@ -376,7 +397,7 @@ export const OperationsView: React.FC<{
                 onChange={(e) => setTeamFilter(e.target.value)}
                 options={[
                   { value: 'todos', label: 'Toda a equipe' },
-                  ...DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: m })),
+                  ...teamMembers.map((m) => ({ value: m, label: m })),
                 ]}
               />
             </div>
@@ -440,7 +461,7 @@ export const OperationsView: React.FC<{
                             </p>
                             <div className="mt-2 pt-1.5 border-t border-[#F1F5FC] flex items-center justify-between gap-1">
                               <span className="text-[0.66rem] text-[#526082] truncate">
-                                {qty} pçs · {responsibleOf(r).split(' ')[0]}
+                                {qty} pçs · {responsibleOf(r) ? responsibleOf(r).split(' ')[0] : 'Sem resp.'}
                               </span>
                               {hasNext && (
                                 <button
@@ -578,7 +599,10 @@ export const OperationsView: React.FC<{
               label="Responsável"
               value={editResp}
               onChange={(e) => setEditResp(e.target.value)}
-              options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: m }))}
+              options={[
+                { value: '', label: 'Sem responsável' },
+                ...teamMembers.map((m) => ({ value: m, label: m })),
+              ]}
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -593,7 +617,7 @@ export const OperationsView: React.FC<{
                 updateStepMeta(editTarget.id, {
                   titulo: editTitle.trim() || editTarget.titulo,
                   horario: editTime || editTarget.horario,
-                  responsavel: editResp || editTarget.responsavel,
+                  responsavel: editResp,
                 });
                 setEditTarget(null);
                 onNotify('Etapa atualizada.', 'success');
@@ -709,7 +733,14 @@ export const OperationsView: React.FC<{
                       {s.numero}. {s.titulo}
                     </span>
                     <span className="text-base font-bold ld-tabular shrink-0">
-                      {s.horario} · {s.status === 'concluida' ? 'OK' : overdue ? 'ATRASO' : s.responsavel.split(' ')[0]}
+                      {s.horario} ·{' '}
+                      {s.status === 'concluida'
+                        ? 'OK'
+                        : overdue
+                        ? 'ATRASO'
+                        : s.responsavel
+                        ? s.responsavel.split(' ')[0]
+                        : 'Sem resp.'}
                     </span>
                   </div>
                 );

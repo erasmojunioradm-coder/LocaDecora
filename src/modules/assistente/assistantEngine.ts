@@ -71,7 +71,7 @@ export function buildSeasonalForecast(
   const baseSample = recentRentals.length >= 2 ? recentRentals : activeRentals;
   const totalSampleRevenue = baseSample.reduce((sum, r) => sum + Math.max(0, r.totalCents), 0);
   const avgWeeklyBaselineCents: Cents =
-    baseSample.length > 0 ? roundHalfUp(totalSampleRevenue / Math.max(4, Math.min(26, baseSample.length))) : 250000;
+    baseSample.length > 0 ? roundHalfUp(totalSampleRevenue / Math.max(4, Math.min(26, baseSample.length))) : 0;
 
   const weeks: SeasonalWeekForecast[] = [];
 
@@ -214,12 +214,14 @@ export function buildAssistantSnapshot(
 
   const totalForecastCents = forecast.reduce((s, w) => s + w.totalProjectedCents, 0);
   const totalConfirmedCents = forecast.reduce((s, w) => s + w.confirmedRevenueCents, 0);
-  const peakWeek =
+  const peakWeekCandidate =
     forecast.length > 0
       ? forecast.reduce((best, cur) =>
           cur.totalProjectedCents > best.totalProjectedCents ? cur : best
         )
       : null;
+  const peakWeek =
+    peakWeekCandidate && peakWeekCandidate.totalProjectedCents > 0 ? peakWeekCandidate : null;
 
   const weekEnd = addDaysLocal(refDate, 6);
   const activeRentals = input.rentals.filter((r) => r.status !== 'cancelada');

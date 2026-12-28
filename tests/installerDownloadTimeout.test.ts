@@ -99,6 +99,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
       expectedHash: { value: expectedSha256, type: 'sha256' },
       connectTimeoutMs: 120,
       idleTimeoutMs: 180,
+      allowLoopbackForTest: true,
     });
 
     expect(fs.existsSync(destPath)).toBe(true);
@@ -130,6 +131,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         expectedHash: { value: fakeSha256, type: 'sha256' },
         connectTimeoutMs: 150,
         idleTimeoutMs: 160,
+        allowLoopbackForTest: true,
       })
     ).rejects.toThrow('sem receber dados');
 
@@ -164,6 +166,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         },
         connectTimeoutMs: 100,
         idleTimeoutMs: 500,
+        allowLoopbackForTest: true,
       })
     ).rejects.toThrow('resposta inicial excedido');
 
@@ -204,6 +207,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
           value: crypto.createHash('sha256').update(body).digest('hex'),
           type: 'sha256',
         },
+        allowLoopbackForTest: true,
       })
     ).rejects.toThrow('500 MB');
 
@@ -224,8 +228,37 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
           value: '0'.repeat(64),
           type: 'sha256',
         },
+        allowLoopbackForTest: true,
       })
     ).rejects.toThrow('Falha crítica de integridade');
+
+    // URL externa fora do GitHub -> bloqueada por padrão
+    await expect(
+      downloadAndVerifyInstallerFile({
+        urlToDownload: 'https://evil.example.com/LocaDecora-Setup.exe',
+        targetFileName: 'LocaDecora-Setup-invalido.exe',
+        downloadsDir: tempDir,
+        currentVersion: '1.0.0',
+        expectedHash: {
+          value: '0'.repeat(64),
+          type: 'sha256',
+        },
+      })
+    ).rejects.toThrow('domínios oficiais HTTPS do GitHub');
+
+    // Loopback sem opt-in explícito de teste -> bloqueado por padrão
+    await expect(
+      downloadAndVerifyInstallerFile({
+        urlToDownload: validServer.url,
+        targetFileName: 'LocaDecora-Setup-loopback-bloqueado.exe',
+        downloadsDir: tempDir,
+        currentVersion: '1.0.0',
+        expectedHash: {
+          value: '0'.repeat(64),
+          type: 'sha256',
+        },
+      })
+    ).rejects.toThrow('domínios oficiais HTTPS do GitHub');
 
     expect(fs.readdirSync(tempDir)).toHaveLength(0);
   });

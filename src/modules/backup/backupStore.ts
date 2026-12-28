@@ -22,6 +22,7 @@ import {
   safeWriteJson,
   setDatabaseCacheEntry,
 } from '../../shared/storage/safeLocalStorage';
+import { sha256HexBytesSync } from '../contratos/contractHash';
 import {
   bytesToBase64,
   listAllSignedAttachments,
@@ -816,6 +817,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       if (envelopeRes.zipAttachments && envelopeRes.zipAttachments.length > 0) {
         for (const att of envelopeRes.zipAttachments) {
           try {
+            if (att.sha256?.trim()) {
+              const actualSha = sha256HexBytesSync(att.bytes).toLowerCase();
+              if (actualSha !== att.sha256.trim().toLowerCase()) {
+                continue;
+              }
+            }
             await saveSignedAttachment({
               storageKey: att.storageKey,
               fileName: att.fileName,
@@ -915,6 +922,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       }
       if (input.zipAttachments && input.zipAttachments.length > 0) {
         for (const att of input.zipAttachments) {
+          if (att.sha256?.trim()) {
+            const actualSha = sha256HexBytesSync(att.bytes).toLowerCase();
+            if (actualSha !== att.sha256.trim().toLowerCase()) {
+              continue;
+            }
+          }
           await saveSignedAttachment({
             storageKey: att.storageKey,
             fileName: att.fileName,

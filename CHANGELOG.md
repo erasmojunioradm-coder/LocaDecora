@@ -16,3 +16,10 @@ Este arquivo registra o histórico público do **LocaDecora Er. Jr** a partir do
 ### Melhorias e Correções
 - **Limpeza de demonstração aprimorada:** a rotina "Começar do Zero" agora limpa 100% dos dados fictícios, incluindo saldos bancários iniciais (zerando contas), fornecedores de exemplo, locais de eventos, veículos de frota, locais de depósito e rotinas diárias da operação.
 - **Resiliência e estabilidade:** correções e refinamentos em testes unitários e sincronização de dados persistentes.
+
+## [1.0.2] — 2026-12-28
+### Melhorias e Segurança
+- **Encerramento limpo em segundo plano:** ajuste no processo principal do Electron para garantir que o aplicativo encerre todos os processos em background ao fechar a janela, evitando travamentos de inicialização posterior.
+- **Barra lateral recolhível:** suporte a modo recolhido/minimizado com ícones centralizados, tooltips, badges compactos e estado salvo localmente.
+- **Endurecimento de segurança e confiabilidade:** proteção anti-CSRF estrita nas rotas internas do WhatsApp, comparação segura em UTF-8, validação de integridade SHA-256 para anexos de contrato em backups `.zip`, confinamento de pastas de backup e restrição de downloads de atualização aos domínios oficiais HTTPS do GitHub.
+- **Sincronização de versão e testes:** versão corrigida para `1.0.2` com `package.json`, `RELEASE_NOTES.md`, `SECURITY.md` e testes automatizados alinhados.

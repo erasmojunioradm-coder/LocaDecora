@@ -19,7 +19,7 @@ describe('Licença, documentos legais (rascunhos) e aba Sobre', () => {
 
     const pkg = JSON.parse(readRoot('package.json')) as { license: string; version: string };
     expect(pkg.license).toBe('MIT');
-    expect(pkg.version).toBe('1.0.1');
+    expect(pkg.version).toBe('1.0.2');
   });
 
   it('marca todos os documentos legais e inventário como rascunho sem aconselhamento jurídico', () => {

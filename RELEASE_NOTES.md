@@ -1,6 +1,12 @@
-# Notas da Versão — LocaDecora Er. Jr v1.0.0
+# Notas da Versão — LocaDecora Er. Jr v1.0.2
 
-> **Lançamento inicial oficial v1.0.0:** primeira versão preparada integralmente com a identidade **LocaDecora Er. Jr**, gratuita e licenciada sob **MIT** (fornecida *"no estado em que está"*, sem garantia).
+> **Versão atual v1.0.2:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
+
+## Novidades da v1.0.2
+- **Barra lateral recolhível:** alterne entre o modo expandido e minimizado com ícones centralizados, badges compactos, tooltips e preferência salva localmente.
+- **Encerramento limpo em segundo plano:** fechamento completo dos processos em background no Electron ao encerrar a janela.
+- **Segurança e integridade reforçadas:** proteção anti-CSRF estrita nas rotas internas, verificação de hash SHA-256 dos anexos de contrato ao restaurar backups `.zip`, validação de pastas autorizadas para backup e restrição de downloads de atualização aos domínios oficiais HTTPS do GitHub.
+- **Limpeza de demonstração completa (desde a v1.0.1):** a rotina "Começar do Zero" remove integralmente os dados fictícios de exemplo.
 
 ## O que está incluído
 - **Gestão local completa:** acervo e kits com disponibilidade por data, clientes (com busca opcional de CEP via ViaCEP), orçamentos, contratos com modelos de partida, agenda, checklists, financeiro com fechamento mensal, PDV, layout de salão 2D, vitrine e assistente offline.

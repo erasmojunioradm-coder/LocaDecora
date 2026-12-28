@@ -139,6 +139,21 @@ export function resolveVitrineConfigWithCompany(
       ? company.instagram.trim()
       : config.instagramHandle;
 
+  const rawPhoneDigits = (company?.telefone ?? '').replace(/\D/g, '');
+  const isDemoCompanyPhone =
+    rawPhoneDigits === '11900000000' || rawPhoneDigits === '5511900000000';
+  const normalizedCompanyPhone =
+    !isDemoCompanyPhone && rawPhoneDigits.length >= 10
+      ? rawPhoneDigits.length <= 11
+        ? `55${rawPhoneDigits}`
+        : rawPhoneDigits
+      : '';
+  const whatsappNumber =
+    !config.whatsappNumber.trim() ||
+    (config.whatsappNumber === DEFAULT_VITRINE_CONFIG.whatsappNumber && Boolean(normalizedCompanyPhone))
+      ? normalizedCompanyPhone
+      : config.whatsappNumber;
+
   const logoDataUrl =
     getSafeCompanyLogoUrl(company?.logoDataUrl) ??
     getSafeCompanyLogoUrl(config.logoDataUrl) ??
@@ -149,6 +164,7 @@ export function resolveVitrineConfigWithCompany(
     siteTitle,
     logoText,
     logoDataUrl,
+    whatsappNumber,
     address,
     instagramHandle,
   };

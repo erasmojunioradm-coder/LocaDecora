@@ -129,7 +129,7 @@ function isValidPersistedSalon(val: unknown): val is PersistedSalonState {
 
 function loadState(): PersistedSalonState {
   const res = safeReadJson(SALON_STORAGE_KEY, isValidPersistedSalon);
-  if (res.status === 'ok' && res.value.layouts.length > 0) {
+  if (res.status === 'ok') {
     return res.value;
   }
   const defaults = createDefaultSalonLayouts();
@@ -220,10 +220,10 @@ export const useSalonStore = create<SalonStoreState>((set, get) => {
 
     deleteLayout: (layoutId) => {
       const remaining = get().layouts.filter((l) => l.id !== layoutId);
-      const nextLayouts = remaining.length > 0 ? remaining : createDefaultSalonLayouts();
-      const nextActive =
-        nextLayouts.some((l) => l.id === get().activeLayoutId) ? get().activeLayoutId : nextLayouts[0].id;
-      persist(nextLayouts, nextActive);
+      const nextActive = remaining.some((l) => l.id === get().activeLayoutId)
+        ? get().activeLayoutId
+        : remaining[0]?.id ?? '';
+      persist(remaining, nextActive);
     },
 
     addElement: (layoutId, kind, xM, yM) => {

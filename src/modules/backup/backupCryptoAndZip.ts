@@ -244,15 +244,19 @@ export function buildBackupZipBytes(input: {
 /**
  * Extrai entradas de arquivo `.zip` gerado pelo LocaDecora Er. Jr (método STORE 0).
  */
+const MAX_ZIP_ENTRIES = 1000;
+
 function iterStoredZipEntries(
   zipBytes: Uint8Array,
   visitor: (fileName: string, contentBytes: Uint8Array) => boolean | void
 ): void {
   const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
   let offset = 0;
-  while (offset + 30 <= zipBytes.length) {
+  let entriesSeen = 0;
+  while (offset + 30 <= zipBytes.length && entriesSeen < MAX_ZIP_ENTRIES) {
     const sig = view.getUint32(offset, true);
     if (sig !== 0x04034b50) break;
+    entriesSeen += 1;
     const flags = view.getUint16(offset + 6, true);
     const compression = view.getUint16(offset + 8, true);
     const compSize = view.getUint32(offset + 18, true);

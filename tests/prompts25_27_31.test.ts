@@ -188,6 +188,16 @@ describe('Prompts 25, 27 e 31 (Etapa B) + Integridade do Núcleo', () => {
       customers,
     });
     expect(ansLate.suggestedRoute).toBe('locacao');
+
+    // Com banco zerado (sem locações nem orçamentos), não deve inventar projeção fictícia
+    const emptySnapshot = buildAssistantSnapshot(
+      { rentals: [], quotes: [], products: [], customers: [] },
+      12,
+      '2026-12-15'
+    );
+    expect(emptySnapshot.totalForecastCents).toBe(0);
+    expect(emptySnapshot.peakWeek).toBeNull();
+    expect(emptySnapshot.forecast.every((w) => w.totalProjectedCents === 0 && w.seasonalBaselineCents === 0)).toBe(true);
   });
 
   it('Prompt 31 (Etapa B) — Webhook Meta GET/POST com HMAC SHA-256 fail-closed, Inbox autenticado e conversão de lead', async () => {

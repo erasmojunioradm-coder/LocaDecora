@@ -73,15 +73,15 @@ export const PricingSimulatorView: React.FC<{
   const [tab, setTab] = useState('Simulador de lucro');
   const [input, setInput] = useState<PricingInput>({
     origemTipo: 'manual',
-    titulo: 'Casamento padrão · 120 convidados',
-    receitaBrutaCents: 420000,
-    valorReposicaoTotalCents: 1800000,
-    descontoPercent: 5,
-    distanciaIdaVoltaKm: 30,
-    freteCobradoCents: 22000,
+    titulo: '',
+    receitaBrutaCents: 0,
+    valorReposicaoTotalCents: 0,
+    descontoPercent: 0,
+    distanciaIdaVoltaKm: 0,
+    freteCobradoCents: 0,
     custoFreteRealCents: 0,
-    custoEquipeCents: defaults.custoEquipeBaseCents,
-    custoLavanderiaCents: percentageOfCents(420000, defaults.custoLavanderiaPercent),
+    custoEquipeCents: 0,
+    custoLavanderiaCents: 0,
     outrosCustosCents: 0,
     impostoPercent: defaults.impostoPercent,
     comissaoPercent: defaults.comissaoPercent,
@@ -92,12 +92,12 @@ export const PricingSimulatorView: React.FC<{
   });
 
   const [textFields, setTextFields] = useState({
-    receita: centsToInput(420000),
-    freteCobrado: centsToInput(22000),
-    reposicao: centsToInput(1800000),
+    receita: '0,00',
+    freteCobrado: '0,00',
+    reposicao: '0,00',
     custoFrete: '',
-    custoEquipe: centsToInput(defaults.custoEquipeBaseCents),
-    custoLavanderia: centsToInput(percentageOfCents(420000, defaults.custoLavanderiaPercent)),
+    custoEquipe: '0,00',
+    custoLavanderia: '0,00',
     outrosCustos: '0,00',
   });
 
@@ -320,6 +320,7 @@ export const PricingSimulatorView: React.FC<{
             <UiInput
               label="Nome do cenário"
               value={input.titulo}
+              placeholder="Ex.: Casamento · 120 convidados"
               onChange={(e) => setInput((prev) => ({ ...prev, titulo: e.target.value }))}
             />
 

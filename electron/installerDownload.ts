@@ -18,6 +18,7 @@ export interface DownloadAndVerifyInstallerOptions {
   onStatus?: (stage: string, message: string, percent?: number) => void;
   connectTimeoutMs?: number;
   idleTimeoutMs?: number;
+  allowLoopbackForTest?: boolean;
 }
 
 export const MAX_UPDATE_BYTES = 500 * 1024 * 1024; // 500 MB
@@ -29,6 +30,32 @@ function formatTimeoutDuration(ms: number): string {
     return `${ms / 1000}s`;
   }
   return `${ms}ms`;
+}
+
+function isAllowedGithubHttpsUrl(
+  rawUrl: string,
+  allowApiHost = true,
+  allowLoopbackForTest = false
+): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      allowLoopbackForTest &&
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (host === '127.0.0.1' || host === 'localhost' || host === '[::1]')
+    ) {
+      return true;
+    }
+    if (parsed.protocol !== 'https:') return false;
+    return (
+      host === 'github.com' ||
+      host.endsWith('.githubusercontent.com') ||
+      (allowApiHost && host === 'api.github.com')
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function downloadAndVerifyInstallerFile(
@@ -45,6 +72,7 @@ export async function downloadAndVerifyInstallerFile(
     onStatus,
     connectTimeoutMs = DEFAULT_CONNECT_TIMEOUT_MS,
     idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
+    allowLoopbackForTest = false,
   } = options;
 
   const sendStatus = (stage: string, message: string, percent?: number) => {
@@ -56,7 +84,7 @@ export async function downloadAndVerifyInstallerFile(
   }
   const safeName = path.basename(targetFileName);
   const destPath = path.join(downloadsDir, safeName);
-  const tempPath = path.join(downloadsDir, `${safeName}.${Date.now()}.tmp`);
+  const tempPath = path.join(downloadsDir, `${safeName}.${crypto.randomUUID()}.tmp`);
 
   // 1. Verificação se hash oficial está presente (FAIL-CLOSED)
   if (!expectedHash?.value || !expectedHash.value.trim()) {
@@ -66,8 +94,11 @@ export async function downloadAndVerifyInstallerFile(
   }
 
   sendStatus('downloading', `Baixando ${safeName} do GitHub Releases...`, 10);
-  const useApiDownload = Boolean(storedToken && apiAssetUrl?.startsWith('https://api.github.com/'));
+  const useApiDownload = Boolean(storedToken && apiAssetUrl && isAllowedGithubHttpsUrl(apiAssetUrl, true) && new URL(apiAssetUrl).hostname.toLowerCase() === 'api.github.com');
   const effectiveDownloadUrl = useApiDownload ? apiAssetUrl! : urlToDownload;
+  if (!isAllowedGithubHttpsUrl(effectiveDownloadUrl, true, allowLoopbackForTest)) {
+    throw new Error('Download bloqueado por segurança: URL fora dos domínios oficiais HTTPS do GitHub.');
+  }
   const downloadHeaders: Record<string, string> = {
     'User-Agent': `LocaDecora-Desktop/${currentVersion}`,
   };
@@ -133,6 +164,11 @@ export async function downloadAndVerifyInstallerFile(
   if (!response.ok || !response.body) {
     clearIdleTimer();
     throw new Error(`Falha ao baixar instalador (HTTP ${response.status}).`);
+  }
+  if (response.url && !isAllowedGithubHttpsUrl(response.url, true, allowLoopbackForTest)) {
+    clearIdleTimer();
+    abortController.abort();
+    throw new Error('Download bloqueado por segurança: redirecionamento para domínio não autorizado.');
   }
 
   const totalBytes = Number(response.headers.get('content-length') || 0);

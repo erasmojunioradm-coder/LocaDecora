@@ -28,6 +28,10 @@ import { useLogisticsStore, LOGISTICS_STORAGE_KEY } from '../logistica/logistics
 import { useAgendaStore } from '../agenda/agendaStore';
 import { useChecklistsStore, CHECKLISTS_STORAGE_KEY } from '../checklists/checklistStore';
 import { SALON_STORAGE_KEY, useSalonStore } from '../salao2d/salonStore';
+import { ASSISTANT_STORAGE_KEY, useAssistantStore } from '../assistente/assistantStore';
+import { LOYALTY_STORAGE_KEY, useLoyaltyStore } from '../fidelizacao/loyaltyStore';
+import { FINANCE_GOALS_STORAGE_KEY, useFinanceGoalsStore } from '../financeiro/financeGoalsStore';
+import { useVitrineStore } from '../vitrine/vitrineStore';
 import { useBackupStore } from '../backup/backupStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
@@ -96,6 +100,10 @@ export interface DemoCleanupPreview {
   tabelaDanos?: number;
   saldosIniciaisDemo?: number;
   etapasOperacao?: number;
+  fidelizacao?: number;
+  metasFinanceiras?: number;
+  assistente?: number;
+  vitrine?: number;
   estoque: number;
   operacao: number;
   whatsapp: number;
@@ -141,10 +149,19 @@ function writeStorageJson(key: string, value: unknown): void {
 function computeDemoPartitions() {
   const customers = useCustomersStore.getState().customers;
   const realCustomers = customers.filter((c) => c.demonstracao !== true);
+  const removedDemoCustomerIds = new Set(
+    customers.filter((c) => c.demonstracao === true).map((c) => c.id)
+  );
 
   const catalogStore = useCatalogStore.getState();
   const realItems = catalogStore.items.filter((i) => i.demonstracao !== true);
+  const removedDemoProductIds = new Set(
+    catalogStore.items.filter((i) => i.demonstracao === true).map((i) => i.id)
+  );
   const realCategories = catalogStore.categories.filter((cat) => cat.demonstracao !== true);
+  const removedDemoCategoryIds = new Set(
+    catalogStore.categories.filter((cat) => cat.demonstracao === true).map((cat) => cat.id)
+  );
 
   const rentals = useRentalsStore.getState().rentals;
   const realRentals = rentals.filter((r) => r.demonstracao !== true);
@@ -163,6 +180,9 @@ function computeDemoPartitions() {
 
   const kitsStore = useKitsGalleryStore.getState();
   const realKits = kitsStore.kits.filter((k) => k.demonstracao !== true);
+  const removedDemoKitIds = new Set(
+    kitsStore.kits.filter((k) => k.demonstracao === true).map((k) => k.id)
+  );
   const realAlbums = kitsStore.albums.filter((a) => a.demonstracao !== true);
   const removedDemoAlbumIds = new Set(
     kitsStore.albums.filter((a) => a.demonstracao === true).map((a) => a.id)
@@ -175,15 +195,66 @@ function computeDemoPartitions() {
   const quotes = useQuotesStore.getState().quotes;
   const realQuotes = quotes.filter((q) => !isDemoByIdOrFlag(q, DEMO_QUOTE_IDS));
 
+  const isDemoReceivableKey = (recId: string): boolean => {
+    if (DEMO_MANUAL_RECEIVABLE_IDS.has(recId)) return true;
+    for (const rid of removedDemoRentalIds) {
+      if (
+        recId === `rec-sin-${rid}` ||
+        recId === `rec-sal-${rid}` ||
+        recId === `rec-dan-${rid}` ||
+        recId.startsWith(`rec-dan-${rid}-`)
+      ) {
+        return true;
+      }
+    }
+    for (const aid of DEMO_ADDENDUM_IDS) {
+      if (recId === `rec-adt-${aid}`) return true;
+    }
+    return false;
+  };
+
   const finStore = useFinanceStore.getState();
   const realManualReceivables = finStore.manualReceivables.filter(
     (r) => !isDemoByIdOrFlag(r, DEMO_MANUAL_RECEIVABLE_IDS)
   );
-  const realDeposits = finStore.deposits.filter((d) => !isDemoByIdOrFlag(d, DEMO_DEPOSIT_IDS));
+  const realDeposits = finStore.deposits.filter(
+    (d) => !isDemoByIdOrFlag(d, DEMO_DEPOSIT_IDS) && !removedDemoRentalIds.has(d.rentalId)
+  );
   const realPayables = finStore.payables.filter((p) => !isDemoByIdOrFlag(p, DEMO_PAYABLE_IDS));
   const realSuppliers = finStore.suppliers.filter((s) => !isDemoByIdOrFlag(s, DEMO_SUPPLIER_IDS));
-  const cleanedAccounts = finStore.accounts.map((acc) => ({ ...acc, saldoInicialCents: 0 }));
-  const demoAccountsWithBalanceCount = finStore.accounts.filter((acc) => acc.saldoInicialCents > 0).length;
+  const cleanedAccounts = finStore.accounts.map((acc) => ({
+    ...acc,
+    saldoInicialCents: 0,
+    bancoOuInstituicao:
+      acc.bancoOuInstituicao === 'Banco Exemplo · Ag 0001' ? '' : acc.bancoOuInstituicao,
+  }));
+  const demoAccountsWithBalanceCount = finStore.accounts.filter(
+    (acc) => acc.saldoInicialCents > 0 || acc.bancoOuInstituicao === 'Banco Exemplo · Ag 0001'
+  ).length;
+  const nextLinkedOverrides: typeof finStore.linkedOverrides = {};
+  let removedLinkedOverridesCount = 0;
+  for (const [recId, override] of Object.entries(finStore.linkedOverrides)) {
+    if (isDemoReceivableKey(recId)) {
+      removedLinkedOverridesCount += 1;
+    } else {
+      nextLinkedOverrides[recId] = override;
+    }
+  }
+
+  const goalsStore = useFinanceGoalsStore.getState();
+  const isDemoDefaultGoal =
+    Object.keys(goalsStore.monthlyGoalCentsByMonth).length === 0 &&
+    goalsStore.defaultMonthlyGoalCents === 3500000;
+  const nextDefaultGoalCents = isDemoDefaultGoal ? 0 : goalsStore.defaultMonthlyGoalCents;
+  const nextCollectionLogs: typeof goalsStore.collectionLogs = {};
+  let removedCollectionLogsCount = 0;
+  for (const [recId, log] of Object.entries(goalsStore.collectionLogs)) {
+    if (isDemoReceivableKey(recId)) {
+      removedCollectionLogsCount += 1;
+    } else {
+      nextCollectionLogs[recId] = log;
+    }
+  }
 
   const stockStore = useStockStore.getState();
   const realAllocations = stockStore.allocations.filter(
@@ -234,7 +305,12 @@ function computeDemoPartitions() {
     concluidoEm: undefined,
   }));
   const demoDailyStepsCount = opStore.dailySteps.filter(
-    (s) => s.status !== 'pendente' || Boolean(s.responsavel)
+    (s) =>
+      s.status !== 'pendente' ||
+      Boolean(s.responsavel) ||
+      Boolean(s.justificativaPulo) ||
+      Boolean(s.iniciadoEm) ||
+      Boolean(s.concluidoEm)
   ).length;
 
   const waStore = useWhatsAppStore.getState();
@@ -263,6 +339,52 @@ function computeDemoPartitions() {
   const salonStore = useSalonStore.getState();
   const realSalons = salonStore.layouts.filter((l) => l.demonstracao !== true);
 
+  const loyaltyStore = useLoyaltyStore.getState();
+  const realCoupons = loyaltyStore.coupons.filter(
+    (c) => c.id !== 'cpn-retorno50' && (c as { demonstracao?: boolean }).demonstracao !== true
+  );
+  const realSurveys = loyaltyStore.surveys.filter(
+    (s) =>
+      (s as { demonstracao?: boolean }).demonstracao !== true &&
+      !removedDemoRentalIds.has(s.rentalId) &&
+      !removedDemoCustomerIds.has(s.clienteId)
+  );
+  const realAdjustments = loyaltyStore.adjustments.filter(
+    (a) =>
+      (a as { demonstracao?: boolean }).demonstracao !== true &&
+      !removedDemoCustomerIds.has(a.clienteId)
+  );
+
+  const assistantStore = useAssistantStore.getState();
+  const isDemoWeeklyTarget = assistantStore.weeklyTargetCents === 600_000;
+  const nextWeeklyTargetCents = isDemoWeeklyTarget ? 0 : assistantStore.weeklyTargetCents;
+
+  const vitrineStore = useVitrineStore.getState();
+  const isDemoVitrinePhone = vitrineStore.config.whatsappNumber === '5511900000000';
+  const cleanedVitrineWhatsapp = isDemoVitrinePhone ? '' : vitrineStore.config.whatsappNumber;
+  const nextVitrineProductOverrides: typeof vitrineStore.productOverrides = {};
+  let removedVitrineOverridesCount = 0;
+  for (const [id, ov] of Object.entries(vitrineStore.productOverrides)) {
+    if (removedDemoProductIds.has(id)) {
+      removedVitrineOverridesCount += 1;
+    } else {
+      nextVitrineProductOverrides[id] = ov;
+    }
+  }
+  const nextVitrineKitOverrides: typeof vitrineStore.kitOverrides = {};
+  for (const [id, ov] of Object.entries(vitrineStore.kitOverrides)) {
+    if (removedDemoKitIds.has(id)) {
+      removedVitrineOverridesCount += 1;
+    } else {
+      nextVitrineKitOverrides[id] = ov;
+    }
+  }
+  const nextVitrineHiddenCats = vitrineStore.hiddenCategoryIds.filter(
+    (id) => !removedDemoCategoryIds.has(id)
+  );
+  const removedVitrineHiddenCount =
+    vitrineStore.hiddenCategoryIds.length - nextVitrineHiddenCats.length;
+
   const accessStore = useAccessStore.getState();
   const activeUser =
     accessStore.users.find((u) => u.id === accessStore.currentUserId) ?? accessStore.users[0];
@@ -277,9 +399,12 @@ function computeDemoPartitions() {
   return {
     customers,
     realCustomers,
+    removedDemoCustomerIds,
     catalogStore,
     realItems,
+    removedDemoProductIds,
     realCategories,
+    removedDemoCategoryIds,
     rentals,
     realRentals,
     removedDemoRentalIds,
@@ -291,6 +416,7 @@ function computeDemoPartitions() {
     realDamageRules,
     kitsStore,
     realKits,
+    removedDemoKitIds,
     realAlbums,
     realPhotos,
     contractsStore,
@@ -304,6 +430,13 @@ function computeDemoPartitions() {
     realSuppliers,
     cleanedAccounts,
     demoAccountsWithBalanceCount,
+    nextLinkedOverrides,
+    removedLinkedOverridesCount,
+    goalsStore,
+    isDemoDefaultGoal,
+    nextDefaultGoalCents,
+    nextCollectionLogs,
+    removedCollectionLogsCount,
     stockStore,
     realAllocations,
     realOnStreet,
@@ -334,6 +467,21 @@ function computeDemoPartitions() {
     removedChecklists,
     salonStore,
     realSalons,
+    loyaltyStore,
+    realCoupons,
+    realSurveys,
+    realAdjustments,
+    assistantStore,
+    isDemoWeeklyTarget,
+    nextWeeklyTargetCents,
+    vitrineStore,
+    isDemoVitrinePhone,
+    cleanedVitrineWhatsapp,
+    nextVitrineProductOverrides,
+    nextVitrineKitOverrides,
+    nextVitrineHiddenCats,
+    removedVitrineOverridesCount,
+    removedVitrineHiddenCount,
     accessStore,
     activeUser,
     removableUsersCount,
@@ -393,6 +541,15 @@ export function previewDemoCleanup(): DemoCleanupPreview {
   const agenda = p.agendaStore.customEntries.length - p.realCustomEntries.length;
   const checklists = p.removedChecklists;
   const salao2d = p.salonStore.layouts.length - p.realSalons.length;
+  const fidelizacao =
+    p.loyaltyStore.coupons.length -
+    p.realCoupons.length +
+    (p.loyaltyStore.surveys.length - p.realSurveys.length) +
+    (p.loyaltyStore.adjustments.length - p.realAdjustments.length);
+  const metasFinanceiras = (p.isDemoDefaultGoal ? 1 : 0) + p.removedCollectionLogsCount;
+  const assistente = p.isDemoWeeklyTarget ? 1 : 0;
+  const vitrine =
+    (p.isDemoVitrinePhone ? 1 : 0) + p.removedVitrineOverridesCount + p.removedVitrineHiddenCount;
   const usuarios = p.removableUsersCount;
   const lixeira = p.accessStore.trashItems.length - p.realTrash.length;
 
@@ -410,7 +567,8 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     { label: 'Orçamentos de exemplo', count: orcamentos },
     { label: 'Lançamentos financeiros de exemplo', count: financeiro },
     { label: 'Fornecedores de exemplo', count: fornecedores },
-    { label: 'Contas com saldo fictício a zerar', count: saldosIniciaisDemo },
+    { label: 'Contas com saldo/banco fictício a limpar', count: saldosIniciaisDemo },
+    { label: 'Meta padrão fictícia / logs de cobrança demo', count: metasFinanceiras },
     { label: 'Registros de estoque de exemplo', count: estoque },
     { label: 'Locais de depósito de exemplo', count: locaisEstoque },
     { label: 'Veículos de frota de exemplo', count: veiculos },
@@ -419,7 +577,10 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     { label: 'Itens de fila / funil / notas WhatsApp de exemplo', count: whatsapp },
     { label: 'Compromissos de agenda de exemplo', count: agenda },
     { label: 'Checklists de locações demo', count: checklists },
+    { label: 'Cupom / registros de fidelização de exemplo', count: fidelizacao },
     { label: 'Plantas de salão 2D de exemplo', count: salao2d },
+    { label: 'Meta semanal padrão do Assistente Offline', count: assistente },
+    { label: 'Telefone padrão / destaques demo da Vitrine', count: vitrine },
     { label: 'Usuários de exemplo', count: usuarios },
     { label: 'Itens de exemplo na lixeira', count: lixeira },
   ];
@@ -442,6 +603,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     financeiro,
     fornecedores,
     saldosIniciaisDemo,
+    metasFinanceiras,
     estoque,
     locaisEstoque,
     veiculos,
@@ -450,7 +612,10 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     whatsapp,
     agenda,
     checklists,
+    fidelizacao,
     salao2d,
+    assistente,
+    vitrine,
     usuarios,
     lixeira,
     total,
@@ -582,12 +747,12 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useQuotesStore.setState({ quotes: p.realQuotes });
   writeStorageJson(STORAGE_KEYS.orcamentos, p.realQuotes);
 
-  // 8. Financeiro — zera saldos fictícios das contas e remove fornecedores de exemplo
+  // 8. Financeiro — zera saldos/banco fictícios das contas e remove fornecedores e overrides de exemplo
   const nextFin = {
     accounts: p.cleanedAccounts,
     suppliers: p.realSuppliers,
     manualReceivables: p.realManualReceivables,
-    linkedOverrides: p.finStore.linkedOverrides,
+    linkedOverrides: p.nextLinkedOverrides,
     deposits: p.realDeposits,
     payables: p.realPayables,
     paidCommissions: p.finStore.paidCommissions,
@@ -596,7 +761,15 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useFinanceStore.setState(nextFin);
   writeStorageJson(STORAGE_KEYS.financeiro, nextFin);
 
-  // 8b. Metas & Cobrança: não possui registros de exemplo -> preservado integralmente
+  // 8b. Metas & Cobrança — zera meta padrão fictícia não personalizada e limpa logs de recebíveis demo
+  const nextGoals = {
+    monthlyGoalCentsByMonth: p.goalsStore.monthlyGoalCentsByMonth,
+    defaultMonthlyGoalCents: p.nextDefaultGoalCents,
+    collectionLogs: p.nextCollectionLogs,
+  };
+  useFinanceGoalsStore.setState(nextGoals);
+  writeStorageJson(FINANCE_GOALS_STORAGE_KEY, nextGoals);
+
   // 8c. Pacote do Contador: fechamentos/reaberturas/pacotes são reais -> preservados integralmente
 
   // 9. Estoque — remove IDs de exemplo / flag demonstracao e locais de depósito demo
@@ -668,7 +841,16 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   writeStorageJson(LOGISTICS_STORAGE_KEY, nextLogistics);
 
   // 13d. Compras & Reposição: não possui pedidos de exemplo -> preservada integralmente
-  // 13e. Pós-Evento, NPS & Fidelização: não possui pesquisas/ajustes de exemplo -> preservada integralmente
+
+  // 13e. Pós-Evento, NPS & Fidelização — remove cupom de fábrica e pesquisas/ajustes vinculados a registros demo
+  const nextLoyalty = {
+    rules: p.loyaltyStore.rules,
+    surveys: p.realSurveys,
+    adjustments: p.realAdjustments,
+    coupons: p.realCoupons,
+  };
+  useLoyaltyStore.setState(nextLoyalty);
+  writeStorageJson(LOYALTY_STORAGE_KEY, nextLoyalty);
 
   // 13f. Layout do Salão 2D — remove apenas plantas marcadas como demonstracao
   const nextActiveSalonId =
@@ -683,6 +865,28 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     layouts: p.realSalons,
     activeLayoutId: nextActiveSalonId,
   });
+
+  // 13g. Assistente Offline — zera meta semanal padrão inicial e limpa alertas dispensados
+  const nextAssistant = {
+    horizonWeeks: p.assistantStore.horizonWeeks,
+    weeklyTargetCents: p.nextWeeklyTargetCents,
+    dismissedActionIds: [],
+  };
+  useAssistantStore.setState(nextAssistant);
+  writeStorageJson(ASSISTANT_STORAGE_KEY, nextAssistant);
+
+  // 13h. Vitrine — limpa telefone fictício padrão e overrides de produtos/kits/categorias removidos
+  const nextVitrine = {
+    config: {
+      ...p.vitrineStore.config,
+      whatsappNumber: p.cleanedVitrineWhatsapp,
+    },
+    productOverrides: p.nextVitrineProductOverrides,
+    kitOverrides: p.nextVitrineKitOverrides,
+    hiddenCategoryIds: p.nextVitrineHiddenCats,
+  };
+  useVitrineStore.setState(nextVitrine);
+  writeStorageJson(STORAGE_KEYS.vitrine, nextVitrine);
 
   // 14. Usuários de Acesso e Lixeira (mantém usuários reais + administrador atual como permanente)
   const cleanedUsers = p.activeUser

@@ -8,11 +8,11 @@ import {
 } from '../../shared/storage/safeLocalStorage';
 import { generateId } from '../../shared/utils/codes';
 import { todayLocal } from '../../shared/utils/dates';
+import { useAccessStore } from '../acesso/accessStore';
+import { useLogisticsStore } from '../logistica/logisticsStore';
 import type { RentalContract } from '../locacao/types';
 import {
   DEFAULT_DAILY_STEPS,
-  DEFAULT_TEAM_MEMBERS,
-  DEFAULT_VEHICLES,
   createDefaultVehicleChecklist,
 } from './defaults';
 import { deriveInitialStageFromRental } from './operationHelpers';
@@ -63,14 +63,26 @@ function createCardFromRental(
     }
   }
 
+  const activeUsers = useAccessStore
+    .getState()
+    .users.filter((u) => u.ativo && u.nome.trim().length > 0)
+    .map((u) => u.nome.trim());
+  const defaultMember = activeUsers[0] ?? '';
+  const activeVehicles = useLogisticsStore
+    .getState()
+    .vehicles.filter((v) => v.ativo);
+  const defaultVehicle = activeVehicles[0]
+    ? `${activeVehicles[0].nome} (${activeVehicles[0].placa})`
+    : '';
+
   return {
     rentalId: rental.id,
     stage,
-    responsavel: rental.equipeResponsavel || DEFAULT_TEAM_MEMBERS[0],
-    motorista: 'Marcos Alves',
-    veiculo: DEFAULT_VEHICLES[0],
-    separador: 'Carlos Lima',
-    conferente: 'Ana Paula',
+    responsavel: rental.equipeResponsavel || defaultMember,
+    motorista: activeUsers.find((n) => n.toLowerCase().includes('motorista')) ?? defaultMember,
+    veiculo: defaultVehicle,
+    separador: defaultMember,
+    conferente: activeUsers[1] ?? defaultMember,
     conferenciaDuplaAtiva: true,
     pickedByLine,
     checkedByLine,

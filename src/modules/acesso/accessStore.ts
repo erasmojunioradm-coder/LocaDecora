@@ -1500,6 +1500,20 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
 
   completeFirstRunWizard: async (payload) => {
     const prevState = get();
+    if (prevState.adminConfigured && prevState.users.length > 0) {
+      const auth = isAuthenticatedAdmin(prevState);
+      if (!auth.ok) {
+        prevState.logAudit(
+          'Segurança',
+          'Ação bloqueada: Executar assistente inicial',
+          `Usuário: ${auth.actorName}`
+        );
+        return {
+          ok: false,
+          error: 'Apenas Administradores autenticados podem reexecutar o assistente inicial.',
+        };
+      }
+    }
     const beforeSnapshot = {
       company: prevState.company,
       rentalRules: prevState.rentalRules,
@@ -1519,6 +1533,20 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       (u) => u.email.trim().toLowerCase() === emailNormalized || u.id === prevState.currentUserId
     );
     const hasNewPassword = Boolean(payload.adminPassword && payload.adminPassword.length >= 6);
+    if (!hasNewPassword && !existingAdmin?.senhaHash) {
+      return {
+        ok: false,
+        error: 'A senha do Administrador deve ter pelo menos 6 caracteres.',
+      };
+    }
+    const hasValidNewPin = /^\d{4}$/.test(payload.adminPin);
+    const existingPinHash = existingAdmin?.pinPdv ? normalizePinForStorage(existingAdmin.pinPdv) : '';
+    if (!hasValidNewPin && !existingPinHash) {
+      return {
+        ok: false,
+        error: 'Informe um PIN do PDV válido com exatamente 4 dígitos numéricos.',
+      };
+    }
 
     const adminUser: TeamUser = {
       id: existingAdmin?.id && !FACTORY_DEMO_USER_IDS.has(existingAdmin.id)
@@ -1530,15 +1558,11 @@ export const useAccessStore = create<AccessStoreState>((set, get) => ({
       cargo: 'Proprietário / Administrador',
       papelId: 'admin',
       ativo: true,
-      pinPdv: /^\d{4}$/.test(payload.adminPin)
-        ? hashPin(payload.adminPin)
-        : existingAdmin?.pinPdv
-        ? normalizePinForStorage(existingAdmin.pinPdv)
-        : hashPin('0000'),
+      pinPdv: hasValidNewPin ? hashPin(payload.adminPin) : existingPinHash,
       comissaoPercent: 0,
       senhaHash: hasNewPassword
         ? hashPasswordWithSalt(payload.adminPassword)
-        : existingAdmin?.senhaHash ?? hashPasswordWithSalt(generateId()),
+        : existingAdmin!.senhaHash,
       demonstracao: false,
     };
 

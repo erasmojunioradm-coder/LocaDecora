@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { previewDemoCleanup, purgeAllDemoData } from '../src/modules/acesso/demoCleanup';
+import { hasDemoData, previewDemoCleanup, purgeAllDemoData } from '../src/modules/acesso/demoCleanup';
+import { rehydrateAllRegisteredStores } from '../src/shared/storage/safeLocalStorage';
 import { setHeadlessTestModeForTests } from '../src/modules/acesso/permissions';
 import { useAgendaStore } from '../src/modules/agenda/agendaStore';
 import { useBackupStore } from '../src/modules/backup/backupStore';
@@ -34,6 +35,9 @@ import { useRentalsStore } from '../src/modules/locacao/rentalsStore';
 import { useOperationStore } from '../src/modules/operacao/operationStore';
 import { useQuotesStore } from '../src/modules/orcamentos/quotesStore';
 import { usePdvStore } from '../src/modules/pdv/pdvStore';
+import { SALON_STORAGE_KEY, useSalonStore } from '../src/modules/salao2d/salonStore';
+import { ASSISTANT_STORAGE_KEY, useAssistantStore } from '../src/modules/assistente/assistantStore';
+import { useVitrineStore } from '../src/modules/vitrine/vitrineStore';
 import { useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
 
 function createMemoryStorage() {
@@ -354,6 +358,47 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
     const savedAdv = JSON.parse(memory.map.get('locadecora_locacao_avancada_v1') || '{}');
     expect(savedAdv.addendums.some((a: { id: string }) => a.id === 'adt-real-1')).toBe(true);
     expect(savedAdv.addendums.some((a: { id: string }) => a.id === 'adt-1')).toBe(false);
+
+    // Fidelização: remove cupom de fábrica e mantém pesquisa real
+    expect(savedLoyalty.coupons.some((c: { id: string }) => c.id === 'cpn-retorno50')).toBe(false);
+
+    // Salão 2D: remove planta demo e não recria na reidratação
+    const savedSalon = JSON.parse(memory.map.get(SALON_STORAGE_KEY) || '{}');
+    expect(savedSalon.layouts.some((l: { id: string }) => l.id === 'salao-demo-1')).toBe(false);
+    expect(savedSalon.layouts).toHaveLength(0);
+
+    // Assistente Offline e Metas Financeiras: metas padrão de fábrica zeradas
+    const savedAssistant = JSON.parse(memory.map.get(ASSISTANT_STORAGE_KEY) || '{}');
+    expect(savedAssistant.weeklyTargetCents).toBe(0);
+    expect(savedGoals.defaultMonthlyGoalCents).toBe(0);
+
+    // Vitrine e Conta Banco Exemplo limpos
+    const savedVitrine = JSON.parse(memory.map.get('locadecora_vitrine_v1') || '{}');
+    expect(savedVitrine.config.whatsappNumber).toBe('');
+    const accBanco = savedFin.accounts.find((a: { id: string }) => a.id === 'acc-banco');
+    expect(accBanco?.bancoOuInstituicao).toBe('');
+
+    // Reidratação completa não ressuscita dados demo e mantém preview em 0
+    rehydrateAllRegisteredStores();
+    expect(useSalonStore.getState().layouts).toHaveLength(0);
+    expect(useVitrineStore.getState().config.whatsappNumber).toBe('');
+    expect(hasDemoData()).toBe(false);
+    expect(previewDemoCleanup().total).toBe(0);
+
+    // Novo cartão operacional após limpeza não injeta nomes/veículos fictícios
+    const newOpCard = useOperationStore.getState().ensureCard({
+      ...realRental,
+      id: 'loc-real-persist-2',
+      numero: 'LOC-2027-0002',
+      equipeResponsavel: '',
+    });
+    expect(['Carlos Lima', 'Marcos Alves', 'Ana Paula', 'Responsável Exemplo']).not.toContain(
+      newOpCard.responsavel
+    );
+    expect(newOpCard.motorista).not.toBe('Marcos Alves');
+    expect(newOpCard.separador).not.toBe('Carlos Lima');
+    expect(newOpCard.conferente).not.toBe('Ana Paula');
+    expect(newOpCard.veiculo).not.toContain('ABC-1D23');
   });
 
   it('cancela a limpeza sem apagar nada se o backup automático falhar', async () => {

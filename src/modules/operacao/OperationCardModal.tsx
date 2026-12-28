@@ -20,14 +20,12 @@ import {
   UiSelect,
   UiStatusTag,
 } from '../../shared/ui';
+import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import type { RentalContract } from '../locacao/types';
+import { useLogisticsStore } from '../logistica/logisticsStore';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
-import {
-  DEFAULT_TEAM_MEMBERS,
-  DEFAULT_VEHICLES,
-  OPERATION_COLUMNS,
-} from './defaults';
+import { OPERATION_COLUMNS } from './defaults';
 import { getNextStage, getPrevStage } from './operationHelpers';
 import { useOperationStore } from './operationStore';
 import type { OperationStageId, RentalOperationCardState } from './types';
@@ -54,6 +52,8 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
   onNotify,
 }) => {
   const products = useCatalogStore((s) => s.items);
+  const accessUsers = useAccessStore((s) => s.users);
+  const fleetVehicles = useLogisticsStore((s) => s.vehicles);
   const moveCardStage = useOperationStore((s) => s.moveCardStage);
   const assignCardTeam = useOperationStore((s) => s.assignCardTeam);
   const setPickedQty = useOperationStore((s) => s.setPickedQty);
@@ -101,6 +101,28 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
     }
     return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [rental, products]);
+
+  const teamMembers = useMemo(() => {
+    const names = new Set<string>();
+    for (const u of accessUsers) {
+      if (u.ativo && u.nome.trim()) names.add(u.nome.trim());
+    }
+    if (actorName.trim()) names.add(actorName.trim());
+    if (card?.responsavel?.trim()) names.add(card.responsavel.trim());
+    if (card?.motorista?.trim()) names.add(card.motorista.trim());
+    if (card?.separador?.trim()) names.add(card.separador.trim());
+    if (card?.conferente?.trim()) names.add(card.conferente.trim());
+    return Array.from(names);
+  }, [accessUsers, actorName, card]);
+
+  const vehicleOptions = useMemo(() => {
+    const list = new Set<string>();
+    for (const v of fleetVehicles) {
+      if (v.ativo) list.add(`${v.nome} (${v.placa})`);
+    }
+    if (card?.veiculo?.trim()) list.add(card.veiculo.trim());
+    return Array.from(list);
+  }, [fleetVehicles, card]);
 
   if (!open || !rental || !card) return null;
 
@@ -441,12 +463,18 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                 <UiSelect
                   value={card.separador}
                   onChange={(e) => assignCardTeam(rental, { separador: e.target.value }, actorName)}
-                  options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: `Separador: ${m}` }))}
+                  options={[
+                    { value: '', label: 'Separador: Não definido' },
+                    ...teamMembers.map((m) => ({ value: m, label: `Separador: ${m}` })),
+                  ]}
                 />
                 <UiSelect
                   value={card.conferente}
                   onChange={(e) => assignCardTeam(rental, { conferente: e.target.value }, actorName)}
-                  options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: `Conferente: ${m}` }))}
+                  options={[
+                    { value: '', label: 'Conferente: Não definido' },
+                    ...teamMembers.map((m) => ({ value: m, label: `Conferente: ${m}` })),
+                  ]}
                 />
               </div>
             </div>
@@ -510,13 +538,19 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                 label="Motorista responsável"
                 value={card.motorista}
                 onChange={(e) => assignCardTeam(rental, { motorista: e.target.value }, actorName)}
-                options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: m }))}
+                options={[
+                  { value: '', label: 'Não definido' },
+                  ...teamMembers.map((m) => ({ value: m, label: m })),
+                ]}
               />
               <UiSelect
                 label="Veículo"
                 value={card.veiculo}
                 onChange={(e) => assignCardTeam(rental, { veiculo: e.target.value }, actorName)}
-                options={DEFAULT_VEHICLES.map((v) => ({ value: v, label: v }))}
+                options={[
+                  { value: '', label: 'Nenhum veículo definido' },
+                  ...vehicleOptions.map((v) => ({ value: v, label: v })),
+                ]}
               />
             </div>
 
@@ -703,7 +737,10 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                 label="Responsável pela locação"
                 value={card.responsavel}
                 onChange={(e) => assignCardTeam(rental, { responsavel: e.target.value }, actorName)}
-                options={DEFAULT_TEAM_MEMBERS.map((m) => ({ value: m, label: m }))}
+                options={[
+                  { value: '', label: 'Sem responsável' },
+                  ...teamMembers.map((m) => ({ value: m, label: m })),
+                ]}
               />
               <UiSelect
                 label="Mover direto para coluna"

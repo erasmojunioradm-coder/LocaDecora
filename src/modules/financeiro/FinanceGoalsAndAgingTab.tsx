@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -77,6 +77,10 @@ export const FinanceGoalsAndAgingTab: React.FC<{
     (currentGoalCents / 100).toFixed(2).replace('.', ',')
   );
   const [showReportPreview, setShowReportPreview] = useState(false);
+
+  useEffect(() => {
+    setGoalDraft((currentGoalCents / 100).toFixed(2).replace('.', ','));
+  }, [currentGoalCents]);
 
   const goal = useMemo(
     () =>

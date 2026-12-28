@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -74,7 +75,7 @@ export class SecretsVaultManager {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    const tempPath = `${this.vaultFilePath}.${Date.now()}.tmp`;
+    const tempPath = `${this.vaultFilePath}.${crypto.randomUUID()}.tmp`;
     fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), {
       encoding: 'utf8',
       mode: 0o600,

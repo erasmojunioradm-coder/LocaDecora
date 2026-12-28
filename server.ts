@@ -186,6 +186,13 @@ function assertSameOrigin(req: Request, res: Response): boolean {
   return true;
 }
 
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function assertInternalAuth(req: Request, res: Response): boolean {
   if (!assertSameOrigin(req, res)) {
     return false;
@@ -195,17 +202,16 @@ function assertInternalAuth(req: Request, res: Response): boolean {
   const sessionCookie = cookies['ld_session'];
   const csrfHeader = req.headers['x-ld-csrf-token'];
 
-  const cookieValid =
-    typeof sessionCookie === 'string' &&
-    sessionCookie.length === INTERNAL_SESSION_SECRET.length &&
-    crypto.timingSafeEqual(Buffer.from(sessionCookie), Buffer.from(INTERNAL_SESSION_SECRET));
-
   const csrfValid =
     typeof csrfHeader === 'string' &&
-    csrfHeader.length === CSRF_TOKEN.length &&
-    crypto.timingSafeEqual(Buffer.from(csrfHeader), Buffer.from(CSRF_TOKEN));
+    timingSafeStringEqual(csrfHeader, CSRF_TOKEN);
 
-  if (!cookieValid && !csrfValid) {
+  const cookieProvided = typeof sessionCookie === 'string' && sessionCookie.length > 0;
+  const cookieValid =
+    !cookieProvided || timingSafeStringEqual(sessionCookie, INTERNAL_SESSION_SECRET);
+
+  // Exige sempre o token anti-CSRF no cabeçalho customizado; cookie isolado não basta.
+  if (!csrfValid || !cookieValid) {
     res.status(401).json({
       ok: false,
       error: 'Acesso não autorizado: sessão interna ausente ou inválida.',
@@ -258,9 +264,14 @@ export function createWhatsAppRouter(): express.Router {
         return;
       }
 
-      const rawBuffer = Buffer.isBuffer(req.body)
-        ? req.body
-        : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}), 'utf8');
+      if (!Buffer.isBuffer(req.body)) {
+        res.status(415).json({
+          ok: false,
+          error: 'Content-Type inválido: o webhook exige application/json bruto.',
+        });
+        return;
+      }
+      const rawBuffer = req.body;
       const sigHeader =
         typeof req.headers['x-hub-signature-256'] === 'string'
           ? req.headers['x-hub-signature-256']
@@ -373,9 +384,7 @@ export function createWhatsAppRouter(): express.Router {
     const token = typeof req.query['hub.verify_token'] === 'string' ? req.query['hub.verify_token'] : '';
     const challenge = typeof req.query['hub.challenge'] === 'string' ? req.query['hub.challenge'] : '';
 
-    const tokenMatches =
-      token.length === cfg.webhookVerifyToken.length &&
-      crypto.timingSafeEqual(Buffer.from(token), Buffer.from(cfg.webhookVerifyToken));
+    const tokenMatches = timingSafeStringEqual(token, cfg.webhookVerifyToken);
 
     if (mode === 'subscribe' && tokenMatches && challenge) {
       res.status(200).type('text/plain').send(challenge);
@@ -389,7 +398,12 @@ export function createWhatsAppRouter(): express.Router {
   router.get('/status', (req: Request, res: Response) => {
     if (!assertSameOrigin(req, res)) return;
     const cfg = getWhatsAppServerConfig();
-    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    const rawForwardedProto = req.headers['x-forwarded-proto'];
+    const firstForwardedProto =
+      typeof rawForwardedProto === 'string'
+        ? rawForwardedProto.split(',')[0].trim().toLowerCase()
+        : '';
+    const isHttps = req.secure || firstForwardedProto === 'https';
     const cookieFlags = `Path=/api/whatsapp; HttpOnly; SameSite=Strict${isHttps ? '; Secure' : ''}`;
     res.setHeader('Set-Cookie', `ld_session=${INTERNAL_SESSION_SECRET}; ${cookieFlags}`);
     res.json({
