@@ -61,6 +61,23 @@ describe('Backup, Criptografia AES-256 e Atualização via GitHub (Prompt 21)', 
     }
   });
 
+  it('garante que o atualizador na versão 1.0.0 só aceita versões maiores e rejeita mesma versão ou downgrade', () => {
+    // 1.0.0 -> 1.0.1 ou 1.1.0 é aceito (upgrade)
+    expect(isRemoteVersionNewer('1.0.1', '1.0.0')).toBe(true);
+    expect(isRemoteVersionNewer('v1.0.1', '1.0.0')).toBe(true);
+    expect(isRemoteVersionNewer('1.1.0', '1.0.0')).toBe(true);
+    expect(isRemoteVersionNewer('v2.0.0', '1.0.0')).toBe(true);
+
+    // 1.0.0 -> 1.0.0 é rejeitado (mesma versão / já atualizado)
+    expect(isRemoteVersionNewer('1.0.0', '1.0.0')).toBe(false);
+    expect(isRemoteVersionNewer('v1.0.0', '1.0.0')).toBe(false);
+
+    // 1.0.0 -> 0.9.0 ou downgrade é categoricamente rejeitado
+    expect(isRemoteVersionNewer('0.9.0', '1.0.0')).toBe(false);
+    expect(isRemoteVersionNewer('v0.9.9', '1.0.0')).toBe(false);
+    expect(isRemoteVersionNewer('0.1.0', '1.0.0')).toBe(false);
+  });
+
   it('gera, compacta em ZIP, extrai e valida integridade do backup sem senha', async () => {
     const sampleData = { locadecora_test_clientes: [{ id: 'c1', nome: 'Mariana Festa' }] };
     const encoded = await encodeBackupEnvelope({

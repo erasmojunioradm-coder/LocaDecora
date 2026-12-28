@@ -132,14 +132,14 @@ describe('Logo da empresa (validação segura, persistência, backup e documento
     const createdAtIso = '2026-10-01T10:00:00.000Z';
     const encoded = await encodeBackupEnvelope({
       data: snapshot,
-      appVersion: '1.30.8',
+      appVersion: '1.0.0',
       schemaVersion: 1,
       createdAtIso,
     });
     const zipBytes = buildBackupZipBytes({
       fileNameBase: 'backup-logo-test',
       envelopeJson: encoded.envelopeJson,
-      appVersion: '1.30.8',
+      appVersion: '1.0.0',
       schemaVersion: 1,
       createdAtIso,
     });

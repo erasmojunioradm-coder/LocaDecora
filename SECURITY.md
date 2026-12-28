@@ -8,8 +8,8 @@ Como o projeto é disponibilizado gratuitamente e sem garantia formal de suporte
 
 | Versão | Status |
 | --- | --- |
-| Série atual (`1.30.x`) | Recebe correções conforme disponibilidade dos mantenedores |
-| Versões anteriores | Sem suporte garantido |
+| `1.0.0` (versão atual) | Recebe correções conforme disponibilidade dos mantenedores |
+| Versões anteriores | Sem suporte |
 
 ## Como reportar uma vulnerabilidade de forma privada
 

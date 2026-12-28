@@ -2,9 +2,7 @@
 
 Este arquivo registra o histórico público do **LocaDecora Er. Jr** a partir do recomeço limpo do produto.
 
-*(A numeração de versão permanece temporariamente em `1.30.8` até a etapa final de preparação da primeira publicação pública.)*
-
-## [1.30.8] — 2026-12-27 (Recomeço limpo — LocaDecora Er. Jr)
+## [1.0.0] — 2026-12-27 (Versão Inicial Oficial — LocaDecora Er. Jr)
 
 ### Adicionado e Preparado
 - **Identidade de produto LocaDecora Er. Jr:** marca, janela, login, ajuda, documentos, ícone e instaladores (`LocaDecora-Setup-*.exe` e `locadecora_*_amd64.deb`) configurados para qualquer empresa de locação de decoração e festas.

@@ -493,7 +493,7 @@ describe('Harden Security, Offline Base & SQLite Migration (Prompt 24 / Etapa 0)
           isDesktop: true,
           checkDesktopUpdate: async () => {
             ipcCalled = true;
-            return { status: 'error', currentVersion: '1.30.8', message: 'Network error' };
+            return { status: 'error', currentVersion: '1.0.0', message: 'Network error' };
           },
         },
       };

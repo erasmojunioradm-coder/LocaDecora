@@ -1,6 +1,6 @@
-# Notas da Versão — LocaDecora Er. Jr v1.30.8
+# Notas da Versão — LocaDecora Er. Jr v1.0.0
 
-> **Lançamento base limpo (pré-publicação):** primeira versão preparada integralmente com a identidade **LocaDecora Er. Jr**, gratuita e licenciada sob **MIT** (fornecida *"no estado em que está"*, sem garantia).
+> **Lançamento inicial oficial v1.0.0:** primeira versão preparada integralmente com a identidade **LocaDecora Er. Jr**, gratuita e licenciada sob **MIT** (fornecida *"no estado em que está"*, sem garantia).
 
 ## O que está incluído
 - **Gestão local completa:** acervo e kits com disponibilidade por data, clientes (com busca opcional de CEP via ViaCEP), orçamentos, contratos com modelos de partida, agenda, checklists, financeiro com fechamento mensal, PDV, layout de salão 2D, vitrine e assistente offline.

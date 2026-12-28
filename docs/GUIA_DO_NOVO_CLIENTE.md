@@ -19,7 +19,7 @@ O código **SHA-256** funciona como uma "impressão digital" do instalador. Comp
   1. Abra o menu Iniciar, digite **PowerShell** e abra.
   2. Rode o comando (trocando o nome da versão se necessário):
      ```powershell
-     Get-FileHash "$env:USERPROFILE\Downloads\LocaDecora-Setup-1.30.8.exe" -Algorithm SHA256
+     Get-FileHash "$env:USERPROFILE\Downloads\LocaDecora-Setup-1.0.0.exe" -Algorithm SHA256
      ```
   3. Abra o arquivo `SHA256SUMS.txt` no Bloco de Notas e confira se o código exibido em **Hash** é **exatamente igual** (sem diferenciar maiúsculas e minúsculas) ao código da linha do instalador `.exe`.
 

@@ -95,7 +95,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
       urlToDownload: server.url,
       targetFileName: 'LocaDecora-Setup-test.exe',
       downloadsDir: tempDir,
-      currentVersion: '1.30.8',
+      currentVersion: '1.0.0',
       expectedHash: { value: expectedSha256, type: 'sha256' },
       connectTimeoutMs: 120,
       idleTimeoutMs: 180,
@@ -126,7 +126,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         urlToDownload: server.url,
         targetFileName: 'LocaDecora-Setup-travado.exe',
         downloadsDir: tempDir,
-        currentVersion: '1.30.8',
+        currentVersion: '1.0.0',
         expectedHash: { value: fakeSha256, type: 'sha256' },
         connectTimeoutMs: 150,
         idleTimeoutMs: 160,
@@ -157,7 +157,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         urlToDownload: server.url,
         targetFileName: 'LocaDecora-Setup-lento-connect.exe',
         downloadsDir: tempDir,
-        currentVersion: '1.30.8',
+        currentVersion: '1.0.0',
         expectedHash: {
           value: crypto.createHash('sha256').update('x').digest('hex'),
           type: 'sha256',
@@ -188,7 +188,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         urlToDownload: server.url,
         targetFileName: 'LocaDecora-Setup-semhash.exe',
         downloadsDir: tempDir,
-        currentVersion: '1.30.8',
+        currentVersion: '1.0.0',
         expectedHash: undefined,
       })
     ).rejects.toThrow('hash oficial');
@@ -199,7 +199,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         urlToDownload: server.url,
         targetFileName: 'LocaDecora-Setup-gigante.exe',
         downloadsDir: tempDir,
-        currentVersion: '1.30.8',
+        currentVersion: '1.0.0',
         expectedHash: {
           value: crypto.createHash('sha256').update(body).digest('hex'),
           type: 'sha256',
@@ -219,7 +219,7 @@ describe('Download do instalador de atualização (timeout de resposta inicial v
         urlToDownload: validServer.url,
         targetFileName: 'LocaDecora-Setup-corrompido.exe',
         downloadsDir: tempDir,
-        currentVersion: '1.30.8',
+        currentVersion: '1.0.0',
         expectedHash: {
           value: '0'.repeat(64),
           type: 'sha256',
