@@ -19,6 +19,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -389,7 +390,13 @@ export const ChecklistsView: React.FC<{
                       {item.isCustom && (
                         <button
                           type="button"
-                          onClick={() => removeCustomItem(selectedRental.id, item.id)}
+                          onClick={() =>
+                            requestConfirmDelete({
+                              title: 'Remover item do checklist?',
+                              message: `Deseja realmente remover "${item.texto}" deste checklist?`,
+                              onConfirm: () => removeCustomItem(selectedRental.id, item.id),
+                            })
+                          }
                           aria-label="Remover item"
                           className="p-1 text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         >
@@ -672,10 +679,16 @@ export const ChecklistsView: React.FC<{
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      removeTemplateItem(tpl.id);
-                      onNotify('Item removido do modelo padrão.', 'info');
-                    }}
+                    onClick={() =>
+                      requestConfirmDelete({
+                        title: 'Excluir item do modelo?',
+                        message: `Deseja realmente remover "${tpl.texto}" do modelo padrão?`,
+                        onConfirm: () => {
+                          removeTemplateItem(tpl.id);
+                          onNotify('Item removido do modelo padrão.', 'info');
+                        },
+                      })
+                    }
                     aria-label="Excluir modelo"
                     className="p-1 text-[#7C88A8] hover:text-[#DC2626] cursor-pointer shrink-0"
                   >

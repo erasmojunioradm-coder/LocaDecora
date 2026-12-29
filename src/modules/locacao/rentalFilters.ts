@@ -1,7 +1,7 @@
 import type { LocalDate } from '../../shared/utils/dates';
 import type { RentalContract } from './types';
 
-export type RentalTabFilterKey = 'Em andamento' | 'Na rua' | 'Histórico';
+export type RentalTabFilterKey = 'Em andamento' | 'Pedidos locados' | 'Histórico';
 
 export type RentalQuickFilter =
   | 'todos'
@@ -18,7 +18,7 @@ export function getRentalsByTab(
       ['rascunho', 'aguardando_sinal', 'confirmada', 'em_separacao', 'pronta'].includes(r.status)
     );
   }
-  if (tab === 'Na rua') {
+  if (tab === 'Pedidos locados') {
     return rentals.filter((r) =>
       ['na_rua', 'em_evento', 'aguardando_devolucao'].includes(r.status)
     );

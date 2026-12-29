@@ -19,6 +19,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { maskCEP, maskCpfOrCnpj, maskPhoneBR } from '../../shared/utils/masks';
@@ -464,7 +465,12 @@ export const CustomerModal: React.FC<{
                       <button
                         type="button"
                         onClick={() =>
-                          setDraft((prev) => ({ ...prev, enderecos: prev.enderecos.filter((x) => x.id !== e.id) }))
+                          requestConfirmDelete({
+                            title: 'Excluir endereço?',
+                            message: `Deseja realmente remover o endereço "${e.logradouro}, ${e.numero}"?`,
+                            onConfirm: () =>
+                              setDraft((prev) => ({ ...prev, enderecos: prev.enderecos.filter((x) => x.id !== e.id) })),
+                          })
                         }
                         className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                       >
@@ -531,7 +537,12 @@ export const CustomerModal: React.FC<{
                     <button
                       type="button"
                       onClick={() =>
-                        setDraft((prev) => ({ ...prev, autorizados: prev.autorizados.filter((x) => x.id !== a.id) }))
+                        requestConfirmDelete({
+                          title: 'Remover autorizado?',
+                          message: `Deseja realmente remover "${a.nome}" da lista de autorizados?`,
+                          onConfirm: () =>
+                            setDraft((prev) => ({ ...prev, autorizados: prev.autorizados.filter((x) => x.id !== a.id) })),
+                        })
                       }
                       className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                     >

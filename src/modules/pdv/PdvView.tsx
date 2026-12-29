@@ -15,7 +15,7 @@ import {
   VolumeX,
   Wallet,
 } from 'lucide-react';
-import { UiButton, UiCard, UiInput, UiStatusTag } from '../../shared/ui';
+import { UiButton, UiCard, UiInput, UiStatusTag, requestConfirmDelete } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useAccessStore } from '../acesso/accessStore';
 import {
@@ -627,7 +627,14 @@ export const PdvView: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={clearCartState}
+                onClick={() =>
+                  requestConfirmDelete({
+                    title: 'Limpar carrinho?',
+                    message: 'Deseja realmente remover todos os itens do carrinho atual?',
+                    confirmLabel: 'Sim, limpar',
+                    onConfirm: clearCartState,
+                  })
+                }
                 className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
                 title="Limpar carrinho (F8)"
               >

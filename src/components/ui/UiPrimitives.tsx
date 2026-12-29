@@ -145,6 +145,8 @@ interface UiModalProps {
   children: React.ReactNode;
   maxWidthClass?: string;
   hideHeaderOnPrint?: boolean;
+  closeOnBackdropClick?: boolean;
+  closeOnEscape?: boolean;
 }
 
 export const UiModal: React.FC<UiModalProps> = ({
@@ -155,15 +157,19 @@ export const UiModal: React.FC<UiModalProps> = ({
   children,
   maxWidthClass = 'max-w-[38rem]',
   hideHeaderOnPrint = false,
+  closeOnBackdropClick = true,
+  closeOnEscape = true,
 }) => {
+  const mouseDownOnBackdropRef = React.useRef(false);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open || !closeOnEscape) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, closeOnEscape, onClose]);
 
   if (!open) return null;
 
@@ -173,7 +179,15 @@ export const UiModal: React.FC<UiModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="ld-modal-title"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        mouseDownOnBackdropRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (closeOnBackdropClick && mouseDownOnBackdropRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        mouseDownOnBackdropRef.current = false;
+      }}
     >
       <div
         className={`ld-animate-in w-full ${maxWidthClass} max-h-[calc(100vh-2rem)] flex flex-col bg-white rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden ld-print-shell`}

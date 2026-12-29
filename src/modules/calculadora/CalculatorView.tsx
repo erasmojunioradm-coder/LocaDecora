@@ -19,6 +19,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
@@ -834,10 +835,16 @@ export const CalculatorView: React.FC<{
                     <UiButton
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        deleteSimulation(sim.id);
-                        onNotify('Simulação removida.', 'info');
-                      }}
+                      onClick={() =>
+                        requestConfirmDelete({
+                          title: 'Excluir simulação?',
+                          message: `Deseja realmente excluir a simulação "${sim.titulo}"?`,
+                          onConfirm: () => {
+                            deleteSimulation(sim.id);
+                            onNotify('Simulação removida.', 'info');
+                          },
+                        })
+                      }
                     >
                       <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
                       Excluir

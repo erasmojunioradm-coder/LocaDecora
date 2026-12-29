@@ -10,7 +10,7 @@ import {
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
-import { UiButton, UiCard, UiTabs } from '../../shared/ui';
+import { UiButton, UiCard, UiTabs, requestConfirmDelete } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, parseBRLToCents } from '../../shared/utils/money';
 import { printHtmlDocument } from '../../shared/utils/printDocument';
@@ -740,7 +740,12 @@ export const PurchasesView: React.FC<{
                             <button
                               type="button"
                               onClick={() =>
-                                setDraftItems((prev) => prev.filter((d) => d.productId !== item.productId))
+                                requestConfirmDelete({
+                                  title: 'Remover item do pedido?',
+                                  message: 'Deseja realmente remover este item do pedido de compra?',
+                                  onConfirm: () =>
+                                    setDraftItems((prev) => prev.filter((d) => d.productId !== item.productId)),
+                                })
                               }
                               className="text-[#DC2626] hover:opacity-75 p-1"
                               title="Remover item"

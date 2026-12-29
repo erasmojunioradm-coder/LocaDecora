@@ -9,7 +9,7 @@ export const RENTAL_STATUS_META: Record<
   confirmada: { label: 'Confirmada', bg: '#DBEAFE', color: '#1D4ED8' },
   em_separacao: { label: 'Em separação', bg: '#E8EEFC', color: '#163BB8' },
   pronta: { label: 'Pronta p/ saída', bg: '#E0E7FF', color: '#3730A3' },
-  na_rua: { label: 'Na rua', bg: '#FCE7F3', color: '#BE185D' },
+  na_rua: { label: 'Locado', bg: '#FCE7F3', color: '#BE185D' },
   em_evento: { label: 'Em evento', bg: '#E8EEFC', color: '#163BB8' },
   aguardando_devolucao: { label: 'Aguardando devolução', bg: '#FFEDD5', color: '#C2410C' },
   devolvida: { label: 'Devolvida', bg: '#CCFBF1', color: '#0F766E' },

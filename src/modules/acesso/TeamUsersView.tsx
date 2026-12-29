@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { z } from 'zod';
 import {
+  requestConfirmDelete,
   UiButton,
   UiCard,
   UiInput,
@@ -299,9 +300,15 @@ export const TeamUsersView: React.FC<{
                       type="button"
                       title="Mover para lixeira"
                       onClick={() => {
-                        const res = deleteUserToTrash(u.id);
-                        if (!res.ok) onNotify(res.error ?? 'Erro', 'warning');
-                        else onNotify(`${u.nome} movido para a lixeira.`, 'info');
+                        requestConfirmDelete({
+                          title: 'Excluir usuário?',
+                          message: `Deseja realmente mover o usuário "${u.nome}" para a lixeira?`,
+                          onConfirm: () => {
+                            const res = deleteUserToTrash(u.id);
+                            if (!res.ok) onNotify(res.error ?? 'Erro', 'warning');
+                            else onNotify(`${u.nome} movido para a lixeira.`, 'info');
+                          },
+                        });
                       }}
                       className="p-1.5 rounded-lg text-[#526082] hover:bg-[#FEE2E2] hover:text-[#DC2626] cursor-pointer"
                     >

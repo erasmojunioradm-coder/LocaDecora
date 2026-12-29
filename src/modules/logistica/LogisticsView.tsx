@@ -19,6 +19,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
@@ -568,10 +569,16 @@ export const LogisticsView: React.FC<{
                 <button
                   type="button"
                   disabled={vehicles.length <= 1}
-                  onClick={() => {
-                    removeVehicle(v.id);
-                    onNotify('Veículo removido.', 'info');
-                  }}
+                  onClick={() =>
+                    requestConfirmDelete({
+                      title: 'Excluir veículo?',
+                      message: `Deseja realmente excluir o veículo "${v.nome}" (${v.placa}) da frota?`,
+                      onConfirm: () => {
+                        removeVehicle(v.id);
+                        onNotify('Veículo removido.', 'info');
+                      },
+                    })
+                  }
                   aria-label="Excluir veículo"
                   className="p-1.5 text-[#7C88A8] hover:text-[#DC2626] disabled:opacity-30 cursor-pointer"
                 >

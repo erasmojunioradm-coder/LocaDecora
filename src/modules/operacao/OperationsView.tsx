@@ -39,6 +39,7 @@ import {
   buildEndOfDaySummaryText,
   buildTeamPerformance,
   computeDailyProgress,
+  computeStepDemandMap,
   computeStepDynamicSummary,
   deriveInitialStageFromRental,
   getNextStage,
@@ -84,6 +85,7 @@ export const OperationsView: React.FC<{
   const [teamScreenOpen, setTeamScreenOpen] = useState(false);
   const [perfModalOpen, setPerfModalOpen] = useState(false);
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
+  const [showEmptySteps, setShowEmptySteps] = useState(false);
 
   const [skipTarget, setSkipTarget] = useState<DailyStepRecord | null>(null);
   const [skipReason, setSkipReason] = useState('');
@@ -101,15 +103,42 @@ export const OperationsView: React.FC<{
     [rentals]
   );
 
+  const liveStepContext = useMemo(
+    () => ({
+      rentals,
+      cardsByRentalId,
+      quotes,
+      maintenanceOrders,
+      todayIso,
+    }),
+    [rentals, cardsByRentalId, quotes, maintenanceOrders, todayIso]
+  );
+
+  const stepDemandMap = useMemo(
+    () => computeStepDemandMap(dailySteps, liveStepContext),
+    [dailySteps, liveStepContext]
+  );
+
   const overdueEnabled = useMemo(
     () => hasOperationalActivity(dailySteps, activeRentals.length),
     [dailySteps, activeRentals.length]
   );
 
   const progress = useMemo(
-    () => computeDailyProgress(dailySteps, nowHHMM, { overdueEnabled }),
-    [dailySteps, nowHHMM, overdueEnabled]
+    () => computeDailyProgress(dailySteps, nowHHMM, { overdueEnabled, stepDemandMap }),
+    [dailySteps, nowHHMM, overdueEnabled, stepDemandMap]
   );
+
+  const activeSteps = useMemo(
+    () =>
+      dailySteps.filter(
+        (s) => (stepDemandMap[s.numero] ?? 0) > 0 || s.status !== 'pendente'
+      ),
+    [dailySteps, stepDemandMap]
+  );
+
+  const visibleSteps = showEmptySteps ? dailySteps : activeSteps;
+  const hiddenStepsCount = Math.max(0, dailySteps.length - activeSteps.length);
 
   const stageOf = (r: RentalContract): OperationStageId =>
     cardsByRentalId[r.id]?.stage ?? deriveInitialStageFromRental(r, todayIso);
@@ -201,13 +230,15 @@ export const OperationsView: React.FC<{
             >
               <ListChecks className="w-4 h-4" />
               Roteiro do dia
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[0.66rem] font-bold ${
-                  activeTab === 'roteiro' ? 'bg-white/20 text-white' : 'bg-[#E8EEFC] text-[#163BB8]'
-                }`}
-              >
-                {progress.pending}
-              </span>
+              {progress.pending > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[0.66rem] font-bold ${
+                    activeTab === 'roteiro' ? 'bg-white/20 text-white' : 'bg-[#E8EEFC] text-[#163BB8]'
+                  }`}
+                >
+                  {progress.pending}
+                </span>
+              )}
             </button>
             <button
               type="button"
@@ -265,9 +296,22 @@ export const OperationsView: React.FC<{
                   {progress.completed} concluídas · {progress.inProgress} em andamento · {progress.skipped} puladas · {progress.overdue} atrasada(s)
                 </p>
               </div>
-              <span className="text-[0.72rem] font-semibold text-[#526082] ld-tabular">
-                Horário atual: {nowHHMM}
-              </span>
+              <div className="flex items-center gap-2">
+                {hiddenStepsCount > 0 && (showEmptySteps || activeSteps.length > 0) && (
+                  <UiButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowEmptySteps((prev) => !prev)}
+                  >
+                    {showEmptySteps
+                      ? 'Ocultar etapas vazias'
+                      : `Mostrar roteiro completo (${dailySteps.length})`}
+                  </UiButton>
+                )}
+                <span className="text-[0.72rem] font-semibold text-[#526082] ld-tabular">
+                  Horário atual: {nowHHMM}
+                </span>
+              </div>
             </div>
             <div className="w-full h-2.5 rounded-full bg-[#DCE3F2] overflow-hidden">
               <div
@@ -278,15 +322,32 @@ export const OperationsView: React.FC<{
           </UiCard>
 
           <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
-            {dailySteps.map((step) => {
-              const overdue = overdueEnabled && isStepOverdue(step, nowHHMM);
-              const dynamicSummary = computeStepDynamicSummary(step.numero, {
-                rentals,
-                cardsByRentalId,
-                quotes,
-                maintenanceOrders,
-                todayIso,
-              });
+            {visibleSteps.length === 0 ? (
+              <UiCard className="p-8 text-center flex flex-col items-center justify-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <div className="max-w-md space-y-1">
+                  <h3 className="text-[0.98rem] font-bold text-[#0E1A3B]">
+                    Nenhuma operação pendente para hoje
+                  </h3>
+                  <p className="text-[0.8rem] text-[#526082] leading-relaxed">
+                    Assim que houver locações, orçamentos em aberto ou ordens de higienização/manutenção, as etapas correspondentes aparecerão aqui automaticamente.
+                  </p>
+                </div>
+                <UiButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowEmptySteps(true)}
+                >
+                  Mostrar roteiro completo ({dailySteps.length})
+                </UiButton>
+              </UiCard>
+            ) : (
+              visibleSteps.map((step) => {
+                const hasDemand = (stepDemandMap[step.numero] ?? 0) > 0 || step.status === 'em_andamento';
+                const overdue = overdueEnabled && hasDemand && isStepOverdue(step, nowHHMM);
+                const dynamicSummary = computeStepDynamicSummary(step.numero, liveStepContext);
 
               return (
                 <div
@@ -392,7 +453,8 @@ export const OperationsView: React.FC<{
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       )}

@@ -16,6 +16,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -266,7 +267,13 @@ export const QuotesView: React.FC<{
                     {quoteItems.length > 1 && (
                       <button
                         type="button"
-                        onClick={() => setQuoteItems((prev) => prev.filter((item) => item.id !== qi.id))}
+                        onClick={() =>
+                          requestConfirmDelete({
+                            title: 'Remover item do orçamento?',
+                            message: 'Deseja realmente remover este item do orçamento?',
+                            onConfirm: () => setQuoteItems((prev) => prev.filter((item) => item.id !== qi.id)),
+                          })
+                        }
                         className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] mt-4 cursor-pointer"
                         title="Remover item"
                       >

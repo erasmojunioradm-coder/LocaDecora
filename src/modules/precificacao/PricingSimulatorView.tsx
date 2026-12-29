@@ -25,6 +25,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents, percentageOfCents } from '../../shared/utils/money';
@@ -708,10 +709,16 @@ export const PricingSimulatorView: React.FC<{
                     <UiButton
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        deleteScenario(s.id);
-                        onNotify('Cenário removido.', 'info');
-                      }}
+                      onClick={() =>
+                        requestConfirmDelete({
+                          title: 'Excluir cenário?',
+                          message: `Deseja realmente excluir o cenário "${s.titulo}"?`,
+                          onConfirm: () => {
+                            deleteScenario(s.id);
+                            onNotify('Cenário removido.', 'info');
+                          },
+                        })
+                      }
                     >
                       <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
                       Excluir

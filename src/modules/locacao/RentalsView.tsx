@@ -23,7 +23,7 @@ import { useFinanceStore } from '../financeiro/financeStore';
 import { AdvancedRentalsPanel } from './advanced/AdvancedRentalsPanel';
 import type { RentalContract } from './types';
 
-const RENTAL_TABS = ['Nova locação', 'Em andamento', 'Na rua', 'Aditivos', 'Histórico'];
+const RENTAL_TABS = ['Nova locação', 'Em andamento', 'Pedidos locados', 'Aditivos', 'Histórico'];
 
 export const RentalsView: React.FC<{
   actorName: string;
@@ -136,7 +136,7 @@ export const RentalsView: React.FC<{
         <AdvancedRentalsPanel actorName={actorName} onNotify={onNotify} />
       )}
 
-      {(activeTab === 'Em andamento' || activeTab === 'Na rua' || activeTab === 'Histórico') && (
+      {(activeTab === 'Em andamento' || activeTab === 'Pedidos locados' || activeTab === 'Histórico') && (
         <RentalsListCard
           activeTab={activeTab}
           searchQuery={searchQuery}

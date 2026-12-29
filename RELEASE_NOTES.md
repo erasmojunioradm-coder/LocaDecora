@@ -1,11 +1,14 @@
-# Notas da Versão — LocaDecora Er. Jr v1.0.4
+# Notas da Versão — LocaDecora Er. Jr v1.0.5
 
-> **Versão atual v1.0.4:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
+> **Versão atual v1.0.5:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
 
-## Novidades da v1.0.4
-- **Orçamento com múltiplos produtos:** adicione e gerencie vários produtos ou kits em uma única proposta, com quantidades e subtotais calculados automaticamente.
-- **Cópia completa da proposta:** o botão **Copiar** (junto de **WhatsApp** e **E-mail**) agora envia todas as informações da impressão — cabeçalho, dados do evento, itens, resumo financeiro, opções **Básico / Completo / Premium**, condições de cancelamento, **Pix copia e cola** e rodapé — com fallback confiável e feedback visual (**Copiado!**).
-- **Alinhamento e testes:** sincronização completa da versão 1.0.4 nos metadados, changelog, política de segurança e suíte de testes unitários.
+## Novidades da v1.0.5
+- **Encerramento limpo no computador:** o aplicativo agora fecha por completo ao encerrar a janela, sem ficar travado em segundo plano impedindo a reabertura.
+- **Janela de Novo produto protegida:** o formulário não fecha mais sozinho ao clicar acidentalmente fora ou pressionar **Esc**.
+- **Confirmação antes de excluir:** todas as ações de exclusão e remoção no sistema agora perguntam antes com os botões **Não, cancelar** e **Sim, excluir**.
+- **Pedidos locados em Locação (Contrato):** a aba **Na rua** passou a se chamar **Pedidos locados** (com status **Locado** e botão **Liberar saída (Locado)**).
+- **Etapas do dia mais limpas:** contador real no menu e na aba (some quando não há movimento), etapas vazias ocultas por padrão com botão **Mostrar roteiro completo (11)** e aviso de atraso apenas quando há pendência real.
+- **Alinhamento de versão, Dependabot e testes:** `package.json`, `.github/dependabot.yml`, `CHANGELOG.md`, `SECURITY.md` e testes automatizados sincronizados na versão `1.0.5`.
 
 ## O que está incluído
 - **Gestão local completa:** acervo e kits com disponibilidade por data, clientes, orçamentos, contratos com modelos de partida, agenda, checklists, financeiro, PDV, salão 2D, vitrine e assistente offline.

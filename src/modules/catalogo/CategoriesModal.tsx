@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FolderPlus, Plus, Trash2 } from 'lucide-react';
-import { UiButton, UiInput, UiModal, UiSelect } from '../../shared/ui';
+import { requestConfirmDelete, UiButton, UiInput, UiModal, UiSelect } from '../../shared/ui';
 import { useCatalogStore } from './catalogStore';
 import { CATEGORY_ICON_OPTIONS, CategoryIcon } from './CategoryIcon';
 import type { CategoryIconKey } from './types';
@@ -96,8 +96,14 @@ export const CategoriesModal: React.FC<{
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteCategory(cat.id);
-                        onNotify(`Categoria "${cat.nome}" removida.`, 'info');
+                        requestConfirmDelete({
+                          title: 'Excluir categoria?',
+                          message: `Deseja realmente excluir a categoria "${cat.nome}"?`,
+                          onConfirm: () => {
+                            deleteCategory(cat.id);
+                            onNotify(`Categoria "${cat.nome}" removida.`, 'info');
+                          },
+                        });
                       }}
                       className="p-1 rounded-md text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                       aria-label={`Remover ${cat.nome}`}
@@ -130,8 +136,14 @@ export const CategoriesModal: React.FC<{
                       <button
                         type="button"
                         onClick={() => {
-                          deleteCategory(sub.id);
-                          onNotify(`Subcategoria "${sub.nome}" removida.`, 'info');
+                          requestConfirmDelete({
+                            title: 'Excluir subcategoria?',
+                            message: `Deseja realmente excluir a subcategoria "${sub.nome}"?`,
+                            onConfirm: () => {
+                              deleteCategory(sub.id);
+                              onNotify(`Subcategoria "${sub.nome}" removida.`, 'info');
+                            },
+                          });
                         }}
                         className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         aria-label={`Excluir ${sub.nome}`}

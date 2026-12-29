@@ -25,6 +25,7 @@ import {
 } from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract } from '../locacao/types';
 import {
+  computeStepDemandMap,
   deriveInitialStageFromRental,
   hasOperationalActivity,
   isStepOverdue,
@@ -484,9 +485,17 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
         ((r.status === 'na_rua' || r.status === 'aguardando_devolucao') && r.dataDevolucaoPrevista < today))
   ).length;
 
-  const pendingStepsBadge = input.dailySteps.filter(
-    (s) => s.status === 'pendente' || s.status === 'em_andamento'
-  ).length;
+  const stepDemandMap = computeStepDemandMap(input.dailySteps, {
+    rentals: input.rentals,
+    cardsByRentalId: input.cardsByRentalId,
+    quotes: input.quotes,
+    maintenanceOrders: input.maintenanceOrders,
+    todayIso: today,
+  });
+  const pendingStepsBadge = input.dailySteps.filter((s) => {
+    if (s.status !== 'pendente' && s.status !== 'em_andamento') return false;
+    return s.status === 'em_andamento' || (stepDemandMap[s.numero] ?? 0) > 0;
+  }).length;
 
   const pendingWaBadge = input.waQueue.filter((q) => q.status === 'pendente').length;
 

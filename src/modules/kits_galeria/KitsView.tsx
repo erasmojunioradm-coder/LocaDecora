@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  requestConfirmDelete,
   UiButton,
   UiCard,
   UiPagination,
@@ -307,8 +308,14 @@ export const KitsView: React.FC<{
                     <button
                       type="button"
                       onClick={() => {
-                        deleteKit(kit.id);
-                        onNotify(`Kit "${kit.nome}" excluído.`, 'info');
+                        requestConfirmDelete({
+                          title: 'Excluir kit?',
+                          message: `Deseja realmente excluir o kit "${kit.nome}"?`,
+                          onConfirm: () => {
+                            deleteKit(kit.id);
+                            onNotify(`Kit "${kit.nome}" excluído.`, 'info');
+                          },
+                        });
                       }}
                       className="p-1.5 rounded-lg text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                       title="Excluir"

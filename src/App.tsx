@@ -73,6 +73,7 @@ import {
   UiToastContainer,
   type ToastItem,
 } from './components/ui/UiPrimitives';
+import { GlobalConfirmDialog } from './components/ui/ConfirmDialog';
 
 export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -897,6 +898,7 @@ const AuthenticatedAppShell: React.FC<{
       <UpdateWizardModal actorName={currentUser.nome} onNotify={notify} />
       <ErrorCenterModal onNotify={notify} />
       <ErrorFloatingButton />
+      <GlobalConfirmDialog />
     </div>
   );
 };

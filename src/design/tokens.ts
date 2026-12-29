@@ -121,7 +121,7 @@ export const NAV_ITEMS: NavItemDef[] = [
     badgeCount: 4,
     badgeTone: 'wine',
     description: 'Módulo principal: valor único por locação, devolução definida por contrato, saída, devolução e aditivos.',
-    tabs: ['Nova locação', 'Em andamento', 'Na rua', 'Aditivos', 'Histórico'],
+    tabs: ['Nova locação', 'Em andamento', 'Pedidos locados', 'Aditivos', 'Histórico'],
     columnsHint: ['Contrato', 'Cliente', 'Período', 'Valor único'],
     sampleRows: [
       { col1: 'LOC-2026-0041', col2: 'Mariana Souza', col3: '16/12 a 19/12', col4: 'R$ 3.450,00' },

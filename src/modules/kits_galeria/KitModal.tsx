@@ -15,6 +15,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -370,10 +371,15 @@ export const KitModal: React.FC<{
                         <button
                           type="button"
                           onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              itens: prev.itens.filter((i) => i.productId !== entry.productId),
-                            }))
+                            requestConfirmDelete({
+                              title: 'Remover item do kit?',
+                              message: `Deseja realmente remover "${p?.nome ?? 'este item'}" do kit?`,
+                              onConfirm: () =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  itens: prev.itens.filter((i) => i.productId !== entry.productId),
+                                })),
+                            })
                           }
                           className="p-1 text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         >
@@ -445,10 +451,15 @@ export const KitModal: React.FC<{
                     <button
                       type="button"
                       onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          fotos: prev.fotos.filter((_, i) => i !== idx),
-                        }))
+                        requestConfirmDelete({
+                          title: 'Excluir foto do kit?',
+                          message: `Deseja realmente remover a foto ${idx + 1} deste kit?`,
+                          onConfirm: () =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              fotos: prev.fotos.filter((_, i) => i !== idx),
+                            })),
+                        })
                       }
                       className="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/60 text-white hover:bg-[#DC2626] cursor-pointer"
                     >

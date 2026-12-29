@@ -13,7 +13,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { UiButton, UiInput, UiModal } from '../../shared/ui';
+import { UiButton, UiInput, UiModal, requestConfirmDelete } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
@@ -592,7 +592,7 @@ export const RentalOperationsModal: React.FC<{
                 }}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Liberar saída (Na rua)
+                Liberar saída (Locado)
               </UiButton>
             </div>
           </div>
@@ -1020,10 +1020,15 @@ export const RentalOperationsModal: React.FC<{
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setDamagePhotos((prev) => {
-                                    const next = { ...prev };
-                                    delete next[line.id];
-                                    return next;
+                                  requestConfirmDelete({
+                                    title: 'Remover foto de evidência?',
+                                    message: `Deseja realmente remover a foto de devolução de "${line.nome}"?`,
+                                    onConfirm: () =>
+                                      setDamagePhotos((prev) => {
+                                        const next = { ...prev };
+                                        delete next[line.id];
+                                        return next;
+                                      }),
                                   })
                                 }
                                 className="ld-no-print inline-flex items-center gap-0.5 text-[0.66rem] text-[#B91C1C] hover:underline cursor-pointer"

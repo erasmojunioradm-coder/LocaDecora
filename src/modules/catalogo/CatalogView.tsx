@@ -18,6 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  requestConfirmDelete,
   UiButton,
   UiCard,
   UiPagination,
@@ -592,8 +593,14 @@ export const CatalogView: React.FC<{
                           <button
                             type="button"
                             onClick={() => {
-                              softDeleteItem(item.id, actorName);
-                              onNotify(`"${item.nome}" movido para a lixeira.`, 'info');
+                              requestConfirmDelete({
+                                title: item.tipo === 'servico' ? 'Excluir serviço?' : 'Excluir produto?',
+                                message: `Deseja realmente excluir "${item.nome}" (${item.codigo})?`,
+                                onConfirm: () => {
+                                  softDeleteItem(item.id, actorName);
+                                  onNotify(`"${item.nome}" movido para a lixeira.`, 'info');
+                                },
+                              });
                             }}
                             className="p-1.5 rounded-lg text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                             title="Excluir"

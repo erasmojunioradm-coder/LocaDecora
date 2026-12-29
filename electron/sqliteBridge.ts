@@ -704,9 +704,18 @@ export class SqliteDatabaseManager {
   }
 
   close(): void {
-    if (this.db) {
-      this.db.close();
-      this.db = null;
+    if (!this.db) return;
+    const db = this.db;
+    this.db = null;
+    try {
+      db.pragma('wal_checkpoint(TRUNCATE)');
+    } catch {
+      // Ignora erro de checkpoint se já houver encerramento pendente
+    }
+    try {
+      db.close();
+    } catch {
+      // Nunca impede o fechamento completo do aplicativo
     }
   }
 }

@@ -5,6 +5,7 @@ import {
   buildEndOfDaySummaryText,
   buildTeamPerformance,
   computeDailyProgress,
+  computeStepDemandMap,
   computeStepDynamicSummary,
   deriveInitialStageFromRental,
   getNextStage,
@@ -102,5 +103,23 @@ describe('Etapas do dia (Prompt 16)', () => {
 
     const perf = buildTeamPerformance(DEFAULT_RENTALS, {}, '2026-12-19');
     expect(perf.length).toBeGreaterThan(0);
+  });
+
+  it('zera pendências e atrasos quando não há locações, orçamentos ou manutenções abertas', () => {
+    const steps = useOperationStore.getState().dailySteps;
+    const stepDemandMap = computeStepDemandMap(steps, {
+      rentals: [],
+      cardsByRentalId: {},
+      quotes: [],
+      maintenanceOrders: [],
+      todayIso: '2026-12-29',
+    });
+
+    const progress = computeDailyProgress(steps, '19:39', {
+      overdueEnabled: true,
+      stepDemandMap,
+    });
+    expect(progress.pending).toBe(0);
+    expect(progress.overdue).toBe(0);
   });
 });

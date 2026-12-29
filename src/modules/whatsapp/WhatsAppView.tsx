@@ -25,6 +25,7 @@ import {
   UiSelect,
   UiStatusTag,
   UiTabs,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { addDaysLocal } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
@@ -760,10 +761,17 @@ export const WhatsAppView: React.FC<{
               <UiButton
                 size="sm"
                 variant="secondary"
-                onClick={() => {
-                  clearDispatchLogs();
-                  onNotify('Histórico de disparos limpo.', 'info');
-                }}
+                onClick={() =>
+                  requestConfirmDelete({
+                    title: 'Limpar histórico de disparos?',
+                    message: 'Deseja realmente apagar todo o histórico de disparos do WhatsApp?',
+                    confirmLabel: 'Sim, limpar',
+                    onConfirm: () => {
+                      clearDispatchLogs();
+                      onNotify('Histórico de disparos limpo.', 'info');
+                    },
+                  })
+                }
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Limpar histórico
@@ -1040,7 +1048,12 @@ export const WhatsAppView: React.FC<{
                           <button
                             type="button"
                             onClick={() =>
-                              setConvItens((prev) => prev.filter((x) => x.productId !== item.productId))
+                              requestConfirmDelete({
+                                title: 'Remover item?',
+                                message: `Deseja realmente remover "${prod?.nome ?? 'este item'}" da reserva?`,
+                                onConfirm: () =>
+                                  setConvItens((prev) => prev.filter((x) => x.productId !== item.productId)),
+                              })
                             }
                             className="text-[#7C88A8] hover:text-[#B91C1C] cursor-pointer"
                           >

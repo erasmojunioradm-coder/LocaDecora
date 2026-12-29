@@ -75,7 +75,7 @@ export function hasOperationalActivity(
 export function computeDailyProgress(
   steps: DailyStepRecord[],
   nowHHMM: string,
-  options?: { overdueEnabled?: boolean }
+  options?: { overdueEnabled?: boolean; stepDemandMap?: Record<number, number> }
 ): {
   total: number;
   completed: number;
@@ -86,12 +86,23 @@ export function computeDailyProgress(
   percent: number;
 } {
   const overdueEnabled = options?.overdueEnabled ?? true;
+  const demandMap = options?.stepDemandMap;
   const total = steps.length || 1;
   const completed = steps.filter((s) => s.status === 'concluida').length;
   const inProgress = steps.filter((s) => s.status === 'em_andamento').length;
   const skipped = steps.filter((s) => s.status === 'pulada').length;
-  const pending = steps.filter((s) => s.status === 'pendente' || s.status === 'em_andamento').length;
-  const overdue = overdueEnabled ? steps.filter((s) => isStepOverdue(s, nowHHMM)).length : 0;
+  const pending = steps.filter((s) => {
+    if (s.status !== 'pendente' && s.status !== 'em_andamento') return false;
+    if (!demandMap) return true;
+    return s.status === 'em_andamento' || (demandMap[s.numero] ?? 0) > 0;
+  }).length;
+  const overdue = overdueEnabled
+    ? steps.filter((s) => {
+        if (!isStepOverdue(s, nowHHMM)) return false;
+        if (!demandMap) return true;
+        return s.status === 'em_andamento' || (demandMap[s.numero] ?? 0) > 0;
+      }).length
+    : 0;
   const percent = Math.round(((completed + skipped) / total) * 100);
   return { total: steps.length, completed, inProgress, skipped, pending, overdue, percent };
 }
@@ -102,6 +113,53 @@ export interface LiveStepContext {
   quotes: QuoteRecord[];
   maintenanceOrders: MaintenanceOrder[];
   todayIso?: string;
+}
+
+export function computeStepPendingCount(stepNumber: number, ctx: LiveStepContext): number {
+  const today = ctx.todayIso ?? todayLocal();
+  const activeRentals = ctx.rentals.filter((r) => r.status !== 'cancelada');
+  const stageOf = (r: RentalContract): OperationStageId =>
+    ctx.cardsByRentalId[r.id]?.stage ?? deriveInitialStageFromRental(r, today);
+
+  switch (stepNumber) {
+    case 1:
+      return activeRentals.length;
+    case 2:
+      return activeRentals.filter((r) => ['a_separar', 'separando'].includes(stageOf(r))).length;
+    case 3:
+      return activeRentals.filter((r) => ['separando', 'conferido'].includes(stageOf(r))).length;
+    case 4:
+      return activeRentals.filter((r) => ['conferido', 'carregado'].includes(stageOf(r))).length;
+    case 5:
+      return activeRentals.filter((r) =>
+        ['carregado', 'em_rota', 'entregue_montado'].includes(stageOf(r))
+      ).length;
+    case 6:
+      return activeRentals.filter((r) => ['a_coletar', 'coletado'].includes(stageOf(r))).length;
+    case 7:
+      return activeRentals.filter((r) => stageOf(r) === 'a_conferir').length;
+    case 8:
+      return ctx.maintenanceOrders.filter((m) => m.status !== 'concluida').length;
+    case 9:
+      return ctx.quotes.filter((q) => q.status === 'rascunho' || q.status === 'enviado').length;
+    case 10:
+      return activeRentals.filter((r) => r.saldoCents > 0).length;
+    case 11:
+      return activeRentals.filter((r) => r.dataRetirada > today).length;
+    default:
+      return activeRentals.length;
+  }
+}
+
+export function computeStepDemandMap(
+  steps: DailyStepRecord[],
+  ctx: LiveStepContext
+): Record<number, number> {
+  const map: Record<number, number> = {};
+  for (const step of steps) {
+    map[step.numero] = computeStepPendingCount(step.numero, ctx);
+  }
+  return map;
 }
 
 export function computeStepDynamicSummary(stepNumber: number, ctx: LiveStepContext): string {

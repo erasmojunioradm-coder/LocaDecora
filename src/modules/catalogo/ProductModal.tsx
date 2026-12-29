@@ -13,6 +13,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import {
+  requestConfirmDelete,
   UiButton,
   UiInput,
   UiModal,
@@ -425,6 +426,8 @@ export const ProductModal: React.FC<{
       }
       maxWidthClass="max-w-[58rem]"
       hideHeaderOnPrint={tab === 'Por peça'}
+      closeOnBackdropClick={false}
+      closeOnEscape={false}
     >
       <div className="flex flex-col gap-3.5 max-h-[70vh] min-h-0 ld-print-expand" onPaste={(e) => void handlePastePhoto(e)}>
         <div className="shrink-0 ld-no-print">
@@ -702,12 +705,17 @@ export const ProductModal: React.FC<{
                         <button
                           type="button"
                           onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              fotos: prev.fotos
-                                .filter((p) => p.id !== photo.id)
-                                .map((p, i) => ({ ...p, ordem: i + 1 })),
-                            }))
+                            requestConfirmDelete({
+                              title: 'Remover foto?',
+                              message: 'Deseja realmente remover esta foto do produto?',
+                              onConfirm: () =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  fotos: prev.fotos
+                                    .filter((p) => p.id !== photo.id)
+                                    .map((p, i) => ({ ...p, ordem: i + 1 })),
+                                })),
+                            })
                           }
                           className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                           aria-label="Remover foto"
@@ -1014,10 +1022,15 @@ export const ProductModal: React.FC<{
                         <button
                           type="button"
                           onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              variacoes: prev.variacoes.filter((x) => x.id !== v.id),
-                            }))
+                            requestConfirmDelete({
+                              title: 'Remover variação?',
+                              message: `Deseja realmente remover a variação "${v.nome}"?`,
+                              onConfirm: () =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  variacoes: prev.variacoes.filter((x) => x.id !== v.id),
+                                })),
+                            })
                           }
                           className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                         >

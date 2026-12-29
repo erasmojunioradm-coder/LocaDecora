@@ -16,6 +16,7 @@ import {
   UiInput,
   UiSelect,
   UiStatusTag,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { addDaysLocal, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
@@ -953,7 +954,13 @@ export const NewRentalWizard: React.FC<{
                           />
                           <button
                             type="button"
-                            onClick={() => setLines((prev) => prev.filter((l) => l.id !== line.id))}
+                            onClick={() =>
+                              requestConfirmDelete({
+                                title: 'Remover item da locação?',
+                                message: `Deseja realmente remover "${line.nome}" desta locação?`,
+                                onConfirm: () => setLines((prev) => prev.filter((l) => l.id !== line.id)),
+                              })
+                            }
                             className="text-[#7C88A8] hover:text-[#DC2626] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

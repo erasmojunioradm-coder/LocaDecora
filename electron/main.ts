@@ -69,16 +69,83 @@ app.setPath('userData', path.join(app.getPath('appData'), USER_DATA_FOLDER_NAME)
 
 let mainWindow: BrowserWindow | null = null;
 let dbManager: SqliteDatabaseManager | null = null;
+let isQuitting = false;
+let isInstallingUpdate = false;
+let forceExitTimer: NodeJS.Timeout | null = null;
+
+function closeDatabaseSafely(): void {
+  try {
+    dbManager?.close();
+  } catch {
+    // Nunca impede o encerramento do processo principal
+  } finally {
+    dbManager = null;
+  }
+}
+
+function destroyRemainingWindows(): void {
+  try {
+    for (const win of BrowserWindow.getAllWindows()) {
+      try {
+        if (!win.isDestroyed()) {
+          win.removeAllListeners('close');
+          win.removeAllListeners('closed');
+          win.destroy();
+        }
+      } catch {
+        // Ignora janela já destruída
+      }
+    }
+  } catch {
+    // Ignora falha se o app ainda não estiver pronto
+  }
+  mainWindow = null;
+}
+
+function releaseLockSafely(): void {
+  try {
+    app.releaseSingleInstanceLock();
+  } catch {
+    // Ignora caso a trava já tenha sido liberada
+  }
+}
+
+function scheduleForcedExit(code = 0, delayMs = 600): void {
+  if (isInstallingUpdate || process.platform === 'darwin') return;
+  if (forceExitTimer) return;
+  forceExitTimer = setTimeout(() => {
+    forceExitTimer = null;
+    closeDatabaseSafely();
+    destroyRemainingWindows();
+    releaseLockSafely();
+    app.exit(code);
+  }, delayMs);
+  forceExitTimer.unref();
+}
+
+function requestAppShutdown(): void {
+  if (isQuitting) return;
+  isQuitting = true;
+  closeDatabaseSafely();
+  if (process.platform !== 'darwin') {
+    scheduleForcedExit(0, 600);
+    app.quit();
+  }
+}
 
 // Bloqueio de segunda instância
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
-  app.quit();
+  app.exit(0);
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
+    if (isQuitting) return;
+    if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
       mainWindow.focus();
+    } else if (app.isReady()) {
+      createWindow();
     }
   });
 }
@@ -238,8 +305,12 @@ function writeRotatingErrorLog(source: string, err: unknown): { source: string; 
 
 function reportMainError(source: string, err: unknown): void {
   const payload = writeRotatingErrorLog(source, err);
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('ld:error:main', payload);
+  if (!isQuitting && mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      mainWindow.webContents.send('ld:error:main', payload);
+    } catch {
+      // Ignora erro de IPC durante encerramento
+    }
   }
 }
 
@@ -249,6 +320,14 @@ process.on('uncaughtException', (err) => {
 
 process.on('unhandledRejection', (reason) => {
   reportMainError('Electron (unhandledRejection)', reason);
+});
+
+process.on('SIGINT', () => {
+  requestAppShutdown();
+});
+
+process.on('SIGTERM', () => {
+  requestAppShutdown();
 });
 
 function createWindow(): void {
@@ -276,6 +355,7 @@ function createWindow(): void {
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    if (isQuitting) return;
     reportMainError(
       'Electron (render-process-gone)',
       new Error(`A janela fechou ou travou inesperadamente (${details.reason}).`)
@@ -330,7 +410,7 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
     if (process.platform !== 'darwin') {
-      app.quit();
+      requestAppShutdown();
     }
   });
 }
@@ -1218,6 +1298,10 @@ function registerIpcHandlers(): void {
 
         sendStatus('ready', `Pacote .deb instalado com sucesso! Reiniciando o ${BRAND_CONFIG.shortName}...`, 100);
         setTimeout(() => {
+          isInstallingUpdate = true;
+          isQuitting = true;
+          closeDatabaseSafely();
+          releaseLockSafely();
           app.relaunch();
           app.exit(0);
         }, 350);
@@ -1277,6 +1361,10 @@ function registerIpcHandlers(): void {
             await autoUpdater.downloadUpdate();
             sendStatus('ready', 'Atualização pronta! Reiniciando para instalar...', 100);
             setTimeout(() => {
+              isInstallingUpdate = true;
+              isQuitting = true;
+              closeDatabaseSafely();
+              releaseLockSafely();
               autoUpdater.quitAndInstall(false, true);
             }, 400);
             return {
@@ -1343,7 +1431,7 @@ function registerIpcHandlers(): void {
 
         sendStatus('ready', `Instalador Windows iniciado! Fechando o ${BRAND_CONFIG.shortName} para concluir a atualização...`, 100);
         setTimeout(() => {
-          app.quit();
+          requestAppShutdown();
         }, 400);
 
         return {
@@ -1460,22 +1548,40 @@ function registerIpcHandlers(): void {
   }
 }
 
-app.whenReady().then(() => {
-  applySecurityPolicies();
-  getDbManager().init();
-  registerIpcHandlers();
-  createWindow();
+if (hasSingleInstanceLock) {
+  app.whenReady().then(() => {
+    applySecurityPolicies();
+    getDbManager().init();
+    registerIpcHandlers();
+    createWindow();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    app.on('activate', () => {
+      if (!isQuitting && BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
   });
-});
+}
 
 app.on('before-quit', () => {
-  dbManager?.close();
-  dbManager = null;
+  isQuitting = true;
+  closeDatabaseSafely();
+  scheduleForcedExit(0, 600);
+});
+
+app.on('will-quit', () => {
+  isQuitting = true;
+  closeDatabaseSafely();
+  releaseLockSafely();
+  if (forceExitTimer) {
+    clearTimeout(forceExitTimer);
+    forceExitTimer = null;
+  }
+  if (!isInstallingUpdate && process.platform !== 'darwin') {
+    scheduleForcedExit(0, 250);
+  }
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  if (process.platform !== 'darwin') {
+    requestAppShutdown();
+  }
 });

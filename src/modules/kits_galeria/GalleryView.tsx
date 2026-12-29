@@ -12,6 +12,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import {
+  requestConfirmDelete,
   UiButton,
   UiCard,
   UiInput,
@@ -239,9 +240,15 @@ export const GalleryView: React.FC<{
             <button
               type="button"
               onClick={() => {
-                deleteAlbum(activeAlbum.id);
-                setSelectedAlbumId('all');
-                onNotify(`Álbum "${activeAlbum.nome}" removido.`, 'info');
+                requestConfirmDelete({
+                  title: 'Excluir álbum?',
+                  message: `Deseja realmente excluir o álbum "${activeAlbum.nome}"?`,
+                  onConfirm: () => {
+                    deleteAlbum(activeAlbum.id);
+                    setSelectedAlbumId('all');
+                    onNotify(`Álbum "${activeAlbum.nome}" removido.`, 'info');
+                  },
+                });
               }}
               className="mt-auto text-[0.72rem] text-[#DC2626] hover:bg-[#FEE2E2] py-1.5 rounded-lg flex items-center justify-center gap-1 cursor-pointer"
             >
@@ -360,8 +367,14 @@ export const GalleryView: React.FC<{
                       <button
                         type="button"
                         onClick={() => {
-                          deletePhoto(photo.id);
-                          onNotify('Foto removida da galeria.', 'info');
+                          requestConfirmDelete({
+                            title: 'Excluir foto?',
+                            message: 'Deseja realmente excluir esta foto da galeria?',
+                            onConfirm: () => {
+                              deletePhoto(photo.id);
+                              onNotify('Foto removida da galeria.', 'info');
+                            },
+                          });
                         }}
                         className="p-1 rounded text-[#7C88A8] hover:text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                         title="Excluir"

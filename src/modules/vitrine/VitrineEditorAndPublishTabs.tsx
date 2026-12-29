@@ -23,6 +23,7 @@ import {
   UiInput,
   UiPagination,
   UiSelect,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import type { CatalogCategory, CatalogItem } from '../catalogo/types';
@@ -425,7 +426,13 @@ export const VitrineEditorTab: React.FC<{
                   <button
                     type="button"
                     aria-label="Remover pergunta"
-                    onClick={() => removeFaq(faq.id)}
+                    onClick={() =>
+                      requestConfirmDelete({
+                        title: 'Remover pergunta?',
+                        message: `Deseja realmente excluir a pergunta "${faq.pergunta}"?`,
+                        onConfirm: () => removeFaq(faq.id),
+                      })
+                    }
                     className="p-1.5 rounded-lg text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />

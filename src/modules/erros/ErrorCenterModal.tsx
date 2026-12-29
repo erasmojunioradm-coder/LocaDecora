@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../../config/brand.config';
-import { UiButton, UiPagination, UiStatusTag } from '../../shared/ui';
+import { UiButton, UiPagination, UiStatusTag, requestConfirmDelete } from '../../shared/ui';
 import { useErrorStore } from './errorStore';
 import {
   buildFullErrorReportMarkdown,
@@ -129,10 +129,17 @@ export const ErrorCenterModal: React.FC<{
               <UiButton
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  void clearAll();
-                  onNotify('Todos os erros foram limpos.', 'info');
-                }}
+                onClick={() =>
+                  requestConfirmDelete({
+                    title: 'Limpar todos os erros?',
+                    message: 'Deseja realmente excluir todos os registros da Central de Erros?',
+                    confirmLabel: 'Sim, limpar',
+                    onConfirm: async () => {
+                      await clearAll();
+                      onNotify('Todos os erros foram limpos.', 'info');
+                    },
+                  })
+                }
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Limpar todos

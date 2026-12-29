@@ -20,6 +20,7 @@ import {
   UiInput,
   UiModal,
   UiSelect,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
@@ -781,10 +782,16 @@ export const SalonLayoutView: React.FC<{
                     variant="danger"
                     size="sm"
                     className="w-full"
-                    onClick={() => {
-                      removeElement(activeLayout.id, selectedElement.id);
-                      setSelectedId(null);
-                    }}
+                    onClick={() =>
+                      requestConfirmDelete({
+                        title: 'Remover elemento?',
+                        message: `Deseja realmente remover "${selectedElement.label}" do layout?`,
+                        onConfirm: () => {
+                          removeElement(activeLayout.id, selectedElement.id);
+                          setSelectedId(null);
+                        },
+                      })
+                    }
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Remover

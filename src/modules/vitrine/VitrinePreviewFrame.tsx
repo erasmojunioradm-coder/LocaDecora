@@ -17,6 +17,7 @@ import {
   Trash2,
   ZoomIn,
 } from 'lucide-react';
+import { requestConfirmDelete } from '../../shared/ui';
 import { formatBRL, type Cents } from '../../shared/utils/money';
 import {
   AVAILABILITY_LABELS,
@@ -885,7 +886,14 @@ export const VitrinePreviewFrame: React.FC<{
                 {cart.length > 0 && (
                   <button
                     type="button"
-                    onClick={clearCart}
+                    onClick={() =>
+                      requestConfirmDelete({
+                        title: 'Limpar lista?',
+                        message: 'Deseja realmente remover todos os itens da lista de orçamento?',
+                        confirmLabel: 'Sim, limpar',
+                        onConfirm: clearCart,
+                      })
+                    }
                     className="text-[0.74rem] font-semibold text-[#DC2626] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Limpar lista

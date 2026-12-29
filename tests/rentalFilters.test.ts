@@ -121,7 +121,7 @@ describe('Locações · Busca e filtros rápidos', () => {
 
     expect(
       filterRentalsList(sample, {
-        tab: 'Na rua',
+        tab: 'Pedidos locados',
         query: '966662222',
         quickFilter: 'todos',
         todayIso: '2026-12-28',
@@ -149,7 +149,7 @@ describe('Locações · Busca e filtros rápidos', () => {
 
     expect(
       filterRentalsList(sample, {
-        tab: 'Na rua',
+        tab: 'Pedidos locados',
         query: '',
         quickFilter: 'devolucao_pendente',
         todayIso: '2026-12-28',
@@ -158,7 +158,7 @@ describe('Locações · Busca e filtros rápidos', () => {
 
     expect(
       filterRentalsList(sample, {
-        tab: 'Na rua',
+        tab: 'Pedidos locados',
         query: '',
         quickFilter: 'saldo_aberto',
         todayIso: '2026-12-28',

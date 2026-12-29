@@ -101,7 +101,7 @@ export const RentalsListCard: React.FC<RentalsListCardProps> = ({
               { id: 'todos', label: 'Todas', show: true },
               { id: 'sem_assinatura', label: 'Sem assinatura', show: activeTab !== 'Histórico' },
               { id: 'saldo_aberto', label: 'Saldo em aberto', show: true },
-              { id: 'devolucao_pendente', label: 'Devolução hoje/atrasada', show: activeTab === 'Na rua' },
+              { id: 'devolucao_pendente', label: 'Devolução hoje/atrasada', show: activeTab === 'Pedidos locados' },
             ] as Array<{ id: RentalQuickFilter; label: string; show: boolean }>
           )
             .filter((opt) => opt.show)

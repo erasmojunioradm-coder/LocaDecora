@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import {
+  requestConfirmDelete,
   UiButton,
   UiCard,
   UiInput,
@@ -150,10 +151,17 @@ export const AdministrationView: React.FC<{
   };
 
   const handleRemoveCompanyLogo = () => {
-    setCompany({ logoDataUrl: '' });
-    persistNow();
-    logAudit('Administração', 'Removeu logo da empresa', 'Voltou a exibir apenas texto.');
-    onNotify('Logo removida. Os documentos voltarão a exibir o nome em texto.', 'info');
+    requestConfirmDelete({
+      title: 'Remover logo da empresa?',
+      message: 'Deseja realmente remover a logo atual da empresa? Os documentos voltarão a exibir o nome em texto.',
+      confirmLabel: 'Sim, remover',
+      onConfirm: () => {
+        setCompany({ logoDataUrl: '' });
+        persistNow();
+        logAudit('Administração', 'Removeu logo da empresa', 'Voltou a exibir apenas texto.');
+        onNotify('Logo removida. Os documentos voltarão a exibir o nome em texto.', 'info');
+      },
+    });
   };
 
   useEffect(() => {

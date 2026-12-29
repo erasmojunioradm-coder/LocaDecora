@@ -22,6 +22,7 @@ import {
   UiInput,
   UiPagination,
   UiSelect,
+  requestConfirmDelete,
 } from '../../shared/ui';
 import { useAccessStore } from '../acesso/accessStore';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
@@ -582,7 +583,13 @@ export const BackupAndUpdatePanel: React.FC<{
                         type="button"
                         aria-label="Excluir backup"
                         disabled={restoringBusy}
-                        onClick={() => deleteBackup(b.id)}
+                        onClick={() =>
+                          requestConfirmDelete({
+                            title: 'Excluir backup?',
+                            message: 'Tem certeza que deseja excluir este backup? Essa ação não poderá ser desfeita.',
+                            onConfirm: () => deleteBackup(b.id),
+                          })
+                        }
                         className="p-1.5 rounded-lg text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-40"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
