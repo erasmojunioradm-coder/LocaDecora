@@ -8,6 +8,8 @@ import {
   FileText,
   Lock,
   PackageCheck,
+  Search,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -18,8 +20,15 @@ import {
   UiTabs,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { PAYMENT_STATUS_META, RENTAL_STATUS_META } from './defaults';
+import {
+  computeRentalQuickFilterCounts,
+  filterRentalsList,
+  getRentalsByTab,
+  type RentalQuickFilter,
+} from './rentalFilters';
 import { computeQuantityLockInfo } from './rentalPricing';
 import { CANCELABLE_RENTAL_STATUSES, useRentalsStore } from './rentalsStore';
 import { NewRentalWizard } from './NewRentalWizard';
@@ -48,6 +57,8 @@ export const RentalsView: React.FC<{
 
   const [activeTab, setActiveTab] = useState('Em andamento');
   const [quickCounter, setQuickCounter] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [quickFilter, setQuickFilter] = useState<RentalQuickFilter>('todos');
   const [page, setPage] = useState(1);
 
   const [payTarget, setPayTarget] = useState<RentalContract | null>(null);
@@ -56,21 +67,28 @@ export const RentalsView: React.FC<{
   const [contractTarget, setContractTarget] = useState<RentalContract | null>(null);
   const [cancelTarget, setCancelTarget] = useState<RentalContract | null>(null);
   const contracts = useContractsStore((s) => s.contracts);
+  const todayIso = todayLocal();
 
-  const list = useMemo(() => {
-    if (activeTab === 'Em andamento') {
-      return rentals.filter((r) =>
-        ['rascunho', 'aguardando_sinal', 'confirmada', 'em_separacao', 'pronta'].includes(r.status)
-      );
-    }
-    if (activeTab === 'Na rua') {
-      return rentals.filter((r) => ['na_rua', 'em_evento', 'aguardando_devolucao'].includes(r.status));
-    }
-    if (activeTab === 'Histórico') {
-      return rentals.filter((r) => ['devolvida', 'finalizada', 'cancelada'].includes(r.status));
-    }
-    return rentals;
-  }, [rentals, activeTab]);
+  const tabRentals = useMemo(
+    () => getRentalsByTab(rentals, activeTab),
+    [rentals, activeTab]
+  );
+
+  const quickCounts = useMemo(
+    () => computeRentalQuickFilterCounts(tabRentals, todayIso),
+    [tabRentals, todayIso]
+  );
+
+  const list = useMemo(
+    () =>
+      filterRentalsList(rentals, {
+        tab: activeTab,
+        query: searchQuery,
+        quickFilter,
+        todayIso,
+      }),
+    [rentals, activeTab, searchQuery, quickFilter, todayIso]
+  );
 
   const pageSize = 6;
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
@@ -113,6 +131,7 @@ export const RentalsView: React.FC<{
           onChange={(t) => {
             if (t !== 'Nova locação') setQuickCounter(false);
             setActiveTab(t);
+            setQuickFilter('todos');
             setPage(1);
           }}
         />
@@ -136,7 +155,67 @@ export const RentalsView: React.FC<{
 
       {(activeTab === 'Em andamento' || activeTab === 'Na rua' || activeTab === 'Histórico') && (
         <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-[#DCE3F2] bg-white flex flex-wrap items-center justify-between gap-2.5 shrink-0 ld-no-print">
+            <div className="relative flex-1 min-w-[14rem] max-w-md">
+              <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Buscar por nº LOC, cliente, telefone, local ou item..."
+                className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.78rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPage(1);
+                  }}
+                  aria-label="Limpar busca"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#7C88A8] hover:text-[#0E1A3B] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'todos', label: 'Todas', show: true },
+                  { id: 'sem_assinatura', label: 'Sem assinatura', show: activeTab !== 'Histórico' },
+                  { id: 'saldo_aberto', label: 'Saldo em aberto', show: true },
+                  { id: 'devolucao_pendente', label: 'Devolução hoje/atrasada', show: activeTab === 'Na rua' },
+                ] as Array<{ id: RentalQuickFilter; label: string; show: boolean }>
+              )
+                .filter((opt) => opt.show)
+                .map((opt) => {
+                  const active = quickFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setQuickFilter(opt.id);
+                        setPage(1);
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-[0.72rem] font-semibold transition-colors cursor-pointer ld-tabular ${
+                        active
+                          ? 'bg-[#163BB8] border-[#163BB8] text-white'
+                          : 'bg-[#F5F8FE] border-[#DCE3F2] text-[#2E3D66] hover:border-[#163BB8]'
+                      }`}
+                    >
+                      {opt.label} ({quickCounts[opt.id]})
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+          <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#DCE3F2] bg-[#F5F8FE] text-[0.7rem] font-bold uppercase text-[#526082]">
