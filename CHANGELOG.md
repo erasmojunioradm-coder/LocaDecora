@@ -23,3 +23,11 @@ Este arquivo registra o histórico público do **LocaDecora Er. Jr** a partir do
 - **Barra lateral recolhível:** suporte a modo recolhido/minimizado com ícones centralizados, tooltips, badges compactos e estado salvo localmente.
 - **Endurecimento de segurança e confiabilidade:** proteção anti-CSRF estrita nas rotas internas do WhatsApp, comparação segura em UTF-8, validação de integridade SHA-256 para anexos de contrato em backups `.zip`, confinamento de pastas de backup e restrição de downloads de atualização aos domínios oficiais HTTPS do GitHub.
 - **Sincronização de versão e testes:** versão corrigida para `1.0.2` com `package.json`, `RELEASE_NOTES.md`, `SECURITY.md` e testes automatizados alinhados.
+
+## [1.0.3] — 2026-12-28
+### Melhorias e Aprimoramentos de Impressão e Locação
+- **Impressão padronizada e unificada:** padronização da impressão de etiquetas patrimoniais em grade A4, resumo de operação diária, romaneios de saída e termos de devolução com cabeçalho institucional e logo corporativa.
+- **Recibo de pagamento flexível:** novo recibo de pagamento em formato térmico (80mm), folha A4 e envio direto com texto formatado para o WhatsApp do cliente.
+- **Modo econômico e envio por WhatsApp no orçamento:** opção de impressão limpa em P&B (modo econômico) na prévia de orçamentos, toolbar responsiva e botão direto de envio via `wa.me`.
+- **Sincronização corporativa nos impressos:** inserção automática da logo, cabeçalho e rodapé customizados em relatórios, agenda, checklists, logística, compras e fidelização.
+- **Testes automatizados e alinhamento de versão:** atualização dos testes de versão em `legalAndAbout.test.ts` e `publicDocs.test.ts` para v1.0.3.

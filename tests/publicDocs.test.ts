@@ -75,8 +75,8 @@ describe('Documentação pública — Tarefa 11', () => {
     expect(readRoot('.github/workflows/build.yml')).toContain('SHA256SUMS.txt');
   });
 
-  it('mantém a versão 1.0.2 no package.json', () => {
+  it('mantém a versão 1.0.3 no package.json', () => {
     const pkg = JSON.parse(readRoot('package.json')) as { version: string };
-    expect(pkg.version).toBe('1.0.2');
+    expect(pkg.version).toBe('1.0.3');
   });
 });
