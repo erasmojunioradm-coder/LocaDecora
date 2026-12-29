@@ -86,7 +86,7 @@ const CustomTopBarLabel = (props: {
         y={cy + 12.5}
         textAnchor="middle"
         fill="#FFFFFF"
-        fontSize={10}
+        fontSize={11}
         fontWeight={700}
       >
         {value}

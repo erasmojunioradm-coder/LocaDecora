@@ -62,7 +62,21 @@ export function isStepOverdue(step: DailyStepRecord, nowHHMM: string): boolean {
   return step.horario < nowHHMM;
 }
 
-export function computeDailyProgress(steps: DailyStepRecord[], nowHHMM: string): {
+export function hasOperationalActivity(
+  steps: DailyStepRecord[],
+  activeRentalsCount: number
+): boolean {
+  if (activeRentalsCount > 0) return true;
+  return steps.some(
+    (s) => s.status !== 'pendente' || Boolean(s.responsavel.trim())
+  );
+}
+
+export function computeDailyProgress(
+  steps: DailyStepRecord[],
+  nowHHMM: string,
+  options?: { overdueEnabled?: boolean }
+): {
   total: number;
   completed: number;
   inProgress: number;
@@ -71,12 +85,13 @@ export function computeDailyProgress(steps: DailyStepRecord[], nowHHMM: string):
   overdue: number;
   percent: number;
 } {
+  const overdueEnabled = options?.overdueEnabled ?? true;
   const total = steps.length || 1;
   const completed = steps.filter((s) => s.status === 'concluida').length;
   const inProgress = steps.filter((s) => s.status === 'em_andamento').length;
   const skipped = steps.filter((s) => s.status === 'pulada').length;
   const pending = steps.filter((s) => s.status === 'pendente' || s.status === 'em_andamento').length;
-  const overdue = steps.filter((s) => isStepOverdue(s, nowHHMM)).length;
+  const overdue = overdueEnabled ? steps.filter((s) => isStepOverdue(s, nowHHMM)).length : 0;
   const percent = Math.round(((completed + skipped) / total) * 100);
   return { total: steps.length, completed, inProgress, skipped, pending, overdue, percent };
 }
@@ -210,9 +225,11 @@ export function buildEndOfDaySummaryText(
   steps: DailyStepRecord[],
   nowHHMM: string,
   dateLabel = formatDateBR(todayLocal()),
-  companyName?: string | null
+  companyName?: string | null,
+  options?: { overdueEnabled?: boolean }
 ): string {
-  const stats = computeDailyProgress(steps, nowHHMM);
+  const overdueEnabled = options?.overdueEnabled ?? true;
+  const stats = computeDailyProgress(steps, nowHHMM, { overdueEnabled });
   const resolvedCompany = resolveCompanyDisplayName(companyName);
   const doneLines = steps
     .filter((s) => s.status === 'concluida')
@@ -220,7 +237,12 @@ export function buildEndOfDaySummaryText(
   const pendingLines = steps
     .filter((s) => s.status !== 'concluida')
     .map((s) => {
-      const icon = s.status === 'pulada' ? '⏭️' : isStepOverdue(s, nowHHMM) ? '🔴' : '⏳';
+      const icon =
+        s.status === 'pulada'
+          ? '⏭️'
+          : overdueEnabled && isStepOverdue(s, nowHHMM)
+          ? '🔴'
+          : '⏳';
       const extra = s.status === 'pulada' && s.justificativaPulo ? ` (Pulado: ${s.justificativaPulo})` : '';
       return `${icon} ${s.numero}. ${s.titulo}${extra}`;
     });

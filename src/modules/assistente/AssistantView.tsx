@@ -362,8 +362,8 @@ export const AssistantView: React.FC<{
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="semana" tick={{ fontSize: 11, fill: '#526082' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#526082' }} />
+                    <XAxis dataKey="semana" tick={{ fontSize: 12, fill: '#526082' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#526082' }} />
                     <Tooltip />
                     <Bar dataKey="Confirmado" stackId="a" fill="#163BB8" radius={[0, 0, 0, 0]} />
                     <Bar dataKey="Projetado" stackId="a" fill="#93C5FD" radius={[4, 4, 0, 0]} />

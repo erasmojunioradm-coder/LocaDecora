@@ -490,7 +490,7 @@ export const SalonLayoutView: React.FC<{
                       <text
                         x={cx}
                         y={cy + 10}
-                        fontSize={8.5}
+                        fontSize={9.5}
                         fill="#526082"
                         textAnchor="middle"
                         pointerEvents="none"

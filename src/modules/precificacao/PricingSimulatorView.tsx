@@ -585,12 +585,12 @@ export const PricingSimulatorView: React.FC<{
                       layout="vertical"
                       margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
                     >
-                      <XAxis type="number" tickFormatter={(v) => `R$${v}`} tick={{ fontSize: 11 }} />
+                      <XAxis type="number" tickFormatter={(v) => `R$${v}`} tick={{ fontSize: 12 }} />
                       <YAxis
                         type="category"
                         dataKey="name"
                         width={125}
-                        tick={{ fontSize: 11, fill: '#2E3D66' }}
+                        tick={{ fontSize: 12, fill: '#2E3D66' }}
                       />
                       <Tooltip
                         formatter={(val) => [`R$ ${Number(val).toLocaleString('pt-BR')}`, 'Valor']}

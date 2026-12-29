@@ -39,6 +39,16 @@ import { SALON_STORAGE_KEY, useSalonStore } from '../src/modules/salao2d/salonSt
 import { ASSISTANT_STORAGE_KEY, useAssistantStore } from '../src/modules/assistente/assistantStore';
 import { useVitrineStore } from '../src/modules/vitrine/vitrineStore';
 import { useWhatsAppStore } from '../src/modules/whatsapp/whatsappStore';
+import {
+  CALCULATOR_STORAGE_KEY,
+  useCalculatorStore,
+} from '../src/modules/calculadora/calculatorStore';
+import { useCustomersStore } from '../src/modules/clientes/customersStore';
+import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
+import {
+  computeDailyProgress,
+  hasOperationalActivity,
+} from '../src/modules/operacao/operationHelpers';
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
@@ -431,5 +441,137 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
 
     const savedQuotes = JSON.parse(memory.map.get('locadecora_orcamentos_v1') || '[]');
     expect(savedQuotes.some((q: { id: string }) => q.id === quote.id)).toBe(true);
+  });
+
+  it('limpa simulações da calculadora ligadas a demo, sanitiza cartões e evita falso atraso sem operação ativa', async () => {
+    useCustomersStore.getState().resetDemoCustomers();
+    useCatalogStore.getState().resetDemoCatalog();
+    const demoCustomer = useCustomersStore.getState().customers.find((c) => c.demonstracao === true);
+    const demoProduct = useCatalogStore.getState().items.find((i) => i.demonstracao === true);
+    expect(demoCustomer).toBeTruthy();
+    expect(demoProduct).toBeTruthy();
+
+    const baseInput = {
+      eventoTipo: 'casamento' as const,
+      formatoMesas: 'banquete_redondo' as const,
+      lugaresPorMesa: 8 as const,
+      convidados: 100,
+      criancas: 0,
+      incluirTextil: true,
+      incluirLoucas: true,
+      incluirBuffet: true,
+      incluirBar: false,
+      incluirDecoracao: false,
+      margemSegurancaPercent: 10,
+      dataRetirada: '2027-02-01',
+      dataEvento: '2027-02-02',
+      dataDevolucao: '2027-02-04',
+      incluirFrete: false,
+      freteCents: 0,
+      descontoPercent: 0,
+    };
+
+    useCalculatorStore.getState().resetDemoCalculator();
+    const demoSimByCustomer = useCalculatorStore.getState().saveSimulation({
+      titulo: 'Simulação Cliente Demo',
+      clienteNome: demoCustomer!.nome,
+      input: baseInput,
+      overridesQty: {},
+      overridesProductId: {},
+      totalEstimadoCents: 100000,
+      totalPecas: 50,
+    });
+    const demoSimByProduct = useCalculatorStore.getState().saveSimulation({
+      titulo: 'Simulação Produto Demo',
+      clienteNome: 'Cliente em consulta',
+      input: baseInput,
+      overridesQty: {},
+      overridesProductId: { mesas: demoProduct!.id },
+      totalEstimadoCents: 120000,
+      totalPecas: 60,
+    });
+    const realSim = useCalculatorStore.getState().saveSimulation({
+      titulo: 'Simulação Real',
+      clienteNome: 'Cliente Real VIP',
+      input: baseInput,
+      overridesQty: {},
+      overridesProductId: { mesas: 'prd-real-exclusivo' },
+      totalEstimadoCents: 200000,
+      totalPecas: 80,
+    });
+
+    // Etapa 1 com dados demo de fábrica + etapa 4 preenchida manualmente em operação real
+    useOperationStore.setState((s) => ({
+      dailySteps: s.dailySteps.map((step) => {
+        if (step.id === 'step-1') {
+          return {
+            ...step,
+            responsavel: 'Carlos Lima',
+            status: 'concluida' as const,
+            iniciadoEm: '07:30',
+            concluidoEm: '07:45',
+          };
+        }
+        if (step.id === 'step-4') {
+          return {
+            ...step,
+            responsavel: 'Equipe Real Loja',
+            status: 'em_andamento' as const,
+            iniciadoEm: '10:40',
+          };
+        }
+        return step;
+      }),
+      cardsByRentalId: {
+        ...s.cardsByRentalId,
+        'loc-real-sanitize': {
+          rentalId: 'loc-real-sanitize',
+          stage: 'separando',
+          responsavel: 'Carlos Lima',
+          motorista: 'Marcos Alves',
+          veiculo: 'Fiorino Branca (ABC-1D23)',
+          separador: 'Carlos Lima',
+          conferente: 'Ana Paula',
+          conferenciaDuplaAtiva: true,
+          pickedByLine: {},
+          checkedByLine: {},
+          missingLines: {},
+          vehicleChecklist: [],
+          cargoPhotos: [],
+          setupPhotos: [],
+          history: [],
+        },
+      },
+    }));
+
+    expect(previewDemoCleanup().calculadora).toBe(2);
+    await purgeAllDemoData();
+
+    const savedCalc = JSON.parse(memory.map.get(CALCULATOR_STORAGE_KEY) || '{}');
+    expect(savedCalc.saved.some((s: { id: string }) => s.id === demoSimByCustomer.id)).toBe(false);
+    expect(savedCalc.saved.some((s: { id: string }) => s.id === demoSimByProduct.id)).toBe(false);
+    expect(savedCalc.saved.some((s: { id: string }) => s.id === realSim.id)).toBe(true);
+
+    const savedOp = JSON.parse(memory.map.get('locadecora_operacao_v1') || '{}');
+    const step1 = savedOp.dailySteps.find((s: { id: string }) => s.id === 'step-1');
+    const step4 = savedOp.dailySteps.find((s: { id: string }) => s.id === 'step-4');
+    expect(step1.status).toBe('pendente');
+    expect(step1.responsavel).toBe('');
+    expect(step4.status).toBe('em_andamento');
+    expect(step4.responsavel).toBe('Equipe Real Loja');
+
+    const sanitizedCard = savedOp.cardsByRentalId['loc-real-sanitize'];
+    expect(sanitizedCard.responsavel).toBe('');
+    expect(sanitizedCard.motorista).toBe('');
+    expect(sanitizedCard.separador).toBe('');
+    expect(sanitizedCard.conferente).toBe('');
+    expect(sanitizedCard.veiculo).toBe('');
+
+    // Sem locações ativas e com todas as etapas pendentes, não gera falso atraso
+    useOperationStore.getState().resetDemoOperation();
+    const freshSteps = useOperationStore.getState().dailySteps;
+    expect(hasOperationalActivity(freshSteps, 0)).toBe(false);
+    expect(computeDailyProgress(freshSteps, '22:00', { overdueEnabled: false }).overdue).toBe(0);
+    expect(freshSteps.every((s) => s.status === 'pendente' && s.responsavel === '')).toBe(true);
   });
 });

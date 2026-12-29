@@ -137,11 +137,11 @@ export default function App() {
     return (
       <div className="w-screen h-screen flex flex-col items-center justify-center bg-[#071342] text-white">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2554E8] to-[#122B88] flex items-center justify-center shadow-lg border border-white/20">
-            <span className="text-white font-black tracking-wider text-sm font-['Playfair_Display']">LD</span>
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#122E92] to-[#0A1A5C] flex items-center justify-center shadow-lg border border-[#E6C983]/80">
+            <span className="text-[#FFF0C4] font-bold tracking-wider text-[0.9rem] font-serif">LD</span>
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-white font-['Playfair_Display']">
+            <h1 className="text-[1.25rem] font-bold tracking-tight text-[#FFF2CC] font-serif">
               {BRAND_CONFIG.productName}
             </h1>
             <p className="text-[0.7rem] text-[#8EA3D8] tracking-widest uppercase">

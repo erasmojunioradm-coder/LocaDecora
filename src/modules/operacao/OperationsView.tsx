@@ -41,6 +41,7 @@ import {
   computeStepDynamicSummary,
   deriveInitialStageFromRental,
   getNextStage,
+  hasOperationalActivity,
   isStepOverdue,
 } from './operationHelpers';
 import { OperationCardModal } from './OperationCardModal';
@@ -91,11 +92,19 @@ export const OperationsView: React.FC<{
   const todayIso = todayLocal();
   const todayBr = formatDateBR(todayIso);
   const nowHHMM = useMemo(() => getCurrentHHMM(), []);
-  const progress = useMemo(() => computeDailyProgress(dailySteps, nowHHMM), [dailySteps, nowHHMM]);
-
   const activeRentals = useMemo(
     () => rentals.filter((r) => r.status !== 'cancelada'),
     [rentals]
+  );
+
+  const overdueEnabled = useMemo(
+    () => hasOperationalActivity(dailySteps, activeRentals.length),
+    [dailySteps, activeRentals.length]
+  );
+
+  const progress = useMemo(
+    () => computeDailyProgress(dailySteps, nowHHMM, { overdueEnabled }),
+    [dailySteps, nowHHMM, overdueEnabled]
   );
 
   const stageOf = (r: RentalContract): OperationStageId =>
@@ -145,8 +154,8 @@ export const OperationsView: React.FC<{
   const selectedCard = selectedRental ? cardsByRentalId[selectedRental.id] ?? null : null;
 
   const summaryText = useMemo(
-    () => buildEndOfDaySummaryText(dailySteps, nowHHMM, todayBr, companyName),
-    [dailySteps, nowHHMM, todayBr, companyName]
+    () => buildEndOfDaySummaryText(dailySteps, nowHHMM, todayBr, companyName, { overdueEnabled }),
+    [dailySteps, nowHHMM, todayBr, companyName, overdueEnabled]
   );
 
   const handleOpenCard = (rental: RentalContract) => {
@@ -266,7 +275,7 @@ export const OperationsView: React.FC<{
 
           <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
             {dailySteps.map((step) => {
-              const overdue = isStepOverdue(step, nowHHMM);
+              const overdue = overdueEnabled && isStepOverdue(step, nowHHMM);
               const dynamicSummary = computeStepDynamicSummary(step.numero, {
                 rentals,
                 cardsByRentalId,
@@ -514,7 +523,7 @@ export const OperationsView: React.FC<{
                         ))}
 
                       {colRentals.length === 0 && (!isHigienizacao || pendingMaintenance.length === 0) && (
-                        <p className="text-[0.68rem] text-[#A29EBF] text-center py-4">Vazio</p>
+                        <p className="text-[0.68rem] text-[#64748B] text-center py-4">Vazio</p>
                       )}
                     </div>
                   </div>
@@ -638,7 +647,7 @@ export const OperationsView: React.FC<{
       >
         <div className="rounded-xl border border-[#DCE3F2] overflow-hidden">
           <table className="w-full text-[0.78rem]">
-            <thead className="bg-[#F6F5FC] text-[#445275]">
+            <thead className="bg-[#F1F5FC] text-[#445275]">
               <tr>
                 <th className="px-3 py-2 text-left">Pessoa</th>
                 <th className="px-3 py-2 text-center">Ativas</th>
@@ -693,20 +702,20 @@ export const OperationsView: React.FC<{
 
       {/* Full-screen read-only Warehouse display mode ("Tela da equipe") */}
       {teamScreenOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F0C24] text-white p-6 flex flex-col gap-5 overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-[#071342] text-white p-6 flex flex-col gap-5 overflow-hidden">
           <div className="flex items-center justify-between border-b border-white/15 pb-4 shrink-0">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-[#DFBC72]">
+              <h1 className="text-[1.85rem] font-extrabold tracking-tight text-[#DFBC72]">
                 {BRAND_CONFIG.shortName} · Tela da Equipe (Depósito)
               </h1>
-              <p className="text-lg text-white/75 mt-1">
+              <p className="text-[1.1rem] text-white/75 mt-1">
                 Progresso do dia: <strong className="text-white">{progress.percent}%</strong> · {progress.overdue} atrasada(s) · Modo leitura
               </p>
             </div>
             <button
               type="button"
               onClick={() => setTeamScreenOpen(false)}
-              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[0.9rem] font-bold inline-flex items-center gap-2 cursor-pointer"
             >
               <X className="w-4 h-4" />
               Sair
@@ -715,9 +724,9 @@ export const OperationsView: React.FC<{
 
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-5 overflow-hidden">
             <div className="rounded-2xl bg-white/5 border border-white/10 p-5 overflow-y-auto space-y-3">
-              <h2 className="text-xl font-bold text-[#DFBC72]">Etapas de hoje</h2>
+              <h2 className="text-[1.25rem] font-bold text-[#DFBC72]">Etapas de hoje</h2>
               {dailySteps.map((s) => {
-                const overdue = isStepOverdue(s, nowHHMM);
+                const overdue = overdueEnabled && isStepOverdue(s, nowHHMM);
                 return (
                   <div
                     key={s.id}
@@ -729,10 +738,10 @@ export const OperationsView: React.FC<{
                         : 'bg-white/5 border border-white/10'
                     }`}
                   >
-                    <span className="text-lg font-semibold">
+                    <span className="text-[1.1rem] font-semibold">
                       {s.numero}. {s.titulo}
                     </span>
-                    <span className="text-base font-bold ld-tabular shrink-0">
+                    <span className="text-[1rem] font-bold ld-tabular shrink-0">
                       {s.horario} ·{' '}
                       {s.status === 'concluida'
                         ? 'OK'
@@ -748,7 +757,7 @@ export const OperationsView: React.FC<{
             </div>
 
             <div className="rounded-2xl bg-white/5 border border-white/10 p-5 overflow-y-auto space-y-3">
-              <h2 className="text-xl font-bold text-[#DFBC72]">Pedidos em operação</h2>
+              <h2 className="text-[1.25rem] font-bold text-[#DFBC72]">Pedidos em operação</h2>
               {activeRentals.map((r) => {
                 const col = OPERATION_COLUMNS.find((c) => c.id === stageOf(r));
                 return (
@@ -757,14 +766,14 @@ export const OperationsView: React.FC<{
                     className="rounded-xl px-4 py-3 bg-white/5 border border-white/10 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-lg font-bold truncate">
+                      <p className="text-[1.1rem] font-bold truncate">
                         {r.numero} · {r.clienteNome}
                       </p>
-                      <p className="text-sm text-white/70 truncate">
+                      <p className="text-[0.9rem] text-white/70 truncate">
                         {r.horaEvento} · {r.localEvento}
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-[#163BB8] text-white text-sm font-bold shrink-0">
+                    <span className="px-3 py-1 rounded-full bg-[#163BB8] text-white text-[0.9rem] font-bold shrink-0">
                       {col?.shortLabel}
                     </span>
                   </div>

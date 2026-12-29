@@ -313,7 +313,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {hasBadge &&
                     (collapsed ? (
                       <span
-                        className={`absolute top-0.5 right-0.5 min-w-[1.02rem] h-[1.02rem] px-1 rounded-full text-white text-[0.58rem] font-bold flex items-center justify-center leading-none ld-tabular ring-1 ${
+                        className={`absolute top-0 right-0 min-w-[1.12rem] h-[1.12rem] px-1 rounded-full text-white text-[0.58rem] font-bold flex items-center justify-center leading-none ld-tabular ring-1 ${
                           isLight ? 'ring-white' : 'ring-[#0F246E]'
                         }`}
                         style={{

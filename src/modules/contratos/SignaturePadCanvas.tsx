@@ -103,7 +103,7 @@ export const SignaturePadCanvas: React.FC<SignaturePadCanvasProps> = ({
           Limpar
         </button>
       </div>
-      <div className="relative rounded-xl border border-dashed border-[#C7C2E4] bg-[#F5F8FE] overflow-hidden">
+      <div className="relative rounded-xl border border-dashed border-[#B9C7E6] bg-[#F5F8FE] overflow-hidden">
         {!hasStroke && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[0.72rem] text-[#7C88A8]">
             Assine aqui com o mouse ou dedo

@@ -546,10 +546,10 @@ export function buildOpenGraphSvg1200x630(input: {
     `<rect x="56" y="56" width="1088" height="518" rx="28" fill="none" stroke="#DFBC72" stroke-opacity="0.45" stroke-width="2"/>` +
     `<text x="104" y="140" fill="#DFBC72" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3">${escapeHtml(input.eyebrow.toUpperCase())}</text>` +
     `<text x="104" y="258" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="700">${escapeHtml(input.title.slice(0, 36))}</text>` +
-    `<text x="104" y="332" fill="#D5D0EA" font-family="system-ui, sans-serif" font-size="28">${escapeHtml(input.subtitle.slice(0, 68))}</text>` +
+    `<text x="104" y="332" fill="#D6E1FB" font-family="system-ui, sans-serif" font-size="28">${escapeHtml(input.subtitle.slice(0, 68))}</text>` +
     `<rect x="104" y="438" width="380" height="64" rx="14" fill="${safeAccent}"/>` +
     `<text x="136" y="480" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="24" font-weight="700">Pedir orçamento no WhatsApp</text>` +
-    `<text x="104" y="544" fill="#9E96C0" font-family="system-ui, sans-serif" font-size="22">${escapeHtml(input.siteTitle)}</text>` +
+    `<text x="104" y="544" fill="#A7B5DC" font-family="system-ui, sans-serif" font-size="22">${escapeHtml(input.siteTitle)}</text>` +
     `</svg>`
   );
 }

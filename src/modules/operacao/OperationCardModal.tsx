@@ -68,7 +68,10 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
   const [tab, setTab] = useState<CardTab>('separacao');
   const [scanInput, setScanInput] = useState('');
   const [missingNoteByLine, setMissingNoteByLine] = useState<Record<string, string>>({});
-  const [deliveryTime, setDeliveryTime] = useState('13:30');
+  const [deliveryTime, setDeliveryTime] = useState(() => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  });
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [collectionNotes, setCollectionNotes] = useState('');
   const [hasDrawnSig, setHasDrawnSig] = useState(false);
@@ -323,7 +326,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
             <div className="max-h-[42vh] overflow-y-auto space-y-3 pr-1">
               {groupedByLocation.map(([local, rows]) => (
                 <div key={local} className="rounded-xl border border-[#DCE3F2] overflow-hidden">
-                  <div className="px-3 py-1.5 bg-[#F6F5FC] text-[0.72rem] font-bold text-[#0E1A3B] flex items-center justify-between">
+                  <div className="px-3 py-1.5 bg-[#F1F5FC] text-[0.72rem] font-bold text-[#0E1A3B] flex items-center justify-between">
                     <span>Local no depósito: {local}</span>
                     <span className="text-[#526082]">{rows.length} item(ns)</span>
                   </div>
@@ -348,7 +351,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                             className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
                               done
                                 ? 'bg-[#15803D] border-[#15803D] text-white'
-                                : 'border-[#D5D1EC] bg-white'
+                                : 'border-[#CED8EC] bg-white'
                             }`}
                             aria-label="Marcar item separado"
                           >
@@ -481,7 +484,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
 
             <div className="rounded-xl border border-[#DCE3F2] overflow-hidden max-h-[38vh] overflow-y-auto">
               <table className="w-full text-[0.76rem]">
-                <thead className="bg-[#F6F5FC] text-[#445275]">
+                <thead className="bg-[#F1F5FC] text-[#445275]">
                   <tr>
                     <th className="px-3 py-2 text-left">Item</th>
                     <th className="px-3 py-2 text-center">Pedido</th>
@@ -669,7 +672,7 @@ export const OperationCardModal: React.FC<OperationCardModalProps> = ({
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
                   onPointerLeave={handlePointerUp}
-                  className="w-full h-[110px] rounded-xl border border-dashed border-[#C7C2E4] bg-[#F5F8FE] touch-none cursor-crosshair"
+                  className="w-full h-[110px] rounded-xl border border-dashed border-[#B9C7E6] bg-[#F5F8FE] touch-none cursor-crosshair"
                 />
                 {card.deliverySignature && !hasDrawnSig && (
                   <p className="text-[0.68rem] text-[#15803D] mt-1 font-semibold">

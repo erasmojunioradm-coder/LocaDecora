@@ -24,7 +24,11 @@ import {
   isOptionHoldActiveAndValid,
 } from '../locacao/rentalAvailabilityEngine';
 import type { RentalContract } from '../locacao/types';
-import { deriveInitialStageFromRental, isStepOverdue } from '../operacao/operationHelpers';
+import {
+  deriveInitialStageFromRental,
+  hasOperationalActivity,
+  isStepOverdue,
+} from '../operacao/operationHelpers';
 import type { DailyStepRecord, RentalOperationCardState } from '../operacao/types';
 import type { QuoteRecord } from '../orcamentos/types';
 import type { PdvSale } from '../pdv/types';
@@ -441,7 +445,10 @@ export function computeDashboardSnapshot(input: DashboardSourceInput): Dashboard
   const overdueReturns = input.rentals.filter(
     (r) => (r.status === 'na_rua' || r.status === 'aguardando_devolucao') && r.dataDevolucaoPrevista < today
   ).length;
-  const overdueSteps = input.dailySteps.filter((s) => isStepOverdue(s, nowHHMM)).length;
+  const activeRentalsCount = input.rentals.filter((r) => r.status !== 'cancelada').length;
+  const overdueSteps = hasOperationalActivity(input.dailySteps, activeRentalsCount)
+    ? input.dailySteps.filter((s) => isStepOverdue(s, nowHHMM)).length
+    : 0;
 
   const issues: string[] = [];
   if (openErrors > 0) issues.push(`${openErrors} erro(s) pendente(s)`);

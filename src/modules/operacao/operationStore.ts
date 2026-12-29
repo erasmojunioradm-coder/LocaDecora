@@ -117,7 +117,7 @@ function loadState(): PersistedOperationState {
     };
   }
   return {
-    dailySteps: DEFAULT_DAILY_STEPS,
+    dailySteps: DEFAULT_DAILY_STEPS.map((s) => ({ ...s })),
     cardsByRentalId: {},
   };
 }
@@ -458,7 +458,7 @@ export const useOperationStore = create<OperationStoreState>((set, get) => ({
 
   resetDemoOperation: () => {
     const fresh: PersistedOperationState = {
-      dailySteps: DEFAULT_DAILY_STEPS,
+      dailySteps: DEFAULT_DAILY_STEPS.map((s) => ({ ...s })),
       cardsByRentalId: {},
     };
     saveState(fresh);

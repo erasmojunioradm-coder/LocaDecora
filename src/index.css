@@ -41,7 +41,7 @@
 }
 
 html {
-  font-size: clamp(13.5px, min(calc(100vw / 94), calc(100vh / 53)), 29px);
+  font-size: clamp(14.5px, min(calc(100vw / 94), calc(100vh / 53)), 29px);
   font-family: var(--font-sans);
   color: var(--text-main);
   background-color: var(--bg-app);
@@ -266,7 +266,10 @@ body,
 
 /* Ajuste tipográfico em tela para melhorar leitura de micro-textos sem inflar caixas, espaçamentos ou causar barras de rolagem */
 @media screen {
+  .text-\[0\.58rem\] { font-size: 0.66rem; }
+  .text-\[0\.6rem\]  { font-size: 0.68rem; }
   .text-\[0\.62rem\] { font-size: 0.70rem; }
+  .text-\[0\.63rem\] { font-size: 0.71rem; }
   .text-\[0\.64rem\] { font-size: 0.72rem; }
   .text-\[0\.65rem\] { font-size: 0.73rem; }
   .text-\[0\.66rem\] { font-size: 0.74rem; }
@@ -285,9 +288,11 @@ body,
   .text-\[0\.79rem\] { font-size: 0.87rem; }
   .text-\[0\.8rem\]  { font-size: 0.88rem; }
   .text-\[0\.82rem\] { font-size: 0.89rem; }
+  .text-\[0\.83rem\] { font-size: 0.895rem; }
   .text-\[0\.84rem\] { font-size: 0.90rem; }
   .text-\[0\.85rem\] { font-size: 0.91rem; }
   .text-\[0\.86rem\] { font-size: 0.92rem; }
+  .text-\[0\.88rem\] { font-size: 0.93rem; }
 }
 
 /* Modal / toast subtle entrance */

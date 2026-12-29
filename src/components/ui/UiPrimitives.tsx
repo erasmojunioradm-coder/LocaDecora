@@ -256,7 +256,7 @@ export const UiToastContainer: React.FC<{
   if (toasts.length === 0) return null;
 
   return (
-    <div className="ld-no-print fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-[22rem] pointer-events-none">
+    <div className="ld-no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-max max-w-[calc(100vw-2rem)] sm:max-w-[26rem] pointer-events-none">
       {toasts.map((toast) => {
         const Icon =
           toast.tone === 'success'

@@ -363,7 +363,7 @@ export const ReportsView: React.FC<{
                   setCustomStart(e.target.value);
                   setPage(1);
                 }}
-                className="text-[#0E1A3B] focus:outline-none"
+                className="text-[#0E1A3B] rounded focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#163BB8]"
               />
               <span className="text-[#7C88A8]">até</span>
               <input
@@ -374,7 +374,7 @@ export const ReportsView: React.FC<{
                   setCustomEnd(e.target.value);
                   setPage(1);
                 }}
-                className="text-[#0E1A3B] focus:outline-none"
+                className="text-[#0E1A3B] rounded focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#163BB8]"
               />
             </div>
           )}
@@ -550,8 +550,8 @@ export const ReportsView: React.FC<{
                     {report.chartType === 'area' ? (
                       <AreaChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
-                        <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
                         <Tooltip
                           contentStyle={{
                             borderRadius: '10px',
@@ -575,8 +575,8 @@ export const ReportsView: React.FC<{
                     ) : (
                       <BarChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
-                        <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 11, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
                         <Tooltip
                           contentStyle={{
                             borderRadius: '10px',

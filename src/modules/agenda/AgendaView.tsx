@@ -575,7 +575,7 @@ export const AgendaView: React.FC<{
 
         {/* Painel lateral de detalhes */}
         {selectedItem && (
-          <UiCard className="w-[20rem] shrink-0 p-4 flex flex-col gap-3 overflow-auto">
+          <UiCard className="w-full lg:w-[20rem] shrink-0 p-4 flex flex-col gap-3 overflow-auto">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <UiStatusTag label={selectedItem.statusLabel} bg={selectedItem.colorBg} color={selectedItem.colorText} />

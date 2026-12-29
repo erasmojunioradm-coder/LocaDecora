@@ -251,8 +251,8 @@ export const FinanceSummaryTab: React.FC<{
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" />
-                <XAxis dataKey="dia" tick={{ fontSize: 11, fill: '#526082' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#526082' }} />
+                <XAxis dataKey="dia" tick={{ fontSize: 12, fill: '#526082' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#526082' }} />
                 <Tooltip
                   formatter={(value: unknown) =>
                     typeof value === 'number'
@@ -475,8 +475,8 @@ export const FinanceCashFlowTab: React.FC<{
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#526082' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#526082' }} />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#526082' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#526082' }} />
                 <Tooltip
                   formatter={(v: unknown) =>
                     typeof v === 'number'

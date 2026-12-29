@@ -561,7 +561,7 @@ export const CalculatorView: React.FC<{
                 label="Nome da simulação"
                 value={simTitulo}
                 onChange={(e) => setSimTitulo(e.target.value)}
-                placeholder="Ex.: Casamento Mariana 150 conv."
+                placeholder="Ex.: Casamento 150 convidados"
               />
 
               <div className="flex gap-2">

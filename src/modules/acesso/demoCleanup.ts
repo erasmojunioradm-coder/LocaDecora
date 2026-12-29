@@ -32,6 +32,7 @@ import { ASSISTANT_STORAGE_KEY, useAssistantStore } from '../assistente/assistan
 import { LOYALTY_STORAGE_KEY, useLoyaltyStore } from '../fidelizacao/loyaltyStore';
 import { FINANCE_GOALS_STORAGE_KEY, useFinanceGoalsStore } from '../financeiro/financeGoalsStore';
 import { useVitrineStore } from '../vitrine/vitrineStore';
+import { CALCULATOR_STORAGE_KEY, useCalculatorStore } from '../calculadora/calculatorStore';
 import { useBackupStore } from '../backup/backupStore';
 import { useAccessStore } from './accessStore';
 import { useErrorStore } from '../erros/errorStore';
@@ -76,6 +77,14 @@ const DEMO_DAMAGE_RULE_IDS = new Set(['dr-1', 'dr-2', 'dr-3', 'dr-4', 'dr-5']);
 const DEMO_SUPPLIER_IDS = new Set(['forn-001', 'forn-002', 'forn-003']);
 const DEMO_LOCATION_IDS = new Set(['loc-1', 'loc-2', 'loc-3', 'loc-4']);
 const DEMO_LOGISTICS_VEHICLE_IDS = new Set(['veh-fiorino', 'veh-van', 'veh-caminhao']);
+const DEMO_VEHICLE_PLATES = new Set(['ABC-1D23', 'XYZ-4E56', 'GHI-7J89']);
+const DEMO_TEAM_NAMES = new Set([
+  'Responsável Exemplo',
+  'Carlos Lima',
+  'Marcos Alves',
+  'Ana Paula',
+  'Lucas Ferreira',
+]);
 
 export interface DemoCleanupPreviewItem {
   label: string;
@@ -103,6 +112,7 @@ export interface DemoCleanupPreview {
   fidelizacao?: number;
   metasFinanceiras?: number;
   assistente?: number;
+  calculadora?: number;
   vitrine?: number;
   estoque: number;
   operacao: number;
@@ -131,6 +141,7 @@ export interface PurgeResult {
   estoqueRemovidos: number;
   whatsappRemovidos: number;
   agendaRemovidos: number;
+  calculadoraRemovidos?: number;
   locacaoAvancadaRemovidos: number;
   backupId?: string;
 }
@@ -151,6 +162,12 @@ function computeDemoPartitions() {
   const realCustomers = customers.filter((c) => c.demonstracao !== true);
   const removedDemoCustomerIds = new Set(
     customers.filter((c) => c.demonstracao === true).map((c) => c.id)
+  );
+  const removedDemoCustomerNames = new Set(
+    customers
+      .filter((c) => c.demonstracao === true)
+      .map((c) => c.nome.trim().toLowerCase())
+      .filter(Boolean)
   );
 
   const catalogStore = useCatalogStore.getState();
@@ -286,32 +303,81 @@ function computeDemoPartitions() {
     (v) => !isDemoByIdOrFlag(v, DEMO_LOGISTICS_VEHICLE_IDS)
   );
 
+  const accessSnapshot = useAccessStore.getState();
+  const activeUserName = (
+    accessSnapshot.users.find((u) => u.id === accessSnapshot.currentUserId) ??
+    accessSnapshot.users[0]
+  )?.nome.trim();
+  const removedDemoUserNames = new Set(
+    accessSnapshot.users
+      .filter((u) => u.demonstracao === true && u.nome.trim() !== activeUserName)
+      .map((u) => u.nome.trim())
+  );
+  const isDemoTeamMemberName = (name: string): boolean => {
+    const trimmed = name.trim();
+    if (!trimmed) return false;
+    if (trimmed === activeUserName) return false;
+    return DEMO_TEAM_NAMES.has(trimmed) || removedDemoUserNames.has(trimmed);
+  };
+  const isDemoVehicleLabel = (label: string): boolean => {
+    const upper = label.toUpperCase();
+    for (const plate of DEMO_VEHICLE_PLATES) {
+      if (upper.includes(plate)) return true;
+    }
+    return false;
+  };
   const opStore = useOperationStore.getState();
+  const isFactoryDemoDailyStep = (s: (typeof opStore.dailySteps)[number]): boolean => {
+    if (isDemoTeamMemberName(s.responsavel)) return true;
+    if (s.id === 'step-1' && s.iniciadoEm === '07:30' && s.concluidoEm === '07:45') return true;
+    if (s.id === 'step-2' && s.iniciadoEm === '08:25' && s.concluidoEm === '09:15') return true;
+    if (s.id === 'step-3' && s.iniciadoEm === '09:35' && s.status === 'em_andamento') return true;
+    return false;
+  };
   const nextCardsByRentalId: typeof opStore.cardsByRentalId = {};
   let removedOpCards = 0;
+  let sanitizedOpCardRefs = 0;
   for (const [rentalId, card] of Object.entries(opStore.cardsByRentalId)) {
     if (removedDemoRentalIds.has(rentalId)) {
       removedOpCards += 1;
     } else {
-      nextCardsByRentalId[rentalId] = card;
+      const nextResp = isDemoTeamMemberName(card.responsavel) ? '' : card.responsavel;
+      const nextMotorista = isDemoTeamMemberName(card.motorista) ? '' : card.motorista;
+      const nextSeparador = isDemoTeamMemberName(card.separador) ? '' : card.separador;
+      const nextConferente = isDemoTeamMemberName(card.conferente) ? '' : card.conferente;
+      const nextVeiculo = isDemoVehicleLabel(card.veiculo) ? '' : card.veiculo;
+      const changed =
+        nextResp !== card.responsavel ||
+        nextMotorista !== card.motorista ||
+        nextSeparador !== card.separador ||
+        nextConferente !== card.conferente ||
+        nextVeiculo !== card.veiculo;
+      if (changed) sanitizedOpCardRefs += 1;
+      nextCardsByRentalId[rentalId] = changed
+        ? {
+            ...card,
+            responsavel: nextResp,
+            motorista: nextMotorista,
+            separador: nextSeparador,
+            conferente: nextConferente,
+            veiculo: nextVeiculo,
+          }
+        : card;
     }
   }
-  const cleanedDailySteps = opStore.dailySteps.map((s) => ({
-    ...s,
-    responsavel: '',
-    status: 'pendente' as const,
-    justificativaPulo: undefined,
-    iniciadoEm: undefined,
-    concluidoEm: undefined,
-  }));
-  const demoDailyStepsCount = opStore.dailySteps.filter(
-    (s) =>
-      s.status !== 'pendente' ||
-      Boolean(s.responsavel) ||
-      Boolean(s.justificativaPulo) ||
-      Boolean(s.iniciadoEm) ||
-      Boolean(s.concluidoEm)
-  ).length;
+  const cleanedDailySteps = opStore.dailySteps.map((s) =>
+    isFactoryDemoDailyStep(s)
+      ? {
+          ...s,
+          responsavel: '',
+          status: 'pendente' as const,
+          justificativaPulo: undefined,
+          iniciadoEm: undefined,
+          concluidoEm: undefined,
+        }
+      : s
+  );
+  const demoDailyStepsCount = opStore.dailySteps.filter(isFactoryDemoDailyStep).length;
 
   const waStore = useWhatsAppStore.getState();
   const realWaQueue = waStore.queue.filter((q) => !isDemoByIdOrFlag(q, DEMO_WA_QUEUE_IDS));
@@ -358,6 +424,16 @@ function computeDemoPartitions() {
   const assistantStore = useAssistantStore.getState();
   const isDemoWeeklyTarget = assistantStore.weeklyTargetCents === 600_000;
   const nextWeeklyTargetCents = isDemoWeeklyTarget ? 0 : assistantStore.weeklyTargetCents;
+
+  const calculatorStore = useCalculatorStore.getState();
+  const realCalculatorSaved = calculatorStore.saved.filter((sim) => {
+    const customerKey = sim.clienteNome.trim().toLowerCase();
+    if (customerKey && removedDemoCustomerNames.has(customerKey)) return false;
+    const linksDemoProduct = Object.values(sim.overridesProductId).some((pid) =>
+      removedDemoProductIds.has(pid)
+    );
+    return !linksDemoProduct;
+  });
 
   const vitrineStore = useVitrineStore.getState();
   const isDemoVitrinePhone = vitrineStore.config.whatsappNumber === '5511900000000';
@@ -452,6 +528,7 @@ function computeDemoPartitions() {
     opStore,
     nextCardsByRentalId,
     removedOpCards,
+    sanitizedOpCardRefs,
     cleanedDailySteps,
     demoDailyStepsCount,
     waStore,
@@ -474,6 +551,8 @@ function computeDemoPartitions() {
     assistantStore,
     isDemoWeeklyTarget,
     nextWeeklyTargetCents,
+    calculatorStore,
+    realCalculatorSaved,
     vitrineStore,
     isDemoVitrinePhone,
     cleanedVitrineWhatsapp,
@@ -530,7 +609,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     (p.stockStore.thirdPartyItems.length - p.realThirdPartyItems.length);
   const locaisEstoque = p.stockStore.locations.length - p.realLocations.length;
   const veiculos = p.logisticsStore.vehicles.length - p.realVehicles.length;
-  const operacao = p.removedOpCards;
+  const operacao = p.removedOpCards + p.sanitizedOpCardRefs;
   const etapasOperacao = p.demoDailyStepsCount;
   const whatsapp =
     p.waStore.queue.length -
@@ -548,6 +627,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     (p.loyaltyStore.adjustments.length - p.realAdjustments.length);
   const metasFinanceiras = (p.isDemoDefaultGoal ? 1 : 0) + p.removedCollectionLogsCount;
   const assistente = p.isDemoWeeklyTarget ? 1 : 0;
+  const calculadora = p.calculatorStore.saved.length - p.realCalculatorSaved.length;
   const vitrine =
     (p.isDemoVitrinePhone ? 1 : 0) + p.removedVitrineOverridesCount + p.removedVitrineHiddenCount;
   const usuarios = p.removableUsersCount;
@@ -580,6 +660,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     { label: 'Cupom / registros de fidelização de exemplo', count: fidelizacao },
     { label: 'Plantas de salão 2D de exemplo', count: salao2d },
     { label: 'Meta semanal padrão do Assistente Offline', count: assistente },
+    { label: 'Simulações da calculadora vinculadas a dados demo', count: calculadora },
     { label: 'Telefone padrão / destaques demo da Vitrine', count: vitrine },
     { label: 'Usuários de exemplo', count: usuarios },
     { label: 'Itens de exemplo na lixeira', count: lixeira },
@@ -615,6 +696,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     fidelizacao,
     salao2d,
     assistente,
+    calculadora,
     vitrine,
     usuarios,
     lixeira,
@@ -678,6 +760,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     estoqueRemovidos: preview.estoque,
     whatsappRemovidos: preview.whatsapp,
     agendaRemovidos: preview.agenda,
+    calculadoraRemovidos: preview.calculadora,
     locacaoAvancadaRemovidos: preview.locacaoAvancada,
     bancoRegistrosRemovidos: 0,
     backupId: backupRes.record.id,
@@ -874,6 +957,14 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   };
   useAssistantStore.setState(nextAssistant);
   writeStorageJson(ASSISTANT_STORAGE_KEY, nextAssistant);
+
+  // 13g2. Calculadora — remove simulações vinculadas a clientes ou produtos demo removidos
+  const nextCalculator = {
+    ratios: p.calculatorStore.ratios,
+    saved: p.realCalculatorSaved,
+  };
+  useCalculatorStore.setState(nextCalculator);
+  writeStorageJson(CALCULATOR_STORAGE_KEY, nextCalculator);
 
   // 13h. Vitrine — limpa telefone fictício padrão e overrides de produtos/kits/categorias removidos
   const nextVitrine = {

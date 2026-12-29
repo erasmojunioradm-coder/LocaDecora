@@ -8,6 +8,8 @@ import {
   QrCode,
   ShoppingCart,
   Sparkles,
+  Volume2,
+  VolumeX,
   Wrench,
 } from 'lucide-react';
 import {
@@ -23,6 +25,7 @@ import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useFinanceStore } from '../financeiro/financeStore';
+import { isPdvSoundEnabled, playPdvBeep, setPdvSoundEnabled } from '../pdv/pdvSound';
 import { useStockStore } from './stockStore';
 
 /* ---------- 5) INVENTÁRIO ---------- */
@@ -46,6 +49,7 @@ export const StockInventoryTab: React.FC<{
   const [reason, setReason] = useState('Divergência apurada em conferência física');
   const [confirmUncounted, setConfirmUncounted] = useState(false);
   const [cycTitle, setCycTitle] = useState('');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(isPdvSoundEnabled);
 
   const activeSession = inventorySessions[0] ?? null;
 
@@ -68,12 +72,16 @@ export const StockInventoryTab: React.FC<{
   const handleScan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSession) return;
-    const res = incrementCountByCode(activeSession.id, scanCode);
+    const trimmed = scanCode.trim();
+    if (!trimmed) return;
+    const res = incrementCountByCode(activeSession.id, trimmed);
     if (res.found) {
+      playPdvBeep('item');
       onNotify(`+1 contado em ${res.productName} (total contado: ${res.counted ?? 1})!`, 'success');
       setScanCode('');
     } else {
-      onNotify(`Código "${scanCode}" não encontrado nesta sessão (comparação exata).`, 'warning');
+      playPdvBeep('error');
+      onNotify(`Código "${trimmed}" não encontrado nesta sessão (comparação exata).`, 'warning');
     }
   };
 
@@ -133,6 +141,27 @@ export const StockInventoryTab: React.FC<{
             />
             <UiButton type="submit" size="sm" variant="secondary">
               +1 bip
+            </UiButton>
+            <UiButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Desativar som de bip' : 'Ativar som de bip'}
+              title={soundEnabled ? 'Som de bip ligado (clique para silenciar)' : 'Som de bip desligado (clique para ativar)'}
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                setPdvSoundEnabled(next);
+                if (next) playPdvBeep('item', true);
+              }}
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-3.5 h-3.5 text-[#15803D]" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5 text-[#7C88A8]" />
+              )}
+              <span className="hidden sm:inline">{soundEnabled ? 'Bip' : 'Mudo'}</span>
             </UiButton>
           </form>
         )}
@@ -244,14 +273,17 @@ export const StockInventoryTab: React.FC<{
                 }
                 onClick={() => {
                   if (!canAdjustStock) {
+                    playPdvBeep('error');
                     onNotify('Seu perfil não possui permissão para ajustar estoque.', 'warning');
                     return;
                   }
                   if (!reason.trim()) {
+                    playPdvBeep('error');
                     onNotify('Informe o motivo antes de aprovar o ajuste.', 'warning');
                     return;
                   }
                   if (sessionStats.counted === 0 && !confirmUncounted) {
+                    playPdvBeep('error');
                     onNotify(
                       'Bipe ou informe a contagem de ao menos um item (ou confirme ajuste dos não contados).',
                       'warning'
@@ -261,6 +293,7 @@ export const StockInventoryTab: React.FC<{
                   const adjusted = approveInventorySession(activeSession.id, reason, actorName, {
                     confirmUncounted,
                   });
+                  playPdvBeep('success');
                   const skippedNote =
                     !confirmUncounted && sessionStats.uncounted > 0
                       ? ` (${sessionStats.uncounted} não contado(s) mantidos sem alteração)`

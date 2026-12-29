@@ -133,7 +133,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <Zap className="w-3.5 h-3.5" />
           <span>Consulta rápida</span>
-          <kbd className="text-[0.68rem] px-1.5 py-0.5 rounded bg-white text-[#526082] border border-[#D4E0FA] font-mono">
+          <kbd className="hidden xl:inline text-[0.68rem] px-1.5 py-0.5 rounded bg-white text-[#526082] border border-[#D4E0FA] font-mono">
             F2
           </kbd>
         </button>
@@ -147,7 +147,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <Search className="w-3.5 h-3.5" />
           <span>Buscar</span>
           <span className="hidden 2xl:inline">em tudo</span>
-          <kbd className="text-[0.68rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
+          <kbd className="hidden xl:inline text-[0.68rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
             Ctrl+K
           </kbd>
         </button>
@@ -162,7 +162,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <HelpCircle className="w-3.5 h-3.5 text-[#163BB8]" />
             <span>Ajuda</span>
-            <kbd className="text-[0.68rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
+            <kbd className="hidden xl:inline text-[0.68rem] px-1.5 py-0.5 rounded bg-[#EEF3FA] text-[#526082] border border-[#D5DEEF] font-mono">
               F1
             </kbd>
           </button>
@@ -185,7 +185,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {alertsOpen && (
-            <div className="ld-popover-enter absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
+            <div className="ld-popover-enter absolute right-0 top-[calc(100%+0.5rem)] w-[24rem] max-w-[calc(100vw-2rem)] bg-white border border-[#DCE3F2] shadow-xl rounded-2xl overflow-hidden z-40">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#DCE3F2]">
                 <span className="text-[0.84rem] font-bold text-[#0E1A3B]">
                   Central de Alertas ({unreadCount} não lido(s))

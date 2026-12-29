@@ -659,7 +659,7 @@ export const ContractPrintPreviewModal: React.FC<{
                     )}
 
                     {(sigMethod === 'papel_anexado' || sigMethod === 'externa_govbr') && (
-                      <div className="rounded-xl border border-dashed border-[#C7C2E4] bg-[#F5F8FE] p-4 text-center space-y-2.5">
+                      <div className="rounded-xl border border-dashed border-[#B9C7E6] bg-[#F5F8FE] p-4 text-center space-y-2.5">
                         <FileUp className="w-7 h-7 mx-auto text-[#163BB8]" />
                         <p className="text-[0.76rem] font-semibold text-[#0E1A3B]">
                           {sigMethod === 'externa_govbr'
@@ -669,7 +669,7 @@ export const ContractPrintPreviewModal: React.FC<{
                         <p className="text-[0.68rem] text-[#526082]">
                           Dica: primeiro clique em &quot;Imprimir / PDF A4&quot;, colha a assinatura e anexe o arquivo aqui.
                         </p>
-                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#163BB8] text-white text-[0.75rem] font-semibold cursor-pointer hover:bg-[#4C22BA]">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#163BB8] text-white text-[0.75rem] font-semibold cursor-pointer hover:bg-[#102D94]">
                           <FileUp className="w-3.5 h-3.5" />
                           Selecionar arquivo assinado
                           <input

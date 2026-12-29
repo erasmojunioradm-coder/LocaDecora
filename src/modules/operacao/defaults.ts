@@ -14,19 +14,9 @@ export const OPERATION_COLUMNS: OperationColumnDef[] = [
   { id: 'finalizado', label: 'Finalizado', shortLabel: 'Finalizado', accentBg: '#DCFCE7', accentText: '#166534' },
 ];
 
-export const DEFAULT_TEAM_MEMBERS = [
-  'Responsável Exemplo',
-  'Carlos Lima',
-  'Marcos Alves',
-  'Ana Paula',
-  'Lucas Ferreira',
-];
+export const DEFAULT_TEAM_MEMBERS: string[] = [];
 
-export const DEFAULT_VEHICLES = [
-  'Fiorino Branca (ABC-1D23)',
-  'Van Ducato (XYZ-4E56)',
-  'Caminhão Baú 3/4 (GHI-7J89)',
-];
+export const DEFAULT_VEHICLES: string[] = [];
 
 export function createDefaultVehicleChecklist(): VehicleChecklistItem[] {
   return [
@@ -46,10 +36,8 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Abertura e conferência da agenda do dia',
     descricao: 'Revisar retiradas, entregas, devoluções e atrasos previstos para hoje.',
     horario: '07:30',
-    responsavel: 'Responsável Exemplo',
-    status: 'concluida',
-    iniciadoEm: '07:30',
-    concluidoEm: '07:45',
+    responsavel: '',
+    status: 'pendente',
   },
   {
     id: 'step-2',
@@ -57,10 +45,8 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Separação dos pedidos',
     descricao: 'Separar peças por local do depósito com conferência de quantidade.',
     horario: '08:30',
-    responsavel: 'Carlos Lima',
-    status: 'concluida',
-    iniciadoEm: '08:25',
-    concluidoEm: '09:15',
+    responsavel: '',
+    status: 'pendente',
   },
   {
     id: 'step-3',
@@ -68,9 +54,8 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Conferência',
     descricao: 'Validar pedidos em dupla (separador e conferente) e destacar faltas.',
     horario: '09:30',
-    responsavel: 'Ana Paula',
-    status: 'em_andamento',
-    iniciadoEm: '09:35',
+    responsavel: '',
+    status: 'pendente',
   },
   {
     id: 'step-4',
@@ -78,7 +63,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Carregamento',
     descricao: 'Conferir checklist por veículo e registrar fotos da carga.',
     horario: '10:30',
-    responsavel: 'Marcos Alves',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -87,7 +72,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Entregas e montagens',
     descricao: 'Realizar entregas no prazo, colher assinatura e fotografar montagem.',
     horario: '13:00',
-    responsavel: 'Marcos Alves',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -96,7 +81,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Coletas e desmontagens',
     descricao: 'Buscar peças de eventos encerrados com conferência rápida no local.',
     horario: '15:00',
-    responsavel: 'Lucas Ferreira',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -105,7 +90,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Recebimento e conferência de devoluções',
     descricao: 'Conferir retornos OK, quebras e perdas antes de liberar estoque.',
     horario: '16:00',
-    responsavel: 'Carlos Lima',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -114,7 +99,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Higienização e organização do depósito',
     descricao: 'Dar andamento na fila de lavagem, polimento e consertos.',
     horario: '16:45',
-    responsavel: 'Ana Paula',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -123,7 +108,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Atendimento e retorno de orçamentos',
     descricao: 'Responder mensagens pendentes e cobrar retorno de propostas.',
     horario: '17:15',
-    responsavel: 'Responsável Exemplo',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -132,7 +117,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Fechamento de caixa e financeiro do dia',
     descricao: 'Conferir entradas do PDV, sinais e saldos recebidos no dia.',
     horario: '18:00',
-    responsavel: 'Responsável Exemplo',
+    responsavel: '',
     status: 'pendente',
   },
   {
@@ -141,7 +126,7 @@ export const DEFAULT_DAILY_STEPS: DailyStepRecord[] = [
     titulo: 'Preparação do dia seguinte',
     descricao: 'Deixar pedidos de amanhã pré-separados e alinhar a equipe.',
     horario: '18:30',
-    responsavel: 'Carlos Lima',
+    responsavel: '',
     status: 'pendente',
   },
 ];

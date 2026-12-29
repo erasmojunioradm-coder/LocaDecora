@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Banknote,
+  Check,
+  Copy,
+  MessageCircle,
   Minus,
   PauseCircle,
   PlayCircle,
@@ -10,7 +14,10 @@ import {
   RotateCcw,
   Search,
   ShoppingCart,
+  Tag,
   Trash2,
+  Volume2,
+  VolumeX,
   Wallet,
 } from 'lucide-react';
 import {
@@ -21,6 +28,7 @@ import {
   UiSelect,
   UiStatusTag,
 } from '../../shared/ui';
+import { PixQrCodeSvg } from '../../shared/ui/PixQrCodeSvg';
 import {
   DEFAULT_COMPANY_DISPLAY_NAME,
   resolveCompanyDisplayName,
@@ -35,12 +43,19 @@ import {
   validateDiscount,
 } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
+import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { getPdvAvailableStock, usePdvStore } from './pdvStore';
+import { isPdvSoundEnabled, playPdvBeep, setPdvSoundEnabled } from './pdvSound';
+import { filterPdvProducts, resolvePdvScan } from './pdvSearch';
+import {
+  buildPdvReceiptWhatsAppText,
+  buildPdvReceiptWhatsAppUrl,
+} from './pdvReceiptWhatsApp';
 import type { PdvCartItem, PdvPaymentMethod, PdvSale } from './types';
 
 export const PdvView: React.FC<{
@@ -56,6 +71,7 @@ export const PdvView: React.FC<{
   const verifyUserPin = useAccessStore((s) => s.verifyUserPin);
   const requiresPin = usersCount > 0;
   const catalog = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm);
+  const customers = useCustomersStore((s) => s.customers);
   const rentals = useRentalsStore((s) => s.rentals);
   const rentalsOpen = rentals.filter((r) => r.saldoCents > 0);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
@@ -83,6 +99,9 @@ export const PdvView: React.FC<{
   const [clienteNome, setClienteNome] = useState('Consumidor balcão');
   const [descontoReais, setDescontoReais] = useState('0');
   const [notaExterna, setNotaExterna] = useState('');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(isPdvSoundEnabled);
+  const [editingDiscountId, setEditingDiscountId] = useState<string | null>(null);
+  const [editingDiscountText, setEditingDiscountText] = useState('');
 
   const canCloseRegister = useSensitivePermission('fecharCaixa');
   const maxDiscountPercent = useMaxDiscountPercent();
@@ -110,8 +129,11 @@ export const PdvView: React.FC<{
   const [payMethod2, setPayMethod2] = useState<PdvPaymentMethod>('credito');
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [payPart1Reais, setPayPart1Reais] = useState('0');
+  const [cashReceivedReais, setCashReceivedReais] = useState('');
+  const [pixCopied, setPixCopied] = useState(false);
 
   const [receiptSale, setReceiptSale] = useState<PdvSale | null>(null);
+  const [receiptPhone, setReceiptPhone] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rentalBalanceOpen, setRentalBalanceOpen] = useState(false);
   const [selectedRentalId, setSelectedRentalId] = useState(rentalsOpen[0]?.id ?? '');
@@ -127,18 +149,20 @@ export const PdvView: React.FC<{
     return map;
   }, [catalog, rentals, maintenanceOrders, optionHolds]);
 
-  const filteredProducts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return catalog
-      .filter((p) => !q || p.nome.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q))
-      .slice(0, 12);
-  }, [catalog, query]);
+  const filteredProducts = useMemo(
+    () => filterPdvProducts(catalog, query, 12),
+    [catalog, query]
+  );
 
-  const subtotalCents = cart.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade - i.descontoCents, 0);
+  const itemDiscountsCents = cart.reduce((s, i) => s + Math.max(0, i.descontoCents), 0);
   const grossSubtotalCents = cart.reduce((s, i) => s + i.valorUnitarioCents * i.quantidade, 0);
+  const subtotalCents = Math.max(0, grossSubtotalCents - itemDiscountsCents);
   const descontoCents = Math.round((Number(descontoReais.replace(',', '.')) || 0) * 100);
   const totalCents = Math.max(0, subtotalCents - Math.max(0, descontoCents));
-  const cartDiscountCheck = validateDiscount(descontoCents, grossSubtotalCents);
+  const cartDiscountCheck = validateDiscount(
+    itemDiscountsCents + Math.max(0, descontoCents),
+    grossSubtotalCents
+  );
 
   const validateCartStock = (itemsToCheck: PdvCartItem[]): string | null => {
     for (const item of itemsToCheck) {
@@ -161,10 +185,12 @@ export const PdvView: React.FC<{
 
     if (p.tipo !== 'servico') {
       if (avail <= 0) {
+        playPdvBeep('error');
         onNotify(`${p.nome} está sem estoque disponível para venda.`, 'warning');
         return;
       }
       if (currentQty + 1 > avail) {
+        playPdvBeep('error');
         onNotify(
           `Quantidade máxima disponível atingida (${avail} un) para ${p.nome}.`,
           'warning'
@@ -193,6 +219,7 @@ export const PdvView: React.FC<{
         },
       ];
     });
+    playPdvBeep('item');
   };
 
   const setCartItemQuantity = (productId: string, rawQty: number) => {
@@ -206,20 +233,59 @@ export const PdvView: React.FC<{
     if (!p) return;
     const avail = availableByProductId.get(p.id) ?? getPdvAvailableStock(p);
     if (p.tipo !== 'servico' && rounded > avail) {
+      playPdvBeep('error');
       onNotify(
         `Estoque insuficiente para ${p.nome}: máximo disponível é ${avail} un.`,
         'warning'
       );
       setCart((prev) =>
         prev
-          .map((i) => (i.productId === productId ? { ...i, quantidade: Math.max(0, avail) } : i))
+          .map((i) => {
+            if (i.productId !== productId) return i;
+            const nextQty = Math.max(0, avail);
+            return {
+              ...i,
+              quantidade: nextQty,
+              descontoCents: Math.min(i.descontoCents, i.valorUnitarioCents * nextQty),
+            };
+          })
           .filter((i) => i.quantidade > 0)
       );
       return;
     }
     setCart((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, quantidade: rounded } : i))
+      prev.map((i) =>
+        i.productId === productId
+          ? {
+              ...i,
+              quantidade: rounded,
+              descontoCents: Math.min(i.descontoCents, i.valorUnitarioCents * rounded),
+            }
+          : i
+      )
     );
+  };
+
+  const applyCartItemDiscount = (productId: string, rawText: string) => {
+    const trimmed = rawText.trim();
+    const parsed = trimmed === '' ? 0 : parseBRLToCents(trimmed);
+    if (parsed === null || parsed < 0) {
+      playPdvBeep('error');
+      onNotify('Informe um desconto válido em reais (ex.: 5,00).', 'warning');
+      return;
+    }
+    const target = cart.find((i) => i.productId === productId);
+    if (!target) return;
+    const maxItemCents = target.valorUnitarioCents * target.quantidade;
+    const clamped = Math.min(parsed, maxItemCents);
+    if (parsed > maxItemCents) {
+      onNotify(`Desconto ajustado ao valor máximo do item (${formatBRL(maxItemCents)}).`, 'info');
+    }
+    setCart((prev) =>
+      prev.map((i) => (i.productId === productId ? { ...i, descontoCents: clamped } : i))
+    );
+    setEditingDiscountId(null);
+    setEditingDiscountText('');
   };
 
   const openPaymentModal = () => {
@@ -236,6 +302,7 @@ export const PdvView: React.FC<{
       return;
     }
     setPayPart1Reais((totalCents / 100).toFixed(2));
+    setCashReceivedReais('');
     setPayOpen(true);
   };
 
@@ -351,9 +418,25 @@ export const PdvView: React.FC<{
     query,
   ]);
 
+  const splitPart1Cents = splitEnabled
+    ? Math.max(0, Math.min(totalCents, Math.round((Number(payPart1Reais.replace(',', '.')) || 0) * 100)))
+    : totalCents;
+  const splitPart2Cents = Math.max(0, totalCents - splitPart1Cents);
+  const showPixQr =
+    payMethod1 === 'pix' || (splitEnabled && payMethod2 === 'pix' && splitPart2Cents > 0);
+  const pixAmountCents = !splitEnabled
+    ? totalCents
+    : payMethod1 === 'pix' && payMethod2 === 'pix'
+    ? totalCents
+    : payMethod1 === 'pix'
+    ? splitPart1Cents
+    : payMethod2 === 'pix'
+    ? splitPart2Cents
+    : totalCents;
+
   const pixResult = buildPixBrCodeResult({
     chavePix: company.chavePix,
-    valorCents: totalCents,
+    valorCents: pixAmountCents,
     ref: 'LDPDV',
     merchantName:
       company.nomeFantasia?.trim() ||
@@ -363,21 +446,132 @@ export const PdvView: React.FC<{
     merchantAddressFallback: company.endereco,
   });
 
+  useEffect(() => {
+    setPixCopied(false);
+  }, [payOpen, pixAmountCents, payMethod1, payMethod2, splitEnabled]);
+
+  useEffect(() => {
+    if (!receiptSale) {
+      setReceiptPhone('');
+      return;
+    }
+    const targetName = receiptSale.clienteNome.trim().toLowerCase();
+    const matchedCustomer = customers.find(
+      (c) => !c.anonimizado && c.nome.trim().toLowerCase() === targetName
+    );
+    setReceiptPhone(matchedCustomer?.telefone || '');
+  }, [receiptSale, customers]);
+
+  const handleSendReceiptWhatsApp = () => {
+    if (!receiptSale) return;
+    const text = buildPdvReceiptWhatsAppText(
+      receiptSale,
+      resolveCompanyDisplayName(company.nomeFantasia),
+      printFooter
+    );
+    const url = buildPdvReceiptWhatsAppUrl(receiptPhone, text);
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+    onNotify(
+      receiptPhone.replace(/\D/g, '').length >= 10
+        ? 'Abrindo WhatsApp com o comprovante para o cliente.'
+        : 'Abrindo WhatsApp — escolha o contato para enviar o comprovante.',
+      'info'
+    );
+  };
+
+  const handleCopyPix = async () => {
+    if (!pixResult.ok) return;
+    try {
+      await navigator.clipboard?.writeText(pixResult.payload);
+      setPixCopied(true);
+      onNotify('Código Pix copia e cola copiado!', 'success');
+      window.setTimeout(() => setPixCopied(false), 2000);
+    } catch {
+      onNotify('Não foi possível copiar automaticamente. Selecione e copie o código.', 'warning');
+    }
+  };
+
+  const cashDueCents = !splitEnabled
+    ? payMethod1 === 'dinheiro'
+      ? totalCents
+      : 0
+    : (payMethod1 === 'dinheiro' ? splitPart1Cents : 0) +
+      (payMethod2 === 'dinheiro' && splitPart2Cents > 0 ? splitPart2Cents : 0);
+  const hasCashPayment = cashDueCents > 0;
+  const cashReceivedTrimmed = cashReceivedReais.trim();
+  const parsedCashReceivedCents =
+    cashReceivedTrimmed === '' ? cashDueCents : parseBRLToCents(cashReceivedTrimmed);
+  const cashReceivedInvalid =
+    hasCashPayment && cashReceivedTrimmed !== '' && parsedCashReceivedCents === null;
+  const cashShortageCents =
+    hasCashPayment && parsedCashReceivedCents !== null && parsedCashReceivedCents < cashDueCents
+      ? cashDueCents - parsedCashReceivedCents
+      : 0;
+  const cashChangeCents =
+    hasCashPayment && parsedCashReceivedCents !== null && parsedCashReceivedCents > cashDueCents
+      ? parsedCashReceivedCents - cashDueCents
+      : 0;
+  const quickCashBills = [2000, 5000, 10000, 20000].filter((cents) => cents > cashDueCents);
+
   const handleFinalizeSale = () => {
     const stockErr = validateCartStock(cart);
     if (stockErr) {
+      playPdvBeep('error');
       onNotify(stockErr, 'warning');
       setPayOpen(false);
       return;
     }
 
-    const part1 = splitEnabled
-      ? Math.min(totalCents, Math.round((Number(payPart1Reais.replace(',', '.')) || 0) * 100))
-      : totalCents;
-    const part2 = Math.max(0, totalCents - part1);
-    const pagamentos = splitEnabled && part2 > 0
-      ? [{ metodo: payMethod1, valorCents: part1 }, { metodo: payMethod2, valorCents: part2 }]
-      : [{ metodo: payMethod1, valorCents: totalCents }];
+    if (cashReceivedInvalid) {
+      playPdvBeep('error');
+      onNotify('Informe um valor recebido em dinheiro válido.', 'warning');
+      return;
+    }
+    if (cashShortageCents > 0) {
+      playPdvBeep('error');
+      onNotify(
+        `Valor recebido em dinheiro insuficiente. Faltam ${formatBRL(cashShortageCents)}.`,
+        'warning'
+      );
+      return;
+    }
+
+    const pagamentos =
+      splitEnabled && splitPart2Cents > 0
+        ? [
+            {
+              metodo: payMethod1,
+              valorCents:
+                payMethod1 === 'dinheiro' ? splitPart1Cents + cashChangeCents : splitPart1Cents,
+              ...(payMethod1 === 'dinheiro' && cashChangeCents > 0
+                ? { trocoCents: cashChangeCents }
+                : {}),
+            },
+            {
+              metodo: payMethod2,
+              valorCents:
+                payMethod1 !== 'dinheiro' && payMethod2 === 'dinheiro'
+                  ? splitPart2Cents + cashChangeCents
+                  : splitPart2Cents,
+              ...(payMethod1 !== 'dinheiro' && payMethod2 === 'dinheiro' && cashChangeCents > 0
+                ? { trocoCents: cashChangeCents }
+                : {}),
+            },
+          ]
+        : [
+            {
+              metodo: payMethod1,
+              valorCents:
+                payMethod1 === 'dinheiro' ? totalCents + cashChangeCents : totalCents,
+              ...(payMethod1 === 'dinheiro' && cashChangeCents > 0
+                ? { trocoCents: cashChangeCents }
+                : {}),
+            },
+          ];
 
     const res = completeSale({
       operador: actorName,
@@ -390,27 +584,30 @@ export const PdvView: React.FC<{
       notaExterna,
     });
     if (!res.ok || !res.sale) {
+      playPdvBeep('error');
       onNotify(res.error || 'Não foi possível finalizar.', 'warning');
       return;
     }
+    playPdvBeep('success');
     setPayOpen(false);
     setCart([]);
     setNotaExterna('');
     setDescontoReais('0');
+    setCashReceivedReais('');
     setReceiptSale(res.sale);
     onNotify(`Venda ${res.sale.numero} finalizada! Estoque atualizado.`, 'success');
   };
 
   return (
-    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
+    <div className="w-full h-full flex flex-col gap-2.5 p-3 lg:p-[1.15rem] min-h-0 overflow-y-auto lg:overflow-hidden bg-[#F1F5FC]">
       {/* Topo do PDV */}
-      <div className="flex items-center justify-between gap-3 shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 lg:gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center justify-center shrink-0">
             <ShoppingCart className="w-5 h-5 text-[#15803D]" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-[1.2rem] font-bold text-[#0E1A3B]">PDV · Vendas</h1>
               <UiStatusTag
                 label={register?.status === 'aberto' ? 'Caixa aberto' : 'Caixa fechado'}
@@ -424,7 +621,27 @@ export const PdvView: React.FC<{
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <UiButton
+            size="sm"
+            variant="secondary"
+            aria-pressed={soundEnabled}
+            aria-label={soundEnabled ? 'Desativar som de bip do PDV' : 'Ativar som de bip do PDV'}
+            title={soundEnabled ? 'Som de bip ligado (clique para silenciar)' : 'Som de bip desligado (clique para ativar)'}
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              setPdvSoundEnabled(next);
+              if (next) playPdvBeep('item', true);
+            }}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 text-[#15803D]" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-[#7C88A8]" />
+            )}
+            <span className="hidden xl:inline">{soundEnabled ? 'Bip' : 'Mudo'}</span>
+          </UiButton>
           <UiButton
             size="sm"
             variant="secondary"
@@ -491,10 +708,10 @@ export const PdvView: React.FC<{
         </div>
       </div>
 
-      {/* Área principal sem rolagem */}
-      <div className="flex-1 min-h-0 grid grid-cols-[1fr_23rem] gap-3 overflow-hidden">
+      {/* Área principal responsiva (fixa em telas lg+) */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem] gap-3 lg:overflow-hidden">
         {/* Esquerda: Busca + Grade */}
-        <UiCard className="p-3.5 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+        <UiCard className="p-3 lg:p-3.5 flex flex-col gap-2.5 min-h-[16rem] lg:min-h-0 overflow-hidden">
           <div className="flex items-center gap-2 shrink-0">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -504,12 +721,26 @@ export const PdvView: React.FC<{
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && filteredProducts[0]) {
-                    addToCart(filteredProducts[0].id);
-                    setQuery('');
+                  if (e.key === 'Enter') {
+                    const trimmed = query.trim();
+                    if (!trimmed) return;
+                    const resolution = resolvePdvScan(catalog, trimmed);
+                    if (resolution.status === 'matched') {
+                      addToCart(resolution.item.id);
+                      setQuery('');
+                    } else if (resolution.status === 'ambiguous') {
+                      playPdvBeep('error');
+                      onNotify(
+                        `Mais de um produto encontrado para "${trimmed}". Digite o código completo ou clique no item.`,
+                        'warning'
+                      );
+                    } else {
+                      playPdvBeep('error');
+                      onNotify(`Nenhum produto encontrado para "${trimmed}".`, 'warning');
+                    }
                   }
                 }}
-                placeholder="Bipe o código ou busque produto (F2 + Enter adiciona)..."
+                placeholder="Bipe código/EAN/QR ou busque por nome (F2)..."
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.82rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
               />
             </div>
@@ -525,11 +756,15 @@ export const PdvView: React.FC<{
             )}
           </div>
 
-          <div className="flex-1 min-h-0 grid grid-cols-3 gap-2 overflow-auto content-start">
+          <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 overflow-auto content-start">
             {filteredProducts.map((p) => {
               const price = p.precoVendaCents > 0 ? p.precoVendaCents : p.valorLocacaoCents;
               const avail = availableByProductId.get(p.id) ?? getPdvAvailableStock(p);
               const outOfStock = p.tipo !== 'servico' && avail <= 0;
+              const lowStockThreshold = Math.max(1, p.estoqueMinimo || 0);
+              const lowStock = p.tipo !== 'servico' && !outOfStock && avail <= lowStockThreshold;
+              const inCartQty = cart.find((i) => i.productId === p.id)?.quantidade ?? 0;
+              const atCartLimit = p.tipo !== 'servico' && !outOfStock && inCartQty >= avail;
               return (
                 <button
                   key={p.id}
@@ -538,25 +773,54 @@ export const PdvView: React.FC<{
                   onClick={() => addToCart(p.id)}
                   className={`text-left p-2.5 rounded-xl border transition-all flex flex-col justify-between gap-1 ${
                     outOfStock
-                      ? 'border-[#E5E9F2] bg-[#F8FAFC] opacity-60 cursor-not-allowed'
+                      ? 'border-[#E5E9F2] bg-[#F8FAFC] opacity-65 cursor-not-allowed'
+                      : lowStock
+                      ? 'border-[#FDE68A] bg-[#FFFBEB] hover:border-[#D97706] hover:bg-[#FEF3C7]/70 cursor-pointer'
                       : 'border-[#DCE3F2] bg-white hover:border-[#163BB8] hover:bg-[#F5F8FE] cursor-pointer'
                   }`}
                 >
                   <div>
-                    <p className="text-[0.65rem] text-[#7C88A8] font-mono">
-                      {p.codigo} · {p.tipo === 'servico' ? 'Serviço' : outOfStock ? 'Sem estoque' : `Disp.: ${avail}`}
-                    </p>
-                    <p className="text-[0.79rem] font-bold text-[#0E1A3B] leading-tight line-clamp-2">{p.nome}</p>
+                    <div className="flex items-center justify-between gap-1.5 text-[0.65rem] font-mono">
+                      <span className="text-[#7C88A8] truncate">{p.codigo}</span>
+                      {p.tipo === 'servico' ? (
+                        <span className="text-[#526082] shrink-0">Serviço</span>
+                      ) : outOfStock ? (
+                        <span className="text-[#B91C1C] font-bold shrink-0">Sem estoque</span>
+                      ) : lowStock ? (
+                        <span className="inline-flex items-center gap-0.5 text-[#B45309] font-bold shrink-0">
+                          <AlertTriangle className="w-3 h-3" />
+                          Baixo ({avail})
+                        </span>
+                      ) : (
+                        <span className="text-[#7C88A8] shrink-0">Disp.: {avail}</span>
+                      )}
+                    </div>
+                    <p className="text-[0.79rem] font-bold text-[#0E1A3B] leading-tight line-clamp-2 mt-0.5">{p.nome}</p>
                   </div>
-                  <p className="text-[0.9rem] font-extrabold text-[#163BB8] ld-tabular">{formatBRL(price)}</p>
+                  <div className="flex items-end justify-between gap-1.5">
+                    <p className="text-[0.9rem] font-extrabold text-[#163BB8] ld-tabular">{formatBRL(price)}</p>
+                    {atCartLimit && (
+                      <span className="text-[0.62rem] font-bold text-[#B45309]">No limite</span>
+                    )}
+                    {!atCartLimit && inCartQty > 0 && (
+                      <span className="text-[0.62rem] font-bold text-[#15803D] ld-tabular">
+                        {inCartQty} no carrinho
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}
+            {filteredProducts.length === 0 && (
+              <div className="col-span-full py-10 text-center text-[0.78rem] text-[#7C88A8]">
+                Nenhum produto encontrado para essa busca.
+              </div>
+            )}
           </div>
         </UiCard>
 
         {/* Direita: Carrinho */}
-        <UiCard className="p-3.5 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+        <UiCard className="p-3 lg:p-3.5 flex flex-col gap-2.5 min-h-[20rem] lg:min-h-0 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
             <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Carrinho ({cart.reduce((s, i) => s + i.quantidade, 0)})</h3>
             <div className="flex items-center gap-1">
@@ -592,39 +856,116 @@ export const PdvView: React.FC<{
                 ? (availableByProductId.get(prod.id) ?? getPdvAvailableStock(prod))
                 : 0;
               const atLimit = !isService && item.quantidade >= avail;
+              const lineGrossCents = item.valorUnitarioCents * item.quantidade;
+              const lineNetCents = Math.max(0, lineGrossCents - Math.max(0, item.descontoCents));
+              const isEditingDiscount = editingDiscountId === item.productId;
               return (
-                <div key={item.productId} className="p-2 flex items-center justify-between gap-2 text-[0.76rem]">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
-                    <p className="text-[0.68rem] text-[#526082] ld-tabular">
-                      {formatBRL(item.valorUnitarioCents)}/un{isService ? '' : ` · Disp.: ${avail}`}
-                    </p>
+                <div key={item.productId} className="p-2 space-y-1.5 text-[0.76rem]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-[#0E1A3B] truncate">{item.nome}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[0.68rem] text-[#526082] ld-tabular">
+                        <span>
+                          {formatBRL(item.valorUnitarioCents)}/un{isService ? '' : ` · Disp.: ${avail}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingDiscount) {
+                              setEditingDiscountId(null);
+                              setEditingDiscountText('');
+                            } else {
+                              setEditingDiscountId(item.productId);
+                              setEditingDiscountText(
+                                item.descontoCents > 0
+                                  ? (item.descontoCents / 100).toFixed(2).replace('.', ',')
+                                  : ''
+                              );
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.64rem] font-bold transition-colors cursor-pointer ${
+                            item.descontoCents > 0
+                              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
+                              : 'bg-[#F5F8FE] border-[#DCE3F2] text-[#163BB8] hover:border-[#163BB8]'
+                          }`}
+                          title="Aplicar desconto neste item"
+                        >
+                          <Tag className="w-2.5 h-2.5" />
+                          {item.descontoCents > 0 ? `-${formatBRL(item.descontoCents)}` : 'Desc.'}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setCartItemQuantity(item.productId, item.quantidade - 1)}
+                          className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={isService ? undefined : Math.max(1, avail)}
+                          value={item.quantidade}
+                          onChange={(e) => setCartItemQuantity(item.productId, Number(e.target.value))}
+                          className="w-10 text-center font-bold ld-tabular rounded border border-[#CED8EC] py-0.5 text-[0.74rem]"
+                        />
+                        <button
+                          type="button"
+                          disabled={atLimit}
+                          onClick={() => addToCart(item.productId)}
+                          className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <span className="text-[0.68rem] font-bold text-[#0E1A3B] ld-tabular">
+                        {formatBRL(lineNetCents)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setCartItemQuantity(item.productId, item.quantidade - 1)}
-                      className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer"
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      max={isService ? undefined : Math.max(1, avail)}
-                      value={item.quantidade}
-                      onChange={(e) => setCartItemQuantity(item.productId, Number(e.target.value))}
-                      className="w-10 text-center font-bold ld-tabular rounded border border-[#CED8EC] py-0.5 text-[0.74rem]"
-                    />
-                    <button
-                      type="button"
-                      disabled={atLimit}
-                      onClick={() => addToCart(item.productId)}
-                      className="w-6 h-6 rounded border border-[#CED8EC] flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  </div>
+                  {isEditingDiscount && (
+                    <div className="flex items-center gap-1.5 bg-[#F5F8FE] border border-[#DCE3F2] rounded-lg p-1.5">
+                      <span className="text-[0.66rem] font-semibold text-[#526082] shrink-0">Desc. R$</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        autoFocus
+                        value={editingDiscountText}
+                        onChange={(e) => setEditingDiscountText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            applyCartItemDiscount(item.productId, editingDiscountText);
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setEditingDiscountId(null);
+                            setEditingDiscountText('');
+                          }
+                        }}
+                        placeholder="0,00"
+                        className="flex-1 min-w-0 rounded border border-[#CED8EC] bg-white px-2 py-0.5 text-[0.72rem] ld-tabular focus:border-[#163BB8] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => applyCartItemDiscount(item.productId, editingDiscountText)}
+                        className="rounded bg-[#163BB8] text-white px-2 py-0.5 text-[0.66rem] font-bold hover:bg-[#123199] cursor-pointer"
+                      >
+                        OK
+                      </button>
+                      {item.descontoCents > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => applyCartItemDiscount(item.productId, '0')}
+                          className="rounded border border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C] px-1.5 py-0.5 text-[0.66rem] font-bold hover:bg-[#FECACA] cursor-pointer"
+                        >
+                          Zerar
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -634,7 +975,7 @@ export const PdvView: React.FC<{
           </div>
 
           <div className="shrink-0 space-y-2">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <UiInput label="Cliente" value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} />
               <UiInput
                 label={`Desconto (R$) · máx. ${maxDiscountPercent}%`}
@@ -647,9 +988,9 @@ export const PdvView: React.FC<{
                 {cartDiscountCheck.error}
               </p>
             )}
-            <div className="rounded-xl p-3 bg-[#0E1A3B] text-white flex items-center justify-between">
+            <div className="rounded-xl p-3 bg-[#0E1A3B] text-white flex items-center justify-between gap-2">
               <span className="text-[0.76rem] opacity-80">TOTAL A PAGAR</span>
-              <span className="text-[1.45rem] font-extrabold text-[#F3DC9F] ld-tabular">{formatBRL(totalCents)}</span>
+              <span className="text-[1.25rem] xl:text-[1.45rem] font-extrabold text-[#F3DC9F] ld-tabular">{formatBRL(totalCents)}</span>
             </div>
             <UiButton
               variant="gold"
@@ -664,14 +1005,14 @@ export const PdvView: React.FC<{
       </div>
 
       {/* Barra de atalhos */}
-      <div className="shrink-0 flex flex-wrap items-center justify-center gap-4 text-[0.69rem] text-[#526082] bg-white rounded-xl border border-[#DCE3F2] py-1.5 px-3">
+      <div className="hidden md:flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.69rem] text-[#526082] bg-white rounded-xl border border-[#DCE3F2] py-1.5 px-3">
         <span><strong>F2</strong> Buscar</span>
         <span><strong>F3</strong> Suspender/Retomar</span>
         <span><strong>F4</strong> Finalizar</span>
         <span><strong>F6</strong> Receber locação</span>
         <span><strong>F8</strong> Limpar</span>
         <span><strong>Esc</strong> Fechar/Limpar</span>
-        <span><strong>Enter</strong> Adicionar 1º item</span>
+        <span><strong>Enter</strong> Bipar / adicionar código exato</span>
       </div>
 
       {/* Modal Abrir/Fechar/Movimentar Caixa */}
@@ -893,13 +1234,98 @@ export const PdvView: React.FC<{
             </div>
           )}
 
-          {payMethod1 === 'pix' && (
-            pixResult.ok ? (
-              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-2.5 text-[0.65rem]">
-                <p className="font-bold text-[#0E1A3B] mb-0.5">
-                  Pix BR Code ({pixResult.merchantName} · {pixResult.merchantCity}):
+          {hasCashPayment && (
+            <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 space-y-2.5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="flex-1 min-w-[10rem]">
+                  <UiInput
+                    label={`Valor recebido em dinheiro (a pagar: ${formatBRL(cashDueCents)})`}
+                    placeholder={`Exato: ${(cashDueCents / 100).toFixed(2).replace('.', ',')}`}
+                    inputMode="decimal"
+                    value={cashReceivedReais}
+                    onChange={(e) => setCashReceivedReais(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1 pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setCashReceivedReais('')}
+                    className={`rounded-lg border px-2 py-1 text-[0.68rem] font-bold transition-colors cursor-pointer ${
+                      cashReceivedTrimmed === ''
+                        ? 'bg-[#163BB8] border-[#163BB8] text-white'
+                        : 'bg-white border-[#CED8EC] text-[#2E3D66] hover:border-[#163BB8]'
+                    }`}
+                  >
+                    Exato
+                  </button>
+                  {quickCashBills.map((cents) => {
+                    const formatted = (cents / 100).toFixed(2).replace('.', ',');
+                    const active = parsedCashReceivedCents === cents && cashReceivedTrimmed !== '';
+                    return (
+                      <button
+                        key={cents}
+                        type="button"
+                        onClick={() => setCashReceivedReais(formatted)}
+                        className={`rounded-lg border px-2 py-1 text-[0.68rem] font-bold ld-tabular transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#163BB8] border-[#163BB8] text-white'
+                            : 'bg-white border-[#CED8EC] text-[#2E3D66] hover:border-[#163BB8]'
+                        }`}
+                      >
+                        {formatBRL(cents).replace(',00', '')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {cashReceivedInvalid ? (
+                <p className="text-[0.72rem] font-bold text-[#B91C1C]">
+                  Digite um valor válido (ex.: 50,00).
                 </p>
-                <p className="font-mono break-all text-[#2E3D66]">{pixResult.payload}</p>
+              ) : cashShortageCents > 0 ? (
+                <div className="rounded-lg bg-[#FEE2E2] border border-[#FECACA] px-2.5 py-1.5 flex items-center justify-between text-[0.76rem] text-[#991B1B]">
+                  <span className="font-semibold">Valor insuficiente · faltam</span>
+                  <strong className="text-[0.95rem] ld-tabular">{formatBRL(cashShortageCents)}</strong>
+                </div>
+              ) : (
+                <div className="rounded-lg bg-[#0E1A3B] px-3 py-2 flex items-center justify-between text-white">
+                  <span className="text-[0.74rem] font-semibold opacity-85">
+                    {cashChangeCents > 0 ? 'Troco a devolver' : 'Valor exato (sem troco)'}
+                  </span>
+                  <strong className="text-[1.15rem] font-extrabold text-[#F3DC9F] ld-tabular">
+                    {formatBRL(cashChangeCents)}
+                  </strong>
+                </div>
+              )}
+            </div>
+          )}
+
+          {showPixQr && (
+            pixResult.ok ? (
+              <div className="rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] p-3 flex flex-col sm:flex-row items-center gap-3 text-[0.74rem] text-[#14532D]">
+                <div className="p-1.5 rounded-lg bg-white border border-[#86EFAC] flex items-center justify-center shrink-0">
+                  <PixQrCodeSvg value={pixResult.payload} size={108} />
+                </div>
+                <div className="min-w-0 flex-1 w-full">
+                  <p className="font-bold text-[#0E1A3B]">
+                    Pix Copia e Cola · <span className="text-[#15803D] ld-tabular">{formatBRL(pixAmountCents)}</span>
+                  </p>
+                  <p className="text-[0.68rem] text-[#166534] mt-0.5">
+                    Recebedor: {pixResult.merchantName} · {pixResult.merchantCity}
+                  </p>
+                  <p className="text-[0.64rem] font-mono break-all text-[#166534]/90 bg-white/70 border border-[#BBF7D0] rounded-lg px-2 py-1 mt-1.5 max-h-14 overflow-auto">
+                    {pixResult.payload}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyPix()}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white px-2.5 py-1 text-[0.72rem] font-bold transition-colors cursor-pointer"
+                  >
+                    {pixCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {pixCopied ? 'Código copiado!' : 'Copiar código Pix'}
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="rounded-xl bg-[#FEF3C7] border border-[#FDE68A] p-2.5 text-[0.68rem] text-[#92400E]">
@@ -927,7 +1353,7 @@ export const PdvView: React.FC<{
         {receiptSale && (
           <div className="space-y-3">
             <div
-              className={`font-mono text-[0.74rem] bg-[#F5F8FE] border border-dashed border-[#C7C2E4] rounded-xl p-4 space-y-1.5 text-[#0E1A3B] ${
+              className={`font-mono text-[0.74rem] bg-[#F5F8FE] border border-dashed border-[#B9C7E6] rounded-xl p-4 space-y-1.5 text-[#0E1A3B] ${
                 printFormat === '80mm' ? 'ld-print-thermal' : 'ld-print-keep'
               }`}
             >
@@ -964,29 +1390,41 @@ export const PdvView: React.FC<{
               </div>
 
               <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-1">
-                {receiptSale.itens.map((i) => (
-                  <div key={`${i.productId}-${i.codigo}`} className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 flex-1 break-words">
-                      {i.quantidade}x {i.nome}
-                    </span>
-                    <span className="shrink-0 ld-tabular font-semibold">
-                      {formatBRL(i.valorUnitarioCents * i.quantidade)}
-                    </span>
-                  </div>
-                ))}
+                {receiptSale.itens.map((i) => {
+                  const lineGross = i.valorUnitarioCents * i.quantidade;
+                  const lineNet = Math.max(0, lineGross - Math.max(0, i.descontoCents));
+                  return (
+                    <div key={`${i.productId}-${i.codigo}`} className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 flex-1 break-words">
+                        {i.quantidade}x {i.nome}
+                        {i.descontoCents > 0 && (
+                          <span className="block text-[0.64rem] text-[#526082]">
+                            desc. item: -{formatBRL(i.descontoCents)}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 ld-tabular font-semibold">
+                        {formatBRL(lineNet)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-0.5 text-[0.72rem]">
-                {receiptSale.descontoGeralCents > 0 && (
+                {(receiptSale.descontoGeralCents > 0 ||
+                  receiptSale.itens.some((i) => i.descontoCents > 0)) && (
                   <>
                     <div className="flex justify-between">
                       <span>Subtotal</span>
                       <span className="ld-tabular">{formatBRL(receiptSale.subtotalCents)}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Desconto</span>
-                      <span className="ld-tabular">-{formatBRL(receiptSale.descontoGeralCents)}</span>
-                    </div>
+                    {receiptSale.descontoGeralCents > 0 && (
+                      <div className="flex justify-between">
+                        <span>Desconto geral</span>
+                        <span className="ld-tabular">-{formatBRL(receiptSale.descontoGeralCents)}</span>
+                      </div>
+                    )}
                   </>
                 )}
                 <div className="flex justify-between font-bold text-[0.84rem] pt-0.5">
@@ -1023,20 +1461,37 @@ export const PdvView: React.FC<{
                 )}
               </div>
             </div>
-            <div className="flex justify-end gap-2 ld-no-print">
-              <UiButton
-                variant="secondary"
-                onClick={() =>
-                  printCurrentViewWithTitle(
-                    `Cupom_${receiptSale.numero}_${receiptSale.clienteNome}`,
-                    printFormat === 'a4' ? 'a4-portrait' : 'thermal-80mm'
-                  )
-                }
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Imprimir ({printFormat === 'a4' ? 'A4' : '80mm'})
-              </UiButton>
-              <UiButton variant="gold" onClick={() => setReceiptSale(null)}>Concluir</UiButton>
+            <div className="space-y-2.5 ld-no-print">
+              <UiInput
+                label="WhatsApp do cliente (opcional — vazio abre seletor)"
+                placeholder="(11) 99999-9999"
+                inputMode="tel"
+                value={receiptPhone}
+                onChange={(e) => setReceiptPhone(e.target.value)}
+              />
+              <div className="flex flex-wrap justify-end gap-2">
+                <UiButton
+                  variant="secondary"
+                  onClick={handleSendReceiptWhatsApp}
+                  className="border-[#86EFAC] bg-[#E7F8EE] text-[#15803D] hover:bg-[#DCFCE7]"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Enviar por WhatsApp
+                </UiButton>
+                <UiButton
+                  variant="secondary"
+                  onClick={() =>
+                    printCurrentViewWithTitle(
+                      `Cupom_${receiptSale.numero}_${receiptSale.clienteNome}`,
+                      printFormat === 'a4' ? 'a4-portrait' : 'thermal-80mm'
+                    )
+                  }
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Imprimir ({printFormat === 'a4' ? 'A4' : '80mm'})
+                </UiButton>
+                <UiButton variant="gold" onClick={() => setReceiptSale(null)}>Concluir</UiButton>
+              </div>
             </div>
           </div>
         )}
@@ -1369,6 +1824,7 @@ export const PdvView: React.FC<{
                   const targetId = selectedRentalId || rentalsOpen[0]?.id || '';
                   const res = receiveRentalBalance(targetId, rentalPayMethod, actorName);
                   if (res.ok) {
+                    playPdvBeep('success');
                     onNotify(
                       rentalPayMethod === 'dinheiro'
                         ? 'Saldo da locação quitado em dinheiro e somado ao caixa aberto!'
@@ -1377,6 +1833,7 @@ export const PdvView: React.FC<{
                     );
                     setRentalBalanceOpen(false);
                   } else {
+                    playPdvBeep('error');
                     onNotify(res.error || 'Erro ao quitar', 'warning');
                   }
                 }}
