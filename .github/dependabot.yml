@@ -11,12 +11,18 @@ updates:
           - "*"
         exclude-patterns:
           - "tar"
+          - "semver"
+          - "electron-updater"
           - "electron-builder"
           - "app-builder-lib"
     ignore:
       # Mantém tar em 7.x enquanto electron-builder@26.18.0 exigir tar@^7.5.7
       - dependency-name: "tar"
         versions: [">= 8.0.0"]
+      # electron-updater@6.8.11 (última estável) fixa semver@~7.7.3; evita downgrade para 6.6.8
+      # A correção nativa semver@~7.8.6 chega em electron-updater@7.0.0+
+      - dependency-name: "electron-updater"
+        versions: ["< 7.0.0"]
       # Evita saltos de major incompatíveis com ferramentas CommonJS do Electron
       - dependency-name: "minimatch"
         update-types: ["version-update:semver-major"]
