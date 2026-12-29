@@ -8,7 +8,7 @@ Como o projeto é disponibilizado gratuitamente e sem garantia formal de suporte
 
 | Versão | Status |
 | --- | --- |
-| `1.0.2` (versão atual) | Recebe correções conforme disponibilidade dos mantenedores |
+| `1.0.4` (versão atual) | Recebe correções conforme disponibilidade dos mantenedores |
 | Versões anteriores | Sem suporte |
 
 ## Como reportar uma vulnerabilidade de forma privada

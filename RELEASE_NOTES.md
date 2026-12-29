@@ -1,13 +1,11 @@
-# Notas da Versão — LocaDecora Er. Jr v1.0.3
+# Notas da Versão — LocaDecora Er. Jr v1.0.4
 
-> **Versão atual v1.0.3:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
+> **Versão atual v1.0.4:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
 
-## Novidades da v1.0.3
-- **Impressão padronizada e unificada:** melhorias completas em etiquetas A4, romaneio de saída, termos de devolução e resumos operacionais.
-- **Recibo de pagamento de locações:** emissão instantânea de recibos em térmico 80mm, A4 e envio direto no WhatsApp.
-- **Modo econômico e WhatsApp no orçamento:** opção de visualização limpa e econômica para impressão, botão direto `wa.me` e quebras de página refinadas.
-- **Logo e cabeçalho unificados:** suporte a logomarca, cabeçalho e rodapé em relatórios, agenda, logística, compras e fidelização.
-- **Alinhamento e testes:** sincronização completa da versão 1.0.3 nos metadados, changelog e suíte de testes unitários.
+## Novidades da v1.0.4
+- **Orçamento com múltiplos produtos:** adicione e gerencie vários produtos ou kits em uma única proposta, com quantidades e subtotais calculados automaticamente.
+- **Cópia completa da proposta:** o botão **Copiar** (junto de **WhatsApp** e **E-mail**) agora envia todas as informações da impressão — cabeçalho, dados do evento, itens, resumo financeiro, opções **Básico / Completo / Premium**, condições de cancelamento, **Pix copia e cola** e rodapé — com fallback confiável e feedback visual (**Copiado!**).
+- **Alinhamento e testes:** sincronização completa da versão 1.0.4 nos metadados, changelog, política de segurança e suíte de testes unitários.
 
 ## O que está incluído
 - **Gestão local completa:** acervo e kits com disponibilidade por data, clientes, orçamentos, contratos com modelos de partida, agenda, checklists, financeiro, PDV, salão 2D, vitrine e assistente offline.

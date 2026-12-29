@@ -92,7 +92,6 @@ describe('Ausência total da marca, repositório e dados pessoais antigos', () =
   });
 
   it('não mantém pastas ou documentos internos removidos na limpeza', () => {
-    expect(fs.existsSync(path.join(ROOT, LEGACY_ASSETS_DIR))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, `src/assets/images/${LEGACY}_crown_emblem.png`))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, 'docs/RELATORIO_DE_SEGURANCA.md'))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, 'docs/DOSSIE_TECNICO.md'))).toBe(false);

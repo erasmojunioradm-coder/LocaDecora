@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { Copy, Mail, MessageCircle, Printer, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Copy, Mail, MessageCircle, Printer, X } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
+import type { RentalRules } from '../acesso/types';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
@@ -22,6 +23,146 @@ export function buildQuoteWhatsAppUrl(phone: string, message: string): string {
   return clean ? `https://wa.me/${clean}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
 }
 
+export interface QuoteShareTextParams {
+  quote: QuoteRecord;
+  companyDisplayName: string;
+  rules: Pick<
+    RentalRules,
+    'cancelamentoFaixa30DiasPercent' | 'cancelamentoFaixa15DiasPercent' | 'cancelamentoFaixa7DiasPercent'
+  >;
+  printHeader?: string;
+  printFooter?: string;
+  pix?: { ok: true; merchantName: string; merchantCity: string; payload: string } | { ok: false; error?: string };
+}
+
+export function buildQuoteShareText({
+  quote,
+  companyDisplayName,
+  rules,
+  printHeader,
+  printFooter,
+  pix,
+}: QuoteShareTextParams): string {
+  const sinalCents = Math.round((quote.totalCents * quote.sinalPercent) / 100);
+  const headerText = printHeader?.trim() ?? '';
+  const footerText = printFooter?.trim() ?? '';
+  const observacoesText = quote.observacoes?.trim() ?? '';
+
+  const sections: string[] = [];
+
+  const introLines = [
+    `Olá, ${quote.clienteNome}! Segue a sua proposta *${quote.numero} (v${quote.versao})* da *${companyDisplayName}*:`,
+  ];
+  if (headerText) {
+    introLines.push(headerText);
+  }
+  sections.push(introLines.join('\n'));
+
+  sections.push(
+    [
+      '*Dados do evento*',
+      `• Evento: ${quote.eventoTipo} · ${quote.convidados} convidados`,
+      `• Local: ${quote.localEvento}`,
+      `• Retirada / Entrega: ${brDate(quote.dataRetirada)}`,
+      `• Data do Evento: ${brDate(quote.dataEvento)}`,
+      `• Devolução prevista: ${brDate(quote.dataDevolucaoPrevista)}`,
+      `• Válida até: ${brDate(quote.validadeAte)}`,
+    ].join('\n')
+  );
+
+  if (quote.itens.length > 0) {
+    const itemLines = quote.itens.map((item) => {
+      const base = `• ${item.quantidade}x ${item.nome} (${item.codigo})`;
+      if (!quote.mostrarValorUnitario) return base;
+      const lineTotal = item.valorUnitarioCents * item.quantidade;
+      return `${base} — ${formatBRL(item.valorUnitarioCents)} un. = ${formatBRL(lineTotal)}`;
+    });
+    sections.push(['*Itens da proposta*', ...itemLines].join('\n'));
+  }
+
+  const totalsLines = ['*Resumo de valores*'];
+  if (quote.freteCents > 0 || quote.descontoCents > 0) {
+    totalsLines.push(`• Subtotal dos itens: ${formatBRL(quote.subtotalCents)}`);
+  }
+  if (quote.freteCents > 0) {
+    totalsLines.push(`• Frete / Entrega: ${formatBRL(quote.freteCents)}`);
+  }
+  if (quote.descontoCents > 0) {
+    totalsLines.push(`• Desconto: -${formatBRL(quote.descontoCents)}`);
+  }
+  totalsLines.push(`• Valor único da locação (sem diária): *${formatBRL(quote.totalCents)}*`);
+  totalsLines.push(`• Sinal (${quote.sinalPercent}%): *${formatBRL(sinalCents)}*`);
+  sections.push(totalsLines.join('\n'));
+
+  if (quote.opcoesProposta.length > 0) {
+    const optionLines = quote.opcoesProposta.map(
+      (op) => `• *${op.nome}:* ${formatBRL(op.valorTotalCents)} — ${op.descricao}`
+    );
+    sections.push(['*Opções de proposta*', ...optionLines].join('\n'));
+  }
+
+  const conditionLines = [
+    '*Condições e cancelamento*',
+    '• Valor único pela locação (NÃO é diária).',
+    `• Sinal de ${quote.sinalPercent}% (${formatBRL(sinalCents)}) para reservar as datas.`,
+    `• Cancelamento: ${rules.cancelamentoFaixa30DiasPercent}% (30d+) · ${rules.cancelamentoFaixa15DiasPercent}% (15d) · ${rules.cancelamentoFaixa7DiasPercent}% (<7d).`,
+  ];
+  if (observacoesText) {
+    conditionLines.push(`• Observações: ${observacoesText}`);
+  }
+  sections.push(conditionLines.join('\n'));
+
+  if (pix?.ok) {
+    sections.push(
+      [
+        `*Pix copia e cola do sinal (${formatBRL(sinalCents)})*`,
+        `Recebedor: ${pix.merchantName} · ${pix.merchantCity}`,
+        pix.payload,
+      ].join('\n')
+    );
+  }
+
+  sections.push('Para aprovar, responda este WhatsApp!');
+
+  if (footerText) {
+    sections.push(footerText);
+  }
+
+  return sections.join('\n\n');
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback para ambientes onde a API de Clipboard é bloqueada (iframe/HTTP/Electron)
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '-9999px';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, text.length);
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
+  return copied;
+}
+
 export const QuotePdfPreviewModal: React.FC<{
   quote: QuoteRecord | null;
   onClose: () => void;
@@ -34,6 +175,13 @@ export const QuotePdfPreviewModal: React.FC<{
   const printFooter = useAccessStore((s) => s.printFooter);
   const customers = useCustomersStore((s) => s.customers);
   const [ecoPrint, setEcoPrint] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   const customerPhone = useMemo(() => {
     if (!quote) return '';
@@ -60,25 +208,24 @@ export const QuotePdfPreviewModal: React.FC<{
     merchantAddressFallback: company.endereco,
   });
 
-  const shareText = [
-    `Olá, ${quote.clienteNome}! Segue a sua proposta *${quote.numero}* da *${companyDisplayName}*:`,
-    `• Evento: ${quote.eventoTipo} (${brDate(quote.dataEvento)})`,
-    `• Retirada: ${brDate(quote.dataRetirada)} · Devolução: ${brDate(quote.dataDevolucaoPrevista)}`,
-    `• Valor único da locação (sem diária): *${formatBRL(quote.totalCents)}*`,
-    `• Sinal (${quote.sinalPercent}%): ${formatBRL(sinalCents)} · Válido até ${brDate(quote.validadeAte)}`,
-    'Para aprovar, responda este WhatsApp!',
-  ].join('\n');
+  const shareText = buildQuoteShareText({
+    quote,
+    companyDisplayName,
+    rules,
+    printHeader,
+    printFooter,
+    pix: pixResult,
+  });
 
   const whatsAppUrl = buildQuoteWhatsAppUrl(customerPhone, shareText);
 
   const copyWhatsApp = async () => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareText);
-      }
-      onNotify(`Proposta ${quote.numero} copiada!`, 'success');
-    } catch {
-      onNotify('Texto pronto! Permita a área de transferência.', 'warning');
+    const ok = await copyTextToClipboard(shareText);
+    if (ok) {
+      setCopied(true);
+      onNotify(`Proposta ${quote.numero} completa copiada para enviar ao cliente!`, 'success');
+    } else {
+      onNotify('Não foi possível copiar automaticamente. Permita o acesso à área de transferência.', 'warning');
     }
   };
 
@@ -114,8 +261,8 @@ export const QuotePdfPreviewModal: React.FC<{
               Impressão econômica
             </label>
             <UiButton size="sm" variant="secondary" onClick={() => void copyWhatsApp()}>
-              <Copy className="w-3.5 h-3.5" />
-              Copiar
+              {copied ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copiado!' : 'Copiar'}
             </UiButton>
             <a
               href={whatsAppUrl}

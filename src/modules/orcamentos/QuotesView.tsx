@@ -62,8 +62,9 @@ export const QuotesView: React.FC<{
   const [dataDevolucao, setDataDevolucao] = useState(() =>
     computeSuggestedReturnDate('2027-01-15', '2027-01-16', rentalRules) || '2027-01-18'
   );
-  const [productId, setProductId] = useState(catalog[0]?.id ?? '');
-  const [qty, setQty] = useState(30);
+  const [quoteItems, setQuoteItems] = useState<Array<{ id: string; productId: string; quantidade: number }>>([
+    { id: generateId(), productId: catalog[0]?.id ?? '', quantidade: 30 }
+  ]);
   const [freteReais, setFreteReais] = useState('150');
   const [hold24h, setHold24h] = useState(true);
 
@@ -91,8 +92,21 @@ export const QuotesView: React.FC<{
 
   const handleCreate = () => {
     const cli = customers.find((c) => c.id === clienteId) ?? customers[0];
-    const prod = catalog.find((p) => p.id === productId) ?? catalog[0];
-    if (!cli || !prod) return;
+    if (!cli || quoteItems.length === 0) return;
+
+    const itens = quoteItems.map((qi) => {
+      const prod = catalog.find((p) => p.id === qi.productId) ?? catalog[0];
+      return {
+        id: `qi-${generateId().slice(0, 6)}`,
+        productId: prod.id,
+        codigo: prod.codigo,
+        nome: prod.nome,
+        tipo: (prod.tipo as 'produto' | 'kit' | 'servico') || 'produto',
+        quantidade: Math.max(1, qi.quantidade),
+        valorUnitarioCents: prod.valorLocacaoCents,
+        valorReposicaoCents: prod.valorReposicaoCents,
+      };
+    });
 
     const dateErr = validateRentalDates(dataRetirada, dataEvento, dataDevolucao);
     if (dateErr) {
@@ -100,6 +114,7 @@ export const QuotesView: React.FC<{
       return;
     }
 
+    const totalQty = quoteItems.reduce((acc, i) => acc + i.quantidade, 0);
     const validadeDias = Math.max(1, rentalRules.validadeOrcamentoDias || 7);
     let q;
     try {
@@ -108,25 +123,14 @@ export const QuotesView: React.FC<{
         clienteNome: cli.nome,
         clienteTelefone: cli.telefone,
         eventoTipo,
-        convidados: Math.max(10, qty),
+        convidados: Math.max(10, totalQty),
         localEvento,
         dataRetirada,
         dataEvento,
         dataDevolucaoPrevista: dataDevolucao,
         validadeAte: addDaysLocal(todayLocal(), validadeDias),
         atendente: actorName,
-        itens: [
-          {
-            id: `qi-${generateId().slice(0, 6)}`,
-            productId: prod.id,
-            codigo: prod.codigo,
-            nome: prod.nome,
-            tipo: 'produto',
-            quantidade: qty,
-            valorUnitarioCents: prod.valorLocacaoCents,
-            valorReposicaoCents: prod.valorReposicaoCents,
-          },
-        ],
+        itens,
         freteCents: Math.round((Number(freteReais.replace(',', '.')) || 0) * 100),
         descontoCents: 0,
         sinalPercent: 50,
@@ -212,14 +216,67 @@ export const QuotesView: React.FC<{
                 </p>
               )}
             </div>
-            <UiSelect
-              label="Produto principal"
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              options={catalog.map((p) => ({ value: p.id, label: `${p.nome} (${formatBRL(p.valorLocacaoCents)})` }))}
-            />
-            <UiInput label="Quantidade" type="number" min={1} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))} />
             <UiInput label="Frete (R$)" value={freteReais} onChange={(e) => setFreteReais(e.target.value)} />
+          </div>
+
+          <div className="space-y-2 border border-[#DCE3F2] rounded-xl p-3 bg-[#F5F8FE] mt-2">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[0.82rem] font-bold text-[#0E1A3B]">Produtos e Itens do Orçamento ({quoteItems.length})</h4>
+              <UiButton
+                size="sm"
+                variant="secondary"
+                onClick={() => setQuoteItems((prev) => [...prev, { id: generateId(), productId: catalog[0]?.id ?? '', quantidade: 1 }])}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Adicionar outro produto
+              </UiButton>
+            </div>
+            <div className="space-y-2 max-h-[14rem] overflow-auto pr-1">
+              {quoteItems.map((qi, idx) => {
+                const prod = catalog.find((p) => p.id === qi.productId);
+                const subtotal = prod ? prod.valorLocacaoCents * qi.quantidade : 0;
+                return (
+                  <div key={qi.id} className="flex items-center gap-2 bg-white p-2 rounded-lg border border-[#DCE3F2]">
+                    <div className="flex-1">
+                      <UiSelect
+                        label={idx === 0 ? 'Produto / Kit' : undefined}
+                        value={qi.productId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setQuoteItems((prev) => prev.map((item) => item.id === qi.id ? { ...item, productId: val } : item));
+                        }}
+                        options={catalog.map((p) => ({ value: p.id, label: `${p.nome} (${formatBRL(p.valorLocacaoCents)})` }))}
+                      />
+                    </div>
+                    <div className="w-28">
+                      <UiInput
+                        label={idx === 0 ? 'Qtd' : undefined}
+                        type="number"
+                        min={1}
+                        value={qi.quantidade}
+                        onChange={(e) => {
+                          const val = Math.max(1, Number(e.target.value) || 1);
+                          setQuoteItems((prev) => prev.map((item) => item.id === qi.id ? { ...item, quantidade: val } : item));
+                        }}
+                      />
+                    </div>
+                    <div className="w-28 text-right text-[0.78rem] font-bold text-[#0E1A3B] pt-4">
+                      {formatBRL(subtotal)}
+                    </div>
+                    {quoteItems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setQuoteItems((prev) => prev.filter((item) => item.id !== qi.id))}
+                        className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] mt-4 cursor-pointer"
+                        title="Remover item"
+                      >
+                        <XCircle className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
           <label className="inline-flex items-center gap-2 text-[0.78rem] font-medium text-[#0E1A3B] cursor-pointer">
             <input type="checkbox" checked={hold24h} onChange={(e) => setHold24h(e.target.checked)} className="accent-[#163BB8]" />

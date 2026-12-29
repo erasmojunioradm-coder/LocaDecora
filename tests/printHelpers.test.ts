@@ -13,7 +13,11 @@ import {
   buildRentalReceiptWhatsAppUrl,
 } from '../src/modules/locacao/RentalPaymentReceiptModal';
 import { buildManifestHtml } from '../src/modules/logistica/logisticsEngine';
-import { buildQuoteWhatsAppUrl } from '../src/modules/orcamentos/QuotePdfPreviewModal';
+import {
+  buildQuoteShareText,
+  buildQuoteWhatsAppUrl,
+} from '../src/modules/orcamentos/QuotePdfPreviewModal';
+import { DEFAULT_QUOTES } from '../src/modules/orcamentos/quotesStore';
 
 describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento', () => {
   it('gera texto e URL de WhatsApp do recibo de locação e do orçamento com DDI 55', () => {
@@ -30,6 +34,54 @@ describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento
     const quoteUrl = buildQuoteWhatsAppUrl('(21) 99999-8888', 'Olá orçamento!');
     expect(quoteUrl.startsWith('https://wa.me/5521999998888?text=')).toBe(true);
     expect(buildQuoteWhatsAppUrl('', 'Sem telefone')).toBe('https://wa.me/?text=Sem%20telefone');
+  });
+
+  it('copia todas as informações de impressão da proposta em buildQuoteShareText', () => {
+    const quote = {
+      ...DEFAULT_QUOTES[0],
+      mostrarValorUnitario: true,
+      freteCents: 15000,
+      observacoes: 'Montagem na sexta-feira.',
+    };
+    const fullText = buildQuoteShareText({
+      quote,
+      companyDisplayName: 'Sua empresa',
+      rules: DEFAULT_RENTAL_RULES,
+      printHeader: 'Excelência para o seu evento',
+      printFooter: 'Rua das Flores, 100 · WhatsApp (11) 99999-0000',
+      pix: {
+        ok: true,
+        merchantName: 'SUA EMPRESA',
+        merchantCity: 'SAO PAULO',
+        payload: '00020126330014br.gov.bcb.pix',
+      },
+    });
+
+    expect(fullText).toContain(`${quote.numero} (v${quote.versao})`);
+    expect(fullText).toContain('Excelência para o seu evento');
+    expect(fullText).toContain('Rua das Flores, 100 · WhatsApp (11) 99999-0000');
+    expect(fullText).toContain(quote.localEvento);
+    expect(fullText).toContain(`${quote.convidados} convidados`);
+    for (const item of quote.itens) {
+      expect(fullText).toContain(`${item.quantidade}x ${item.nome} (${item.codigo})`);
+      expect(fullText).toContain('un. =');
+    }
+    expect(fullText).toContain('Frete / Entrega:');
+    for (const op of quote.opcoesProposta) {
+      expect(fullText).toContain(`*${op.nome}:*`);
+      expect(fullText).toContain(op.descricao);
+    }
+    expect(fullText).toContain('Condições e cancelamento');
+    expect(fullText).toContain('Montagem na sexta-feira.');
+    expect(fullText).toContain('00020126330014br.gov.bcb.pix');
+
+    const withoutUnit = buildQuoteShareText({
+      quote: { ...quote, mostrarValorUnitario: false },
+      companyDisplayName: 'Sua empresa',
+      rules: DEFAULT_RENTAL_RULES,
+    });
+    expect(withoutUnit).not.toContain('un. =');
+    expect(withoutUnit).toContain(quote.itens[0].nome);
   });
 
   it('renderiza RentalPaymentReceiptModal com recibo de locação e Termo de Devolução no RentalOperationsModal', () => {

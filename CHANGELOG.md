@@ -31,3 +31,9 @@ Este arquivo registra o histórico público do **LocaDecora Er. Jr** a partir do
 - **Modo econômico e envio por WhatsApp no orçamento:** opção de impressão limpa em P&B (modo econômico) na prévia de orçamentos, toolbar responsiva e botão direto de envio via `wa.me`.
 - **Sincronização corporativa nos impressos:** inserção automática da logo, cabeçalho e rodapé customizados em relatórios, agenda, checklists, logística, compras e fidelização.
 - **Testes automatizados e alinhamento de versão:** atualização dos testes de versão em `legalAndAbout.test.ts` e `publicDocs.test.ts` para v1.0.3.
+
+## [1.0.4] — 2026-12-29
+### Melhorias em Orçamentos e Compartilhamento
+- **Orçamento com múltiplos produtos:** criação rápida de orçamentos agora permite adicionar e remover vários produtos/kits com quantidades e subtotais individuais no mesmo orçamento.
+- **Cópia e compartilhamento completos da proposta:** o botão **Copiar** (assim como **WhatsApp** e **E-mail**) agora inclui cabeçalho, dados do evento, todos os itens (respeitando *Valor por item*), resumo financeiro, opções **Básico / Completo / Premium**, condições de cancelamento, observações, **Pix copia e cola** e rodapé de impressão, além de fallback de cópia para ambientes com API de área de transferência restrita e feedback visual (**Copiado!**).
+- **Testes automatizados e alinhamento de versão:** atualização da versão para `1.0.4` em `package.json`, `RELEASE_NOTES.md`, `SECURITY.md`, `legalAndAbout.test.ts` e `publicDocs.test.ts`, com testes cobrindo o texto completo de compartilhamento do orçamento.
