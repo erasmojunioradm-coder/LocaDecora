@@ -1,4 +1,5 @@
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { diffDaysLocal, formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, percentageOfCents, roundHalfUp, type Cents } from '../../shared/utils/money';
 import type { CompanyInfo } from '../acesso/types';
@@ -239,8 +240,12 @@ export function buildLoyaltyReportHtml(params: {
   nps: NpsSummary;
   balances: CustomerLoyaltyBalance[];
   todayIso: LocalDate;
+  printHeader?: string;
+  printFooter?: string;
 }): string {
   const e = escapeHtml;
+  const companyDisplayName = resolveCompanyDisplayName(params.company.nomeFantasia);
+  const logoUrl = getSafeCompanyLogoUrl(params.company.logoDataUrl);
   const rows = params.balances
     .slice(0, 30)
     .map(
@@ -261,6 +266,7 @@ export function buildLoyaltyReportHtml(params: {
     header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
     header h1 { margin:4px 0; font-size:20px; }
     .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .brand-logo { max-height:42px; max-width:160px; width:auto; height:auto; object-fit:contain; background:#fff; border-radius:8px; padding:4px 8px; display:block; margin-bottom:8px; }
     .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
     .kpi { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:12px; }
     .kpi small { color:#526082; display:block; font-size:11px; }
@@ -272,6 +278,7 @@ export function buildLoyaltyReportHtml(params: {
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .actions { text-align:right; margin-bottom:10px; }
     button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    footer { text-align:center; font-size:12px; color:#526082; margin-top:16px; }
     @media print { .actions { display:none; } body { background:#fff; } }
   </style>
 </head>
@@ -279,8 +286,10 @@ export function buildLoyaltyReportHtml(params: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(resolveCompanyDisplayName(params.company.nomeFantasia))} · Pós-Evento &amp; Fidelização</div>
+      ${logoUrl ? `<img class="brand-logo" src="${e(logoUrl)}" alt="${e(companyDisplayName)}" />` : ''}
+      <div class="brand">${e(companyDisplayName)} · Pós-Evento &amp; Fidelização</div>
       <h1>Relatório NPS &amp; Cashback — ${e(formatDateBR(params.todayIso))}</h1>
+      ${params.printHeader?.trim() ? `<p style="margin:6px 0 0;font-size:12px;opacity:.92;white-space:pre-line;">${e(params.printHeader.trim())}</p>` : ''}
     </header>
     <div class="grid">
       <div class="kpi"><small>NPS Score</small><strong>${e(params.nps.npsScore)}</strong></div>
@@ -294,6 +303,10 @@ export function buildLoyaltyReportHtml(params: {
         <tbody>${rows || '<tr><td colspan="5">Nenhum cliente elegível.</td></tr>'}</tbody>
       </table>
     </section>
+    <footer>
+      <div>${[companyDisplayName, params.company.endereco, params.company.telefone].filter(Boolean).map((item) => e(item)).join(' · ')}</div>
+      ${params.printFooter?.trim() ? `<div style="margin-top:4px;white-space:pre-line;">${e(params.printFooter.trim())}</div>` : ''}
+    </footer>
   </div>
 </body>
 </html>`;

@@ -3,6 +3,7 @@ import type { CatalogItem } from '../catalogo/types';
 import { escapeHtml } from '../checklists/checklistEngine';
 import type { RentalContract, RentalStatus } from '../locacao/types';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import type { ConsolidatedLoadItem, FleetVehicle, LogisticsStop } from './types';
 
@@ -197,6 +198,8 @@ export function buildManifestHtml(params: {
   stops: LogisticsStop[];
   consolidated: ConsolidatedLoadItem[];
   observacoes: string;
+  printHeader?: string;
+  printFooter?: string;
 }): string {
   const e = escapeHtml;
   const loadRows = params.consolidated
@@ -236,6 +239,7 @@ export function buildManifestHtml(params: {
     header h1 { margin:4px 0; font-size:20px; }
     header p { margin:0; font-size:12.5px; opacity:.88; }
     .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .brand-logo { max-height:42px; max-width:160px; width:auto; height:auto; object-fit:contain; background:#fff; border-radius:8px; padding:4px 8px; display:block; margin-bottom:8px; }
     .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
     h2 { margin:0 0 10px; font-size:14px; color:#163BB8; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
@@ -254,6 +258,7 @@ export function buildManifestHtml(params: {
     .sign { margin-top:10px; padding-top:8px; border-top:1px dashed #C8C4E3; font-size:11.5px; color:#526082; }
     .actions { text-align:right; margin-bottom:10px; }
     button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    footer { text-align:center; font-size:12px; color:#526082; margin-top:16px; }
     @media print { .actions { display:none; } body { background:#fff; } }
   </style>
 </head>
@@ -261,13 +266,19 @@ export function buildManifestHtml(params: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
+      ${getSafeCompanyLogoUrl(params.company.logoDataUrl) ? `<img class="brand-logo" src="${e(getSafeCompanyLogoUrl(params.company.logoDataUrl))}" alt="${e(resolveCompanyDisplayName(params.company.nomeFantasia))}" />` : ''}
       <div class="brand">${e(resolveCompanyDisplayName(params.company.nomeFantasia))} · Romaneio de Expedição</div>
       <h1>Rota do dia ${e(formatDateBR(params.date))}</h1>
       <p>Motorista/Equipe: ${e(params.motorista || 'A definir')} · Veículo: ${e(params.vehicle ? `${params.vehicle.nome} (${params.vehicle.placa})` : 'Não definido')} · ${e(params.stops.length)} parada(s)</p>
+      ${params.printHeader?.trim() ? `<p style="margin-top:6px;white-space:pre-line;">${e(params.printHeader.trim())}</p>` : ''}
     </header>
     ${params.consolidated.length > 0 ? `<section class="card"><h2>Carga consolidada para embarque (${e(params.consolidated.length)} item(ns))</h2><table><thead><tr><th>Código</th><th>Produto</th><th class="num">Qtd Total</th><th class="chk">OK</th></tr></thead><tbody>${loadRows}</tbody></table></section>` : ''}
     <section class="card"><h2>Sequência de paradas</h2>${stopCards || '<p class="small">Nenhuma parada programada para esta data.</p>'}</section>
     ${params.observacoes.trim() ? `<section class="card"><h2>Observações da rota</h2><p class="small">${e(params.observacoes.trim())}</p></section>` : ''}
+    <footer>
+      <div>${[resolveCompanyDisplayName(params.company.nomeFantasia), params.company.endereco, params.company.telefone].filter(Boolean).map((item) => e(item)).join(' · ')}</div>
+      ${params.printFooter?.trim() ? `<div style="margin-top:4px;white-space:pre-line;">${e(params.printFooter.trim())}</div>` : ''}
+    </footer>
   </div>
 </body>
 </html>`;

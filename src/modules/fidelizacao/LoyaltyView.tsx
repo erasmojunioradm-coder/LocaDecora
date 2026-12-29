@@ -65,6 +65,8 @@ export const LoyaltyView: React.FC<{
   const [showReportPreview, setShowReportPreview] = useState(false);
 
   const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const customers = useCustomersStore((s) => s.customers);
   const rentals = useRentalsStore((s) => s.rentals);
   const {
@@ -118,8 +120,8 @@ export const LoyaltyView: React.FC<{
   );
 
   const reportHtml = useMemo(
-    () => buildLoyaltyReportHtml({ company, nps, balances, todayIso }),
-    [company, nps, balances, todayIso]
+    () => buildLoyaltyReportHtml({ company, nps, balances, todayIso, printHeader, printFooter }),
+    [company, nps, balances, todayIso, printHeader, printFooter]
   );
 
   const activeCouponCode = coupons.find((c) => c.ativo)?.codigo;

@@ -163,6 +163,8 @@ export function buildClientEventPortalHtml(params: {
   rules: RentalRules;
   clientItems: Array<ChecklistTemplateItem | RentalChecklistCustomItem>;
   options: PortalBuildOptions;
+  printHeader?: string;
+  printFooter?: string;
 }): string {
   const { rental, company, rules, clientItems, options } = params;
   const e = escapeHtml;
@@ -297,6 +299,7 @@ export function buildClientEventPortalHtml(params: {
       }
       <h1>${e(rental.eventoTipo)} · ${e(rental.clienteNome)}</h1>
       <p>Contrato ${e(rental.numero)} · ${e(rental.convidados)} convidados${rental.localEvento ? ` · ${e(rental.localEvento)}` : ''}</p>
+      ${params.printHeader?.trim() ? `<p style="margin-top:6px;font-size:12px;opacity:.92;white-space:pre-line;">${e(params.printHeader.trim())}</p>` : ''}
     </header>
 
     <div class="timeline">
@@ -353,7 +356,8 @@ export function buildClientEventPortalHtml(params: {
     </section>
 
     <footer>
-      ${[companyDisplayName, company.endereco, company.telefone].filter(Boolean).map((item) => e(item)).join(' · ')}
+      <div>${[companyDisplayName, company.endereco, company.telefone].filter(Boolean).map((item) => e(item)).join(' · ')}</div>
+      ${params.printFooter?.trim() ? `<div style="margin-top:4px;white-space:pre-line;">${e(params.printFooter.trim())}</div>` : ''}
     </footer>
   </div>
 </body>

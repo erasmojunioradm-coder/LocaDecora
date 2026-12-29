@@ -12,7 +12,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import { BRAND_CONFIG } from '../../config/brand.config';
+import { BRAND_CONFIG, resolveCompanyDisplayName } from '../../config/brand.config';
 import {
   UiButton,
   UiCard,
@@ -21,9 +21,11 @@ import {
   UiSelect,
   UiStatusTag,
 } from '../../shared/ui';
-import { addDaysLocal, getWeekdayBR, todayLocal, type LocalDate } from '../../shared/utils/dates';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
+import { addDaysLocal, formatDateBR, getWeekdayBR, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { useAccessStore } from '../acesso/accessStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
@@ -50,6 +52,9 @@ export const AgendaView: React.FC<{
   onOpenRentals?: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ onOpenRentals, onNotify }) => {
+  const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const rentals = useRentalsStore((s) => s.rentals);
   const rescheduleRentalFromAgenda = useRentalsStore((s) => s.rescheduleRentalFromAgenda);
   const quotes = useQuotesStore((s) => s.quotes);
@@ -194,11 +199,39 @@ export const AgendaView: React.FC<{
   }, [allItems, selectedDate]);
 
   return (
-    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
+    <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC] ld-print-expand">
+      {/* Cabeçalho institucional exclusivo de impressão */}
+      <div className="ld-print-only border-b-2 border-[#163BB8] pb-2 mb-1">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+              <img
+                src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                alt={resolveCompanyDisplayName(company.nomeFantasia)}
+                className="h-9 max-w-[120px] object-contain"
+              />
+            )}
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#526082]">
+                {resolveCompanyDisplayName(company.nomeFantasia)} · Visão {mode}
+              </p>
+              {printHeader.trim() && (
+                <p className="text-[0.68rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                  {printHeader}
+                </p>
+              )}
+            </div>
+          </div>
+          <p className="text-[0.7rem] text-[#526082] ld-tabular">
+            Impresso em {formatDateBR(todayIso)}
+          </p>
+        </div>
+      </div>
+
       {/* Topo */}
       <div className="flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#E8EEFC] border border-[#CED8EC] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#E8EEFC] border border-[#CED8EC] flex items-center justify-center shrink-0 ld-no-print">
             <CalendarIcon className="w-5 h-5 text-[#163BB8]" />
           </div>
           <div className="min-w-0">
@@ -286,7 +319,7 @@ export const AgendaView: React.FC<{
 
       {/* Visões e legenda */}
       <div className="flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#DCE3F2]">
+        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#DCE3F2] ld-no-print">
           {VIEW_MODES.map((m) => (
             <button
               key={m}
@@ -670,6 +703,12 @@ export const AgendaView: React.FC<{
           </div>
         </div>
       </UiModal>
+
+      {printFooter.trim() && (
+        <p className="ld-print-only text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2 text-center whitespace-pre-line">
+          {printFooter}
+        </p>
+      )}
     </div>
   );
 };

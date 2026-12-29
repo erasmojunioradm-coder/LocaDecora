@@ -14,6 +14,7 @@ import { useRentalsStore } from './rentalsStore';
 import { NewRentalWizard } from './NewRentalWizard';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import { RentalOperationsModal } from './RentalOperationsModal';
+import { RentalPaymentReceiptModal } from './RentalPaymentReceiptModal';
 import { CancelRentalModal } from './CancelRentalModal';
 import { RentalsListCard } from './RentalsListCard';
 import { ContractPrintPreviewModal } from '../contratos/ContractPrintPreviewModal';
@@ -43,6 +44,7 @@ export const RentalsView: React.FC<{
   const [page, setPage] = useState(1);
 
   const [payTarget, setPayTarget] = useState<RentalContract | null>(null);
+  const [receiptTarget, setReceiptTarget] = useState<RentalContract | null>(null);
   const [opMode, setOpMode] = useState<'saida' | 'devolucao' | null>(null);
   const [opTarget, setOpTarget] = useState<RentalContract | null>(null);
   const [contractTarget, setContractTarget] = useState<RentalContract | null>(null);
@@ -157,6 +159,7 @@ export const RentalsView: React.FC<{
           rentalRules={rentalRules}
           onOpenContract={setContractTarget}
           onOpenPayment={setPayTarget}
+          onOpenReceipt={setReceiptTarget}
           onOpenOperation={(rental, mode) => {
             setOpTarget(rental);
             setOpMode(mode);
@@ -199,9 +202,37 @@ export const RentalsView: React.FC<{
               return false;
             }
           }}
+          onConfirmAndReceipt={(entries) => {
+            try {
+              const targetId = payTarget.id;
+              recordPayment(targetId, entries, actorName);
+              const refreshed = useRentalsStore
+                .getState()
+                .rentals.find((r) => r.id === targetId);
+              onNotify(`Pagamento registrado! Recibo pronto para impressão.`, 'success');
+              if (refreshed) {
+                setReceiptTarget(refreshed);
+              }
+              return true;
+            } catch (err) {
+              onNotify(
+                err instanceof Error
+                  ? err.message
+                  : 'Não foi possível registrar o pagamento.',
+                'warning'
+              );
+              return false;
+            }
+          }}
           onNotify={onNotify}
         />
       )}
+
+      <RentalPaymentReceiptModal
+        open={Boolean(receiptTarget)}
+        rental={receiptTarget}
+        onClose={() => setReceiptTarget(null)}
+      />
 
       <RentalOperationsModal
         mode={opMode}

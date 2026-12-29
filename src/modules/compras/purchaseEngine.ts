@@ -1,4 +1,5 @@
 import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, roundHalfUp, type Cents } from '../../shared/utils/money';
 import type { CompanyInfo } from '../acesso/types';
@@ -156,10 +157,14 @@ export function buildSupplierWhatsAppMessage(params: {
 export function buildPurchaseOrderHtml(params: {
   order: PurchaseOrder;
   company: CompanyInfo;
+  printHeader?: string;
+  printFooter?: string;
 }): string {
   const e = escapeHtml;
   const o = params.order;
   const statusLabel = PURCHASE_STATUS_META[o.status].label;
+  const companyDisplayName = resolveCompanyDisplayName(params.company.nomeFantasia);
+  const logoUrl = getSafeCompanyLogoUrl(params.company.logoDataUrl);
 
   const rows = o.itens
     .map(
@@ -187,6 +192,7 @@ export function buildPurchaseOrderHtml(params: {
     header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
     header h1 { margin:4px 0; font-size:20px; }
     .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .brand-logo { max-height:42px; max-width:160px; width:auto; height:auto; object-fit:contain; background:#fff; border-radius:8px; padding:4px 8px; display:block; margin-bottom:8px; }
     .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
     th, td { border-bottom:1px solid #DCE3F2; padding:8px; text-align:left; }
@@ -197,6 +203,7 @@ export function buildPurchaseOrderHtml(params: {
     .totals .grand { border-top:1px solid #CED8EC; margin-top:6px; padding-top:6px; font-size:15px; font-weight:700; color:#163BB8; }
     .actions { text-align:right; margin-bottom:10px; }
     button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    footer { text-align:center; font-size:12px; color:#526082; margin-top:16px; }
     @media print { .actions { display:none; } body { background:#fff; } }
   </style>
 </head>
@@ -204,9 +211,11 @@ export function buildPurchaseOrderHtml(params: {
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(resolveCompanyDisplayName(params.company.nomeFantasia))} · Ordem de Compra</div>
+      ${logoUrl ? `<img class="brand-logo" src="${e(logoUrl)}" alt="${e(companyDisplayName)}" />` : ''}
+      <div class="brand">${e(companyDisplayName)} · Ordem de Compra</div>
       <h1>Pedido ${e(o.numero)}</h1>
       <p>Situação: ${e(statusLabel)} · Emissão: ${e(formatDateBR(o.dataEmissao))} · Previsão: ${e(formatDateBR(o.previsaoEntrega))}</p>
+      ${params.printHeader?.trim() ? `<p style="margin-top:6px;white-space:pre-line;">${e(params.printHeader.trim())}</p>` : ''}
     </header>
     <section class="card">
       <p><strong>Fornecedor:</strong> ${e(o.supplierNome)} ${o.supplierTelefone ? `· ${e(o.supplierTelefone)}` : ''}</p>
@@ -226,6 +235,10 @@ export function buildPurchaseOrderHtml(params: {
         <div class="grand"><span>Total</span><span>${e(formatBRL(o.totalCents))}</span></div>
       </div>
     </section>
+    <footer>
+      <div>${[companyDisplayName, params.company.endereco, params.company.telefone].filter(Boolean).map((item) => e(item)).join(' · ')}</div>
+      ${params.printFooter?.trim() ? `<div style="margin-top:4px;white-space:pre-line;">${e(params.printFooter.trim())}</div>` : ''}
+    </footer>
   </div>
 </body>
 </html>`;

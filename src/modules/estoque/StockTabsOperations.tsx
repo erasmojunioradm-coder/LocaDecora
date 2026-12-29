@@ -12,6 +12,7 @@ import {
   VolumeX,
   Wrench,
 } from 'lucide-react';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import {
   UiButton,
   UiCard,
@@ -22,6 +23,7 @@ import {
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useFinanceStore } from '../financeiro/financeStore';
@@ -578,6 +580,7 @@ export const StockLabelsLocationsTab: React.FC<{
   const [tpQty, setTpQty] = useState(20);
   const [showAllLabels, setShowAllLabels] = useState(false);
 
+  const company = useAccessStore((s) => s.company);
   const products = useMemo(
     () => catalogItems.filter((i) => !i.excluidoEm && i.tipo !== 'servico'),
     [catalogItems]
@@ -585,14 +588,19 @@ export const StockLabelsLocationsTab: React.FC<{
   const displayedLabels = showAllLabels ? products : products.slice(0, 6);
 
   return (
-    <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-hidden ld-print-expand">
+    <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 gap-3 overflow-hidden ld-print-expand">
       <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden ld-print-col-full ld-print-expand">
         <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <QrCode className="w-4 h-4 text-[#163BB8]" />
-            <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">
-              Etiquetas A4 ({displayedLabels.length}/{products.length})
-            </h3>
+            <QrCode className="w-4 h-4 text-[#163BB8] ld-no-print" />
+            <div>
+              <p className="ld-print-only text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082]">
+                {resolveCompanyDisplayName(company.nomeFantasia)} · Folha de Etiquetas
+              </p>
+              <h3 className="text-[0.84rem] font-bold text-[#0E1A3B]">
+                Etiquetas A4 ({displayedLabels.length}/{products.length})
+              </h3>
+            </div>
           </div>
           <div className="flex items-center gap-1.5 ld-no-print">
             {products.length > 6 && (

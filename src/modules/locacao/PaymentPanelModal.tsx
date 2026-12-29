@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, CreditCard } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, CreditCard, Printer } from 'lucide-react';
 import {
   UiButton,
   UiInput,
@@ -138,6 +138,7 @@ export const PaymentPanelModal: React.FC<{
   caucaoSuggestedCents?: number;
   onClose: () => void;
   onConfirm: (entries: Array<Omit<PaymentEntry, 'id'>>) => boolean | void;
+  onConfirmAndReceipt?: (entries: Array<Omit<PaymentEntry, 'id'>>) => boolean | void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({
   open,
@@ -147,6 +148,7 @@ export const PaymentPanelModal: React.FC<{
   caucaoSuggestedCents = 0,
   onClose,
   onConfirm,
+  onConfirmAndReceipt,
   onNotify,
 }) => {
   const company = useAccessStore((s) => s.company);
@@ -213,7 +215,7 @@ export const PaymentPanelModal: React.FC<{
     merchantAddressFallback: company.endereco,
   });
 
-  const handleConfirm = () => {
+  const handleConfirm = (openReceiptAfter = false) => {
     const result = validateAndBuildPaymentEntries({
       referenceCode,
       today: todayLocal(),
@@ -233,7 +235,8 @@ export const PaymentPanelModal: React.FC<{
       return;
     }
 
-    if (onConfirm(result.entries) !== false) {
+    const handler = openReceiptAfter && onConfirmAndReceipt ? onConfirmAndReceipt : onConfirm;
+    if (handler(result.entries) !== false) {
       onClose();
     }
   };
@@ -443,16 +446,27 @@ export const PaymentPanelModal: React.FC<{
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2]">
           <span className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#526082]">
             <CreditCard className="w-3.5 h-3.5 text-[#163BB8]" />
             Lança no recibo e no saldo do contrato
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <UiButton variant="secondary" size="sm" onClick={onClose}>
               Cancelar
             </UiButton>
-            <UiButton size="sm" disabled={!liveValidation.ok} onClick={handleConfirm}>
+            {onConfirmAndReceipt && (
+              <UiButton
+                variant="secondary"
+                size="sm"
+                disabled={!liveValidation.ok}
+                onClick={() => handleConfirm(true)}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Confirmar e recibo
+              </UiButton>
+            )}
+            <UiButton size="sm" disabled={!liveValidation.ok} onClick={() => handleConfirm(false)}>
               <CheckCircle2 className="w-3.5 h-3.5" />
               Confirmar recebimento
             </UiButton>

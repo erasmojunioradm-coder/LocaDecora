@@ -43,6 +43,8 @@ export const ChecklistsView: React.FC<{
 }> = ({ onNotify }) => {
   const rentals = useRentalsStore((s) => s.rentals);
   const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const rentalRules = useAccessStore((s) => s.rentalRules);
 
   const templates = useChecklistsStore((s) => s.templates);
@@ -135,8 +137,10 @@ export const ChecklistsView: React.FC<{
       rules: rentalRules,
       clientItems: clientCareItems,
       options: portalOptions,
+      printHeader,
+      printFooter,
     });
-  }, [selectedRental, company, rentalRules, clientCareItems, portalOptions]);
+  }, [selectedRental, company, rentalRules, clientCareItems, portalOptions, printHeader, printFooter]);
 
   const handleAddCustom = () => {
     if (!selectedRental || !newCustomText.trim()) return;

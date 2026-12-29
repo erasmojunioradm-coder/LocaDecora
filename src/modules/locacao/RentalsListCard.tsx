@@ -8,6 +8,7 @@ import {
   FileText,
   Lock,
   PackageCheck,
+  Receipt,
   Search,
   X,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ export interface RentalsListCardProps {
   rentalRules: RentalRules;
   onOpenContract: (rental: RentalContract) => void;
   onOpenPayment: (rental: RentalContract) => void;
+  onOpenReceipt: (rental: RentalContract) => void;
   onOpenOperation: (rental: RentalContract, mode: 'saida' | 'devolucao') => void;
   onOpenCancel: (rental: RentalContract) => void;
   onDuplicate: (rental: RentalContract) => void;
@@ -64,6 +66,7 @@ export const RentalsListCard: React.FC<RentalsListCardProps> = ({
   rentalRules,
   onOpenContract,
   onOpenPayment,
+  onOpenReceipt,
   onOpenOperation,
   onOpenCancel,
   onDuplicate,
@@ -207,6 +210,17 @@ export const RentalsListCard: React.FC<RentalsListCardProps> = ({
                         <UiButton size="sm" variant="secondary" onClick={() => onOpenPayment(r)}>
                           <CreditCard className="w-3.5 h-3.5" />
                           Receber
+                        </UiButton>
+                      )}
+                      {r.pagamentos.length > 0 && (
+                        <UiButton
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onOpenReceipt(r)}
+                          title="Visualizar, imprimir (80mm/A4) ou enviar recibo de pagamento"
+                        >
+                          <Receipt className="w-3.5 h-3.5 text-[#15803D]" />
+                          Recibo
                         </UiButton>
                       )}
                       {['aguardando_sinal', 'confirmada', 'em_separacao', 'pronta'].includes(r.status) && (

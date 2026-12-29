@@ -20,8 +20,10 @@ import {
   UiStatusTag,
   UiTabs,
 } from '../../shared/ui';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { suggestNextProductCode, useCatalogStore } from './catalogStore';
@@ -123,6 +125,7 @@ export const ProductModal: React.FC<{
     )
   );
 
+  const company = useAccessStore((s) => s.company);
   const canViewCosts = useSensitivePermission('verCustosELucro');
   const canAdjustStock = useSensitivePermission('ajustarEstoque');
 
@@ -396,8 +399,11 @@ export const ProductModal: React.FC<{
   };
 
   const handlePrintLabels = () => {
-    window.print();
-    onNotify('Prévia de impressão enviada para etiquetas.', 'info');
+    printCurrentViewWithTitle(
+      `Etiquetas_${draft.codigo || 'produto'}`,
+      'a4-portrait'
+    );
+    onNotify(`Prévia de ${currentUnits.length} etiqueta(s) preparada em grade A4.`, 'info');
   };
 
   const currentUnits = editingItem
@@ -418,6 +424,7 @@ export const ProductModal: React.FC<{
           : 'Cadastro completo em abas · modelo de valor único por locação (sem diária).'
       }
       maxWidthClass="max-w-[58rem]"
+      hideHeaderOnPrint={tab === 'Por peça'}
     >
       <div className="flex flex-col gap-3.5 max-h-[70vh] min-h-0 ld-print-expand" onPaste={(e) => void handlePastePhoto(e)}>
         <div className="shrink-0 ld-no-print">
@@ -1060,53 +1067,66 @@ export const ProductModal: React.FC<{
               </div>
 
               {currentUnits.length === 0 ? (
-                <p className="p-6 text-center text-[0.76rem] text-[#7C88A8] rounded-xl border border-dashed border-[#CED8EC]">
+                <p className="p-6 text-center text-[0.76rem] text-[#7C88A8] rounded-xl border border-dashed border-[#CED8EC] ld-no-print">
                   Salve o produto e clique em &quot;Gerar etiquetas&quot; para numerar cada peça com EAN-13 e QR Code.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5">
-                  {currentUnits.map((u) => (
-                    <div
-                      key={u.id}
-                      className="rounded-xl border border-[#DCE3F2] bg-white p-3 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[0.8rem] font-bold text-[#0E1A3B] ld-tabular">
-                          {u.numeroPatrimonio}
-                        </p>
-                        <p className="text-[0.68rem] text-[#526082] font-mono truncate">
-                          EAN: {u.codigoBarras}
-                        </p>
-                        <p className="text-[0.68rem] text-[#526082] ld-tabular">
-                          {u.locacoesCount} locações · ROI {formatBRL(u.receitaAcumuladaCents)}
-                        </p>
+                <>
+                  <div className="ld-print-only border-b border-[#0E1A3B] pb-2 mb-2">
+                    <p className="text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082]">
+                      {resolveCompanyDisplayName(company.nomeFantasia)} · Etiquetas Patrimoniais ({currentUnits.length})
+                    </p>
+                    <p className="text-[0.95rem] font-extrabold text-[#0E1A3B]">
+                      {draft.codigo || 'PROD'} · {draft.nome || 'Produto sem nome'}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 ld-print-labels-grid ld-print-expand">
+                    {currentUnits.map((u) => (
+                      <div
+                        key={u.id}
+                        className="rounded-xl border border-[#DCE3F2] bg-white p-3 flex items-center justify-between gap-2 ld-print-keep"
+                      >
+                        <div className="min-w-0">
+                          <p className="ld-print-only text-[0.66rem] font-semibold text-[#526082] truncate">
+                            {draft.codigo} · {draft.nome}
+                          </p>
+                          <p className="text-[0.8rem] font-bold text-[#0E1A3B] ld-tabular">
+                            {u.numeroPatrimonio}
+                          </p>
+                          <p className="text-[0.68rem] text-[#526082] font-mono truncate">
+                            EAN: {u.codigoBarras}
+                          </p>
+                          <p className="text-[0.68rem] text-[#526082] ld-tabular ld-no-print">
+                            {u.locacoesCount} locações · ROI {formatBRL(u.receitaAcumuladaCents)}
+                          </p>
+                        </div>
+                        <UiStatusTag
+                          label={
+                            u.status === 'disponivel'
+                              ? 'Livre'
+                              : u.status === 'em_locacao'
+                              ? 'Locada'
+                              : 'Manutenção'
+                          }
+                          bg={
+                            u.status === 'disponivel'
+                              ? '#E7F8EE'
+                              : u.status === 'em_locacao'
+                              ? '#DBEAFE'
+                              : '#FEF3C7'
+                          }
+                          color={
+                            u.status === 'disponivel'
+                              ? '#15803D'
+                              : u.status === 'em_locacao'
+                              ? '#1D4ED8'
+                              : '#B45309'
+                          }
+                        />
                       </div>
-                      <UiStatusTag
-                        label={
-                          u.status === 'disponivel'
-                            ? 'Livre'
-                            : u.status === 'em_locacao'
-                            ? 'Locada'
-                            : 'Manutenção'
-                        }
-                        bg={
-                          u.status === 'disponivel'
-                            ? '#E7F8EE'
-                            : u.status === 'em_locacao'
-                            ? '#DBEAFE'
-                            : '#FEF3C7'
-                        }
-                        color={
-                          u.status === 'disponivel'
-                            ? '#15803D'
-                            : u.status === 'em_locacao'
-                            ? '#1D4ED8'
-                            : '#B45309'
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           )}

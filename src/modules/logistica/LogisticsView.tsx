@@ -44,6 +44,8 @@ export const LogisticsView: React.FC<{
   const rentals = useRentalsStore((s) => s.rentals);
   const catalog = useCatalogStore((s) => s.items);
   const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
 
   const vehicles = useLogisticsStore((s) => s.vehicles);
   const routesByDate = useLogisticsStore((s) => s.routesByDate);
@@ -110,8 +112,10 @@ export const LogisticsView: React.FC<{
         stops,
         consolidated,
         observacoes: routePlan.observacoes,
+        printHeader,
+        printFooter,
       }),
-    [company, selectedDate, routePlan.motorista, routePlan.observacoes, selectedVehicle, stops, consolidated]
+    [company, selectedDate, routePlan.motorista, routePlan.observacoes, selectedVehicle, stops, consolidated, printHeader, printFooter]
   );
 
   const moveStop = (index: number, delta: -1 | 1) => {

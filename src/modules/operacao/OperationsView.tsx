@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { BRAND_CONFIG } from '../../config/brand.config';
+import { BRAND_CONFIG, resolveCompanyDisplayName } from '../../config/brand.config';
 import {
   UiButton,
   UiCard,
@@ -27,6 +27,7 @@ import {
   UiStatusTag,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
+import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -60,7 +61,10 @@ export const OperationsView: React.FC<{
   onOpenStock: () => void;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ actorName, onOpenStock, onNotify }) => {
-  const companyName = useAccessStore((s) => s.company.nomeFantasia);
+  const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
+  const companyName = resolveCompanyDisplayName(company.nomeFantasia);
   const accessUsers = useAccessStore((s) => s.users);
   const rentals = useRentalsStore((s) => s.rentals);
   const quotes = useQuotesStore((s) => s.quotes);
@@ -676,14 +680,59 @@ export const OperationsView: React.FC<{
         open={summaryModalOpen}
         title="Resumo do final do dia"
         subtitle="Envie para o dono no WhatsApp ou imprima em PDF."
+        hideHeaderOnPrint
         onClose={() => setSummaryModalOpen(false)}
       >
         <div className="space-y-3">
+          <div className="ld-print-only border-b-2 border-[#0E1A3B] pb-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                {company.logoDataUrl && (
+                  <img
+                    src={company.logoDataUrl}
+                    alt={companyName}
+                    className="h-9 max-w-[110px] object-contain"
+                  />
+                )}
+                <div>
+                  <p className="text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082]">
+                    {companyName}
+                  </p>
+                  <h2 className="text-[1.05rem] font-extrabold text-[#0E1A3B]">
+                    Resumo Operacional do Dia
+                  </h2>
+                  {printHeader && (
+                    <p className="text-[0.68rem] text-[#526082]">{printHeader}</p>
+                  )}
+                </div>
+              </div>
+              <p className="text-[0.76rem] font-bold text-[#0E1A3B] ld-tabular">
+                {todayBr}
+              </p>
+            </div>
+          </div>
+
           <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#0E1A3B] ld-print-expand">
             {summaryText}
           </pre>
+
+          {printFooter && (
+            <p className="ld-print-only text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2">
+              {printFooter}
+            </p>
+          )}
+
           <div className="flex flex-wrap justify-end gap-2 ld-no-print">
-            <UiButton variant="secondary" size="sm" onClick={() => window.print()}>
+            <UiButton
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                printCurrentViewWithTitle(
+                  `Resumo_Operacao_${todayIso}`,
+                  'a4-portrait'
+                )
+              }
+            >
               <Printer className="w-3.5 h-3.5" />
               Imprimir / PDF
             </UiButton>

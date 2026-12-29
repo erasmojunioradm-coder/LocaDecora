@@ -75,6 +75,8 @@ export const PurchasesView: React.FC<{
   const [autoCreatePayable, setAutoCreatePayable] = useState(true);
 
   const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const catalog = useCatalogStore((s) => s.items);
   const lostDemands = useStockStore((s) => s.lostDemands);
   const maintenanceOrders = useStockStore((s) => s.maintenanceOrders);
@@ -105,8 +107,11 @@ export const PurchasesView: React.FC<{
 
   const previewOrder = orders.find((o) => o.id === previewOrderId) ?? null;
   const previewHtml = useMemo(
-    () => (previewOrder ? buildPurchaseOrderHtml({ order: previewOrder, company }) : ''),
-    [previewOrder, company]
+    () =>
+      previewOrder
+        ? buildPurchaseOrderHtml({ order: previewOrder, company, printHeader, printFooter })
+        : '',
+    [previewOrder, company, printHeader, printFooter]
   );
 
   const totalOpenInvestmentCents = useMemo(

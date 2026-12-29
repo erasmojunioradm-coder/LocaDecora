@@ -336,7 +336,7 @@ export const RentalOperationsModal: React.FC<{
           : 'Registre itens OK, quebrados (vão p/ manutenção) ou perdidos (cobram reposição).'
       }
       maxWidthClass="max-w-[50rem]"
-      hideHeaderOnPrint={mode === 'saida'}
+      hideHeaderOnPrint
     >
       {mode === 'saida' ? (
         <div className="flex flex-col gap-3">
@@ -599,7 +599,47 @@ export const RentalOperationsModal: React.FC<{
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="space-y-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+          {/* Cabeçalho exclusivo do Termo de Devolução impresso */}
+          <div className="ld-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+                  <img
+                    src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                    alt={resolveCompanyDisplayName(company.nomeFantasia)}
+                    className="h-11 max-w-[130px] object-contain shrink-0"
+                  />
+                )}
+                <div>
+                  <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
+                    {resolveCompanyDisplayName(company.nomeFantasia)}
+                  </p>
+                  {printHeader.trim() && (
+                    <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                      {printHeader}
+                    </p>
+                  )}
+                  <p className="text-[0.72rem] text-[#526082] mt-0.5">
+                    TERMO DE DEVOLUÇÃO, VISTORIA E APURAÇÃO DE AVARIAS
+                  </p>
+                </div>
+              </div>
+              <div className="text-right text-[0.74rem]">
+                <p className="font-bold text-[#163BB8] font-mono">{rental.numero}</p>
+                <p className="text-[#0E1A3B] font-semibold">{rental.clienteNome}</p>
+                <p className="text-[#526082] ld-tabular">
+                  Evento: {rental.dataEvento} · Devolução prev.: {rental.dataDevolucaoPrevista}
+                </p>
+              </div>
+            </div>
+            {rental.localEvento && (
+              <p className="text-[0.72rem] text-[#526082] mt-1.5">
+                Local do evento: <strong className="text-[#0E1A3B]">{rental.localEvento}</strong>
+              </p>
+            )}
+          </div>
+
+          <div className="ld-no-print space-y-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[0.74rem] font-bold text-[#0E1A3B]">
                 <Barcode className="w-4 h-4 text-[#163BB8]" />
@@ -742,7 +782,7 @@ export const RentalOperationsModal: React.FC<{
             )}
           </div>
 
-          <div className="rounded-xl border border-[#DCE3F2] overflow-x-auto">
+          <div className="rounded-xl border border-[#DCE3F2] overflow-x-auto ld-print-expand">
             <table className="w-full text-left border-collapse text-[0.76rem]">
               <thead>
                 <tr className="bg-[#F5F8FE] border-b border-[#DCE3F2] text-[0.68rem] uppercase text-[#526082]">
@@ -780,73 +820,82 @@ export const RentalOperationsModal: React.FC<{
                         <div className="flex items-center gap-2 text-[0.68rem] font-normal text-[#526082]">
                           <span className="font-mono">{line.codigo}</span>
                           {scannedQty > 0 && (
-                            <span className="font-semibold text-[#15803D] ld-tabular">
+                            <span className="font-semibold text-[#15803D] ld-tabular ld-no-print">
                               · {scannedQty}/{maxQty} bip
                             </span>
                           )}
                         </div>
                         {rowError && (
-                          <p className="text-[0.68rem] font-semibold text-[#B91C1C] mt-0.5">
+                          <p className="text-[0.68rem] font-semibold text-[#B91C1C] mt-0.5 ld-no-print">
                             {rowError}
                           </p>
                         )}
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          max={maxQty}
-                          step={1}
-                          value={r.okQty}
-                          onChange={(e) => updateRow({ okQty: parseInput(e.target.value) })}
-                          className={`w-16 text-center rounded border px-1 py-0.5 ${
-                            rowError ? 'border-[#DC2626]' : 'border-[#CED8EC]'
-                          }`}
-                        />
+                        <span className="ld-no-print">
+                          <input
+                            type="number"
+                            min={0}
+                            max={maxQty}
+                            step={1}
+                            value={r.okQty}
+                            onChange={(e) => updateRow({ okQty: parseInput(e.target.value) })}
+                            className={`w-16 text-center rounded border px-1 py-0.5 ${
+                              rowError ? 'border-[#DC2626]' : 'border-[#CED8EC]'
+                            }`}
+                          />
+                        </span>
+                        <span className="ld-print-only font-bold ld-tabular">{r.okQty}</span>
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          max={maxQty}
-                          step={1}
-                          value={r.brokenQty}
-                          onChange={(e) => {
-                            const b = parseInput(e.target.value);
-                            const validBroken = Number.isInteger(b) && b >= 0 && b <= maxQty;
-                            updateRow({
-                              brokenQty: b,
-                              okQty: validBroken ? Math.max(0, maxQty - b - Math.max(0, r.lostQty)) : 0,
-                            });
-                          }}
-                          className={`w-16 text-center rounded border px-1 py-0.5 ${
-                            rowError
-                              ? 'border-[#DC2626] bg-[#FEF2F2]'
-                              : 'border-[#FCD34D] bg-[#FEF9EC]'
-                          }`}
-                        />
+                        <span className="ld-no-print">
+                          <input
+                            type="number"
+                            min={0}
+                            max={maxQty}
+                            step={1}
+                            value={r.brokenQty}
+                            onChange={(e) => {
+                              const b = parseInput(e.target.value);
+                              const validBroken = Number.isInteger(b) && b >= 0 && b <= maxQty;
+                              updateRow({
+                                brokenQty: b,
+                                okQty: validBroken ? Math.max(0, maxQty - b - Math.max(0, r.lostQty)) : 0,
+                              });
+                            }}
+                            className={`w-16 text-center rounded border px-1 py-0.5 ${
+                              rowError
+                                ? 'border-[#DC2626] bg-[#FEF2F2]'
+                                : 'border-[#FCD34D] bg-[#FEF9EC]'
+                            }`}
+                          />
+                        </span>
+                        <span className="ld-print-only font-bold ld-tabular">{r.brokenQty}</span>
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          max={maxQty}
-                          step={1}
-                          value={r.lostQty}
-                          onChange={(e) => {
-                            const l = parseInput(e.target.value);
-                            const validLost = Number.isInteger(l) && l >= 0 && l <= maxQty;
-                            updateRow({
-                              lostQty: l,
-                              okQty: validLost ? Math.max(0, maxQty - Math.max(0, r.brokenQty) - l) : 0,
-                            });
-                          }}
-                          className={`w-16 text-center rounded border px-1 py-0.5 ${
-                            rowError
-                              ? 'border-[#DC2626] bg-[#FEF2F2]'
-                              : 'border-[#FCA5A5] bg-[#FEF2F2]'
-                          }`}
-                        />
+                        <span className="ld-no-print">
+                          <input
+                            type="number"
+                            min={0}
+                            max={maxQty}
+                            step={1}
+                            value={r.lostQty}
+                            onChange={(e) => {
+                              const l = parseInput(e.target.value);
+                              const validLost = Number.isInteger(l) && l >= 0 && l <= maxQty;
+                              updateRow({
+                                lostQty: l,
+                                okQty: validLost ? Math.max(0, maxQty - Math.max(0, r.brokenQty) - l) : 0,
+                              });
+                            }}
+                            className={`w-16 text-center rounded border px-1 py-0.5 ${
+                              rowError
+                                ? 'border-[#DC2626] bg-[#FEF2F2]'
+                                : 'border-[#FCA5A5] bg-[#FEF2F2]'
+                            }`}
+                          />
+                        </span>
+                        <span className="ld-print-only font-bold ld-tabular">{r.lostQty}</span>
                       </td>
                       <td className="py-2 px-3 text-right ld-tabular text-[#526082]">
                         {formatBRL(line.valorReposicaoCents)}
@@ -865,11 +914,12 @@ export const RentalOperationsModal: React.FC<{
           )}
 
           {returnValidation.ok && estimatedDamageCents > 0 && (
-            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] flex flex-col gap-2 text-[0.76rem] text-[#991B1B]">
+            <div className="p-3 rounded-xl bg-[#FEE2E2] border border-[#FCA5A5] flex flex-col gap-2 text-[0.76rem] text-[#991B1B] ld-print-keep">
               <strong>
                 Cobrança de reposição apurada: {formatBRL(estimatedDamageCents)} (quebrados vão automaticamente para Manutenção).
+                {waiveDamages ? ' · Perdão de avaria marcado' : ''}
               </strong>
-              <label className={`flex items-center gap-2 text-[0.74rem] font-semibold ${
+              <label className={`ld-no-print flex items-center gap-2 text-[0.74rem] font-semibold ${
                 !canWaiveDamages ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
               }`}>
                 <input
@@ -886,11 +936,18 @@ export const RentalOperationsModal: React.FC<{
                   </span>
                 )}
               </label>
-              <UiInput
-                label="Justificativa"
-                value={justificativa}
-                onChange={(e) => setJustificativa(e.target.value)}
-              />
+              <div className="ld-no-print">
+                <UiInput
+                  label="Justificativa"
+                  value={justificativa}
+                  onChange={(e) => setJustificativa(e.target.value)}
+                />
+              </div>
+              {justificativa.trim() && (
+                <p className="ld-print-only text-[0.72rem]">
+                  <strong>Observação / Justificativa:</strong> {justificativa}
+                </p>
+              )}
             </div>
           )}
 
@@ -898,19 +955,19 @@ export const RentalOperationsModal: React.FC<{
             const row = rows.find((x) => x.lineId === line.id);
             return line.tipo === 'produto' && row && (row.brokenQty > 0 || row.lostQty > 0);
           }) && (
-            <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2.5">
+            <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2.5 ld-print-expand">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[0.76rem] font-bold text-[#0E1A3B]">
                     Comparativo Visual · Catálogo × Avaria na Devolução
                   </p>
-                  <p className="text-[0.68rem] text-[#526082]">
+                  <p className="text-[0.68rem] text-[#526082] ld-no-print">
                     Anexe a foto do dano para registro permanente junto à foto original do catálogo.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2.5 max-h-[16rem] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[16rem] overflow-y-auto pr-1 ld-print-expand">
                 {returnLines.map((line) => {
                   const row = rows.find((x) => x.lineId === line.id);
                   if (!row || line.tipo !== 'produto' || (row.brokenQty <= 0 && row.lostQty <= 0)) {
@@ -924,7 +981,7 @@ export const RentalOperationsModal: React.FC<{
                   return (
                     <div
                       key={line.id}
-                      className="rounded-xl bg-white border border-[#DCE3F2] p-2.5 space-y-2"
+                      className="rounded-xl bg-white border border-[#DCE3F2] p-2.5 space-y-2 ld-print-keep"
                     >
                       <div className="flex items-center justify-between text-[0.74rem]">
                         <strong className="text-[#0E1A3B]">{line.nome}</strong>
@@ -969,7 +1026,7 @@ export const RentalOperationsModal: React.FC<{
                                     return next;
                                   })
                                 }
-                                className="inline-flex items-center gap-0.5 text-[0.65rem] text-[#B91C1C] hover:underline cursor-pointer"
+                                className="ld-no-print inline-flex items-center gap-0.5 text-[0.66rem] text-[#B91C1C] hover:underline cursor-pointer"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 Remover
@@ -985,7 +1042,7 @@ export const RentalOperationsModal: React.FC<{
                           ) : (
                             <label
                               htmlFor={inputId}
-                              className="w-full h-28 rounded-md border border-dashed border-[#93C5FD] bg-white hover:bg-[#EFF6FF] flex flex-col items-center justify-center text-[#163BB8] text-[0.7rem] font-semibold text-center px-2 cursor-pointer transition-colors"
+                              className="ld-no-print w-full h-28 rounded-md border border-dashed border-[#93C5FD] bg-white hover:bg-[#EFF6FF] flex flex-col items-center justify-center text-[#163BB8] text-[0.7rem] font-semibold text-center px-2 cursor-pointer transition-colors"
                             >
                               <Camera className="w-5 h-5 mb-1" />
                               <span>Anexar foto da avaria</span>
@@ -1018,40 +1075,76 @@ export const RentalOperationsModal: React.FC<{
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#DCE3F2]">
-            <UiButton variant="secondary" size="sm" onClick={onClose}>
-              Cancelar
-            </UiButton>
+          {/* Bloco de assinaturas exclusivo do Termo de Devolução impresso */}
+          <div className="ld-print-only-grid grid-cols-2 gap-8 pt-8 text-center text-[0.72rem] text-[#526082] ld-print-keep">
+            <div>
+              <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                Conferido / Recebido no depósito por
+              </div>
+              <span>Data: ____/____/______ · Hora: ____:____</span>
+            </div>
+            <div>
+              <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                {rental.clienteNome} / Devolvente
+              </div>
+              <span>Assinatura de ciência · Doc.: __________</span>
+            </div>
+          </div>
+          {printFooter.trim() && (
+            <p className="ld-print-only pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082] whitespace-pre-line">
+              {printFooter}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2] ld-no-print">
             <UiButton
               size="sm"
-              disabled={!returnValidation.ok}
-              onClick={() => {
-                if (!returnValidation.ok) return;
-                const recordedAtIso = new Date().toISOString();
-                const attachedPhotos: ReturnDamagePhoto[] = returnLines
-                  .map((line) => {
-                    const url = damagePhotos[line.id];
-                    if (!url) return null;
-                    return {
-                      lineId: line.id,
-                      produtoId: line.productId,
-                      produtoNome: line.nome,
-                      photoDataUrl: url,
-                      recordedAtIso,
-                    };
-                  })
-                  .filter((x): x is ReturnDamagePhoto => Boolean(x));
-
-                onReturn(rows, justificativa, {
-                  waiveDamages,
-                  damagePhotos: attachedPhotos,
-                });
-                onClose();
-              }}
+              variant="secondary"
+              onClick={() =>
+                printCurrentViewWithTitle(
+                  `Termo_Devolucao_${rental.numero}_${rental.clienteNome}`,
+                  'a4-portrait'
+                )
+              }
             >
-              <ClipboardCheck className="w-3.5 h-3.5" />
-              Concluir devolução
+              <Printer className="w-3.5 h-3.5" />
+              Imprimir termo
             </UiButton>
+            <div className="flex gap-2">
+              <UiButton variant="secondary" size="sm" onClick={onClose}>
+                Cancelar
+              </UiButton>
+              <UiButton
+                size="sm"
+                disabled={!returnValidation.ok}
+                onClick={() => {
+                  if (!returnValidation.ok) return;
+                  const recordedAtIso = new Date().toISOString();
+                  const attachedPhotos: ReturnDamagePhoto[] = returnLines
+                    .map((line) => {
+                      const url = damagePhotos[line.id];
+                      if (!url) return null;
+                      return {
+                        lineId: line.id,
+                        produtoId: line.productId,
+                        produtoNome: line.nome,
+                        photoDataUrl: url,
+                        recordedAtIso,
+                      };
+                    })
+                    .filter((x): x is ReturnDamagePhoto => Boolean(x));
+
+                  onReturn(rows, justificativa, {
+                    waiveDamages,
+                    damagePhotos: attachedPhotos,
+                  });
+                  onClose();
+                }}
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" />
+                Concluir devolução
+              </UiButton>
+            </div>
           </div>
         </div>
       )}

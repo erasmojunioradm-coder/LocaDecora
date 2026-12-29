@@ -30,6 +30,7 @@ import {
   UiSelect,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
@@ -91,7 +92,17 @@ export const ReportsView: React.FC<{
     useAccessStore.getState,
     useAccessStore.getState
   );
-  const { users, roles, currentUserId, isAuthenticated, company, rentalRules, logAudit } = accessState;
+  const {
+    users,
+    roles,
+    currentUserId,
+    isAuthenticated,
+    company,
+    printHeader,
+    printFooter,
+    rentalRules,
+    logAudit,
+  } = accessState;
   const { isHeadlessTest } = getActivePermissionContext();
   const currentUser = users.find((u) => u.id === currentUserId && u.ativo) ?? null;
   const currentRole = currentUser ? roles.find((r) => r.id === currentUser.papelId) : null;
@@ -328,6 +339,34 @@ export const ReportsView: React.FC<{
 
   return (
     <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] ld-print-expand">
+      {/* Cabeçalho institucional exclusivo de impressão */}
+      <div className="ld-print-only border-b-2 border-[#163BB8] pb-2 mb-1">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            {getSafeCompanyLogoUrl(company.logoDataUrl) && (
+              <img
+                src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
+                alt={resolveCompanyDisplayName(company.nomeFantasia)}
+                className="h-9 max-w-[120px] object-contain"
+              />
+            )}
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#526082]">
+                {resolveCompanyDisplayName(company.nomeFantasia)}
+              </p>
+              {printHeader.trim() && (
+                <p className="text-[0.68rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                  {printHeader}
+                </p>
+              )}
+            </div>
+          </div>
+          <p className="text-[0.7rem] text-[#526082] ld-tabular">
+            Emitido em {formatDateBR(todayIso)} · {actorName}
+          </p>
+        </div>
+      </div>
+
       {/* Cabeçalho com período, comparação e ações de exportação */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
@@ -652,6 +691,12 @@ export const ReportsView: React.FC<{
           </div>
         </div>
       </div>
+
+      {printFooter.trim() && (
+        <p className="ld-print-only text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2 text-center whitespace-pre-line">
+          {printFooter}
+        </p>
+      )}
     </div>
   );
 };
