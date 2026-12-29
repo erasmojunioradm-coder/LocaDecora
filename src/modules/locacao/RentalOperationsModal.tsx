@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Barcode,
   Camera,
   CheckCircle2,
   ClipboardCheck,
   Image as ImageIcon,
   PackageCheck,
   Printer,
+  RotateCcw,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton, UiInput, UiModal } from '../../shared/ui';
@@ -17,6 +21,8 @@ import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useSensitivePermission } from '../acesso/permissions';
+import { isPdvSoundEnabled, playPdvBeep, setPdvSoundEnabled } from '../pdv/pdvSound';
+import { resolveRentalLineScan } from './rentalScan';
 import {
   evaluateCheckoutEligibility,
   getReturnConferenceLines,
@@ -83,6 +89,13 @@ export const RentalOperationsModal: React.FC<{
     Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>
   >([]);
   const [damagePhotos, setDamagePhotos] = useState<Record<string, string>>({});
+  const [scanCode, setScanCode] = useState('');
+  const [scanFeedback, setScanFeedback] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(isPdvSoundEnabled);
+  const [checkoutScanned, setCheckoutScanned] = useState<Record<string, number>>({});
+  const [returnScanned, setReturnScanned] = useState<Record<string, number>>({});
+  const [returnScanTarget, setReturnScanTarget] = useState<'ok' | 'broken'>('ok');
+  const [returnStrictMode, setReturnStrictMode] = useState(false);
 
   const canReleaseWithoutSignal = useSensitivePermission('liberarRetiradaSemSinal');
   const canWaiveDamages = useSensitivePermission('perdoarAtrasoOuDano');
@@ -97,6 +110,12 @@ export const RentalOperationsModal: React.FC<{
     setRecebedor(rental.autorizadosResumo || rental.clienteNome);
     setExcecao(false);
     setDamagePhotos({});
+    setScanCode('');
+    setScanFeedback(null);
+    setCheckoutScanned({});
+    setReturnScanned({});
+    setReturnScanTarget('ok');
+    setReturnStrictMode(false);
     setRows(
       (mode === 'devolucao' ? returnLines : rental.itens).map((i) => ({
         lineId: i.id,
@@ -136,6 +155,171 @@ export const RentalOperationsModal: React.FC<{
   }, 0);
 
   const effectiveException = needsException && canReleaseWithoutSignal && excecao;
+
+  const checkoutTotalUnits = rental.itens.reduce((s, i) => s + i.quantidade, 0);
+  const checkoutScannedUnits = rental.itens.reduce(
+    (s, i) => s + Math.min(i.quantidade, checkoutScanned[i.id] ?? 0),
+    0
+  );
+
+  const returnTotalUnits = returnLines.reduce((s, i) => s + getReturnLineLimit(i), 0);
+  const returnScannedUnits = returnLines.reduce(
+    (s, i) => s + Math.min(getReturnLineLimit(i), returnScanned[i.id] ?? 0),
+    0
+  );
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setPdvSoundEnabled(next);
+    if (next) playPdvBeep('item', true);
+  };
+
+  const handleCheckoutScan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = scanCode.trim();
+    if (!trimmed) return;
+    const res = resolveRentalLineScan(trimmed, rental.itens, catalog, kits);
+    if (res.status === 'not_found') {
+      playPdvBeep('error');
+      setScanFeedback({ tone: 'warning', text: `Código "${trimmed}" não encontrado no catálogo.` });
+      return;
+    }
+    if (res.status === 'not_in_rental') {
+      playPdvBeep('error');
+      setScanFeedback({
+        tone: 'warning',
+        text: `Item "${res.foreignProductName ?? trimmed}" não pertence a esta locação.`,
+      });
+      return;
+    }
+
+    const currentQty = checkoutScanned[res.line.id] ?? 0;
+    if (currentQty >= res.line.quantidade) {
+      playPdvBeep('error');
+      setScanFeedback({
+        tone: 'warning',
+        text: `Todas as ${res.line.quantidade} un. de "${res.line.nome}" já foram bipadas na saída.`,
+      });
+      return;
+    }
+
+    const nextQty = currentQty + 1;
+    const nextMap = { ...checkoutScanned, [res.line.id]: nextQty };
+    setCheckoutScanned(nextMap);
+    const allComplete = rental.itens.every((it) => (nextMap[it.id] ?? 0) >= it.quantidade);
+    playPdvBeep(allComplete ? 'success' : 'item');
+    setScanFeedback({
+      tone: 'success',
+      text: `+1 conferido em ${res.line.nome} (${nextQty}/${res.line.quantidade}).`,
+    });
+    setScanCode('');
+  };
+
+  const handleReturnScan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = scanCode.trim();
+    if (!trimmed) return;
+    const res = resolveRentalLineScan(trimmed, returnLines, catalog, kits);
+    if (res.status === 'not_found') {
+      playPdvBeep('error');
+      setScanFeedback({ tone: 'warning', text: `Código "${trimmed}" não encontrado no catálogo.` });
+      return;
+    }
+    if (res.status === 'not_in_rental') {
+      playPdvBeep('error');
+      setScanFeedback({
+        tone: 'warning',
+        text: `Item "${res.foreignProductName ?? trimmed}" não pertence a esta devolução.`,
+      });
+      return;
+    }
+
+    const line = res.line;
+    const maxQty = getReturnLineLimit(line);
+    const row = rows.find((x) => x.lineId === line.id) ?? {
+      lineId: line.id,
+      okQty: maxQty,
+      brokenQty: 0,
+      lostQty: 0,
+    };
+
+    if (returnScanTarget === 'broken') {
+      if (row.brokenQty + row.lostQty >= maxQty) {
+        playPdvBeep('error');
+        setScanFeedback({
+          tone: 'warning',
+          text: `Todas as ${maxQty} un. de "${line.nome}" já estão como quebradas ou perdidas.`,
+        });
+        return;
+      }
+      const nextBroken = row.brokenQty + 1;
+      const nextOk = Math.min(row.okQty, Math.max(0, maxQty - nextBroken - row.lostQty));
+      setRows((prev) =>
+        prev.map((x) => (x.lineId === line.id ? { ...x, brokenQty: nextBroken, okQty: nextOk } : x))
+      );
+      setReturnScanned((prev) => ({
+        ...prev,
+        [line.id]: Math.min(maxQty, (prev[line.id] ?? 0) + 1),
+      }));
+      playPdvBeep('item');
+      setScanFeedback({
+        tone: 'warning',
+        text: `+1 marcado como QUEBRADO em ${line.nome} (quebrados: ${nextBroken}/${maxQty}).`,
+      });
+      setScanCode('');
+      return;
+    }
+
+    const currentScanned = returnScanned[line.id] ?? 0;
+    const availableForOk = Math.max(0, maxQty - row.brokenQty - row.lostQty);
+
+    if (returnStrictMode) {
+      if (row.okQty >= availableForOk) {
+        playPdvBeep('error');
+        setScanFeedback({
+          tone: 'warning',
+          text: `Limite OK atingido em "${line.nome}" (${row.okQty}/${maxQty}).`,
+        });
+        return;
+      }
+      const nextOk = row.okQty + 1;
+      const nextRows = rows.map((x) => (x.lineId === line.id ? { ...x, okQty: nextOk } : x));
+      setRows(nextRows);
+      setReturnScanned((prev) => ({ ...prev, [line.id]: Math.min(maxQty, currentScanned + 1) }));
+      const allAccounted = returnLines.every((l) => {
+        const r = nextRows.find((x) => x.lineId === l.id);
+        return r ? r.okQty + r.brokenQty + r.lostQty === getReturnLineLimit(l) : false;
+      });
+      playPdvBeep(allAccounted ? 'success' : 'item');
+      setScanFeedback({
+        tone: 'success',
+        text: `+1 OK devolvido em ${line.nome} (${nextOk}/${maxQty}).`,
+      });
+      setScanCode('');
+      return;
+    }
+
+    if (currentScanned >= availableForOk) {
+      playPdvBeep('error');
+      setScanFeedback({
+        tone: 'warning',
+        text: `Todas as ${availableForOk} un. OK de "${line.nome}" já foram conferidas no bip.`,
+      });
+      return;
+    }
+
+    const nextScanned = currentScanned + 1;
+    const nextMap = { ...returnScanned, [line.id]: nextScanned };
+    setReturnScanned(nextMap);
+    const allScanned = returnLines.every((l) => (nextMap[l.id] ?? 0) >= getReturnLineLimit(l));
+    playPdvBeep(allScanned ? 'success' : 'item');
+    setScanFeedback({
+      tone: 'success',
+      text: `+1 conferido no bip em ${line.nome} (${nextScanned}/${maxQty}).`,
+    });
+    setScanCode('');
+  };
 
   return (
     <UiModal
@@ -266,17 +450,97 @@ export const RentalOperationsModal: React.FC<{
             />
           </div>
 
-          <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-48 overflow-y-auto ld-print-expand">
-            {rental.itens.map((item) => (
-              <div key={item.id} className="px-3.5 py-2 flex items-center justify-between text-[0.78rem] ld-print-keep">
-                <span className="font-semibold text-[#0E1A3B]">
-                  {item.quantidade}× {item.nome}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#15803D] font-semibold">
-                  <PackageCheck className="w-3.5 h-3.5" /> Conferido OK
-                </span>
+          <div className="ld-no-print space-y-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[0.74rem] font-bold text-[#0E1A3B]">
+                <Barcode className="w-4 h-4 text-[#163BB8]" />
+                Leitor de saída ({checkoutScannedUnits}/{checkoutTotalUnits} bipado(s))
+              </span>
+              <div className="flex items-center gap-1.5">
+                <UiButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const all: Record<string, number> = {};
+                    for (const item of rental.itens) all[item.id] = item.quantidade;
+                    setCheckoutScanned(all);
+                    playPdvBeep('success');
+                    setScanFeedback({ tone: 'success', text: 'Todos os itens marcados como conferidos na saída.' });
+                  }}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Conferir tudo
+                </UiButton>
+                <UiButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  aria-pressed={soundEnabled}
+                  aria-label={soundEnabled ? 'Desativar som de bip' : 'Ativar som de bip'}
+                  onClick={toggleSound}
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="w-3.5 h-3.5 text-[#15803D]" />
+                  ) : (
+                    <VolumeX className="w-3.5 h-3.5 text-[#7C88A8]" />
+                  )}
+                  <span className="hidden sm:inline">{soundEnabled ? 'Bip' : 'Mudo'}</span>
+                </UiButton>
               </div>
-            ))}
+            </div>
+            <form onSubmit={handleCheckoutScan} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={scanCode}
+                onChange={(e) => setScanCode(e.target.value)}
+                placeholder="Bipar código, EAN, patrimônio ou QR Code e pressionar Enter..."
+                className="flex-1 rounded-lg border border-[#CED8EC] bg-white px-3 py-1.5 text-[0.76rem] focus:border-[#163BB8] focus:outline-none"
+              />
+              <UiButton type="submit" size="sm">
+                +1 bip
+              </UiButton>
+            </form>
+            {scanFeedback && (
+              <p
+                className={`text-[0.72rem] font-semibold ${
+                  scanFeedback.tone === 'success' ? 'text-[#15803D]' : 'text-[#B45309]'
+                }`}
+              >
+                {scanFeedback.text}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#DCE3F2] divide-y divide-[#F1F5FC] max-h-48 overflow-y-auto ld-print-expand">
+            {rental.itens.map((item) => {
+              const scanned = Math.min(item.quantidade, checkoutScanned[item.id] ?? 0);
+              const fullyScanned = scanned >= item.quantidade;
+              return (
+                <div key={item.id} className="px-3.5 py-2 flex items-center justify-between gap-2 text-[0.78rem] ld-print-keep">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-[#0E1A3B]">
+                      {item.quantidade}× {item.nome}
+                    </span>
+                    <span className="ml-2 text-[0.7rem] font-mono text-[#526082] ld-no-print">
+                      {item.codigo}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[0.72rem] font-semibold ld-tabular ld-no-print ${
+                        fullyScanned ? 'text-[#15803D]' : 'text-[#526082]'
+                      }`}
+                    >
+                      {scanned}/{item.quantidade} bip
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#15803D] font-semibold">
+                      <PackageCheck className="w-3.5 h-3.5" /> Conferido OK
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {/* Bloco de assinaturas exclusivo do Romaneio impresso */}
@@ -335,7 +599,150 @@ export const RentalOperationsModal: React.FC<{
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="rounded-xl border border-[#DCE3F2] overflow-hidden">
+          <div className="space-y-2 rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[0.74rem] font-bold text-[#0E1A3B]">
+                <Barcode className="w-4 h-4 text-[#163BB8]" />
+                Leitor de devolução ({returnScannedUnits}/{returnTotalUnits} bipado(s))
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setReturnScanTarget('ok')}
+                  className={`px-2 py-1 rounded-lg border text-[0.7rem] font-semibold cursor-pointer ${
+                    returnScanTarget === 'ok'
+                      ? 'bg-[#E7F8EE] border-[#86EFAC] text-[#15803D]'
+                      : 'bg-white border-[#CED8EC] text-[#526082]'
+                  }`}
+                >
+                  Bip = OK (+1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReturnScanTarget('broken')}
+                  className={`px-2 py-1 rounded-lg border text-[0.7rem] font-semibold cursor-pointer ${
+                    returnScanTarget === 'broken'
+                      ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#B45309]'
+                      : 'bg-white border-[#CED8EC] text-[#526082]'
+                  }`}
+                >
+                  Bip = Quebrado (+1)
+                </button>
+                {!returnStrictMode ? (
+                  <UiButton
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    title="Zera a coluna OK para contar cada peça devolvida pelo bip"
+                    onClick={() => {
+                      setRows(
+                        returnLines.map((i) => ({
+                          lineId: i.id,
+                          okQty: 0,
+                          brokenQty: 0,
+                          lostQty: 0,
+                        }))
+                      );
+                      setReturnScanned({});
+                      setReturnStrictMode(true);
+                      setScanFeedback({
+                        tone: 'success',
+                        text: 'Contagem zerada! Bipe as peças devolvidas uma a uma.',
+                      });
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Zerar OK p/ bipar
+                  </UiButton>
+                ) : (
+                  <>
+                    <UiButton
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setRows((prev) =>
+                          prev.map((r) => {
+                            const line = returnLines.find((l) => l.id === r.lineId);
+                            const maxQty = line ? getReturnLineLimit(line) : r.okQty;
+                            const missing = Math.max(0, maxQty - r.okQty - r.brokenQty);
+                            return { ...r, lostQty: missing };
+                          })
+                        );
+                        setScanFeedback({
+                          tone: 'warning',
+                          text: 'Unidades não bipadas foram lançadas como perdidas.',
+                        });
+                      }}
+                    >
+                      Faltantes → Perdidos
+                    </UiButton>
+                    <UiButton
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setRows(
+                          returnLines.map((i) => ({
+                            lineId: i.id,
+                            okQty: getReturnLineLimit(i),
+                            brokenQty: 0,
+                            lostQty: 0,
+                          }))
+                        );
+                        setReturnStrictMode(false);
+                        setScanFeedback({ tone: 'success', text: 'Todas as unidades restauradas como OK.' });
+                      }}
+                    >
+                      Restaurar tudo OK
+                    </UiButton>
+                  </>
+                )}
+                <UiButton
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  aria-pressed={soundEnabled}
+                  aria-label={soundEnabled ? 'Desativar som de bip' : 'Ativar som de bip'}
+                  onClick={toggleSound}
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="w-3.5 h-3.5 text-[#15803D]" />
+                  ) : (
+                    <VolumeX className="w-3.5 h-3.5 text-[#7C88A8]" />
+                  )}
+                  <span className="hidden sm:inline">{soundEnabled ? 'Bip' : 'Mudo'}</span>
+                </UiButton>
+              </div>
+            </div>
+            <form onSubmit={handleReturnScan} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={scanCode}
+                onChange={(e) => setScanCode(e.target.value)}
+                placeholder={
+                  returnScanTarget === 'broken'
+                    ? 'Bipar item QUEBRADO (código, EAN, patrimônio ou QR)...'
+                    : 'Bipar item devolvido OK (código, EAN, patrimônio ou QR)...'
+                }
+                className="flex-1 rounded-lg border border-[#CED8EC] bg-white px-3 py-1.5 text-[0.76rem] focus:border-[#163BB8] focus:outline-none"
+              />
+              <UiButton type="submit" size="sm">
+                +1 bip
+              </UiButton>
+            </form>
+            {scanFeedback && (
+              <p
+                className={`text-[0.72rem] font-semibold ${
+                  scanFeedback.tone === 'success' ? 'text-[#15803D]' : 'text-[#B45309]'
+                }`}
+              >
+                {scanFeedback.text}
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#DCE3F2] overflow-x-auto">
             <table className="w-full text-left border-collapse text-[0.76rem]">
               <thead>
                 <tr className="bg-[#F5F8FE] border-b border-[#DCE3F2] text-[0.68rem] uppercase text-[#526082]">
@@ -349,6 +756,7 @@ export const RentalOperationsModal: React.FC<{
               <tbody className="divide-y divide-[#F1F5FC]">
                 {returnLines.map((line) => {
                   const maxQty = getReturnLineLimit(line);
+                  const scannedQty = Math.min(maxQty, returnScanned[line.id] ?? 0);
                   const rowError = returnValidation.itemErrors[line.id];
                   const r = rows.find((x) => x.lineId === line.id) ?? {
                     lineId: line.id,
@@ -368,6 +776,14 @@ export const RentalOperationsModal: React.FC<{
                         <div>
                           {line.nome}{' '}
                           <span className="text-[#7C88A8]">(retirado: {maxQty})</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-[0.68rem] font-normal text-[#526082]">
+                          <span className="font-mono">{line.codigo}</span>
+                          {scannedQty > 0 && (
+                            <span className="font-semibold text-[#15803D] ld-tabular">
+                              · {scannedQty}/{maxQty} bip
+                            </span>
+                          )}
                         </div>
                         {rowError && (
                           <p className="text-[0.68rem] font-semibold text-[#B91C1C] mt-0.5">

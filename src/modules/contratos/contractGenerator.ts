@@ -3,11 +3,13 @@ import type { Customer } from '../clientes/types';
 import type { RentalContract } from '../locacao/types';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatBRL } from '../../shared/utils/money';
+import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
 import { DEFAULT_DAMAGE_TABLE } from './defaults';
 import type {
   ContractAttachment,
   ContractDocumentTemplate,
   ContractRenderedClause,
+  ContractTemplateKind,
   RentalContractDocument,
 } from './types';
 
@@ -217,3 +219,71 @@ export function buildContractWhatsAppText(doc: RentalContractDocument): string {
   lines.push('Estou anexando o PDF completo com as 16 cláusulas e os anexos A–D.');
   return lines.join('\n');
 }
+
+/** Monta URL oficial wa.me com telefone normalizado do cliente (ou seletor se ausente). */
+export function buildContractWhatsAppUrl(
+  phone: string | undefined,
+  text: string
+): { url: string; hasPhone: boolean } {
+  const digits = (phone ?? '').replace(/\D/g, '');
+  const waPhone = digits.length >= 10 ? normalizeBrPhoneForWa(digits) : '';
+  const encoded = encodeURIComponent(text);
+  return {
+    url: waPhone ? `https://wa.me/${waPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`,
+    hasPhone: Boolean(waPhone),
+  };
+}
+
+/** Sugere o modelo de contrato mais adequado com base nos itens, frete, montagem e modalidade da locação. */
+export function suggestContractTemplate(rental: RentalContract): {
+  kind: ContractTemplateKind;
+  reason: string;
+} {
+  const hasKit = rental.itens.some((i) => i.tipo === 'kit');
+  if (hasKit) {
+    return {
+      kind: 'kit_tema',
+      reason: 'a locação inclui kit temático nos itens',
+    };
+  }
+
+  const hasDeliveryOrSetup = rental.freteCents > 0 || rental.montagemCents > 0;
+  if (hasDeliveryOrSetup) {
+    return {
+      kind: 'entrega_montagem',
+      reason:
+        rental.montagemCents > 0
+          ? 'há serviço de entrega/montagem lançado'
+          : 'há taxa de frete para entrega no local',
+    };
+  }
+
+  const eventLower = rental.eventoTipo.toLowerCase();
+  const teamLower = rental.equipeResponsavel.toLowerCase();
+  const isSameDay = rental.dataRetirada === rental.dataEvento;
+  const isQuickCounter =
+    /balc[aã]o|r[aá]pid/.test(eventLower) ||
+    (/balc[aã]o/.test(teamLower) && isSameDay);
+
+  if (isQuickCounter) {
+    return {
+      kind: 'rapida_balcao',
+      reason: 'atendimento rápido de balcão sem frete ou montagem',
+    };
+  }
+
+  const isExplicitPickup = /retirada|cliente/.test(teamLower);
+  if (isExplicitPickup || !rental.enderecoEntrega.trim()) {
+    return {
+      kind: 'retirada_cliente',
+      reason: 'sem frete ou montagem — retirada pelo cliente',
+    };
+  }
+
+  return {
+    kind: 'entrega_montagem',
+    reason: 'endereço de entrega preenchido na locação',
+  };
+}
+
+

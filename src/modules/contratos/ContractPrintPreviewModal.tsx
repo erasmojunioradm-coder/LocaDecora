@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -6,6 +6,7 @@ import {
   FileUp,
   Lock,
   Mail,
+  MessageCircle,
   PenTool,
   Printer,
   ShieldAlert,
@@ -20,7 +21,11 @@ import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import type { RentalContract } from '../locacao/types';
-import { buildContractWhatsAppText } from './contractGenerator';
+import {
+  buildContractWhatsAppText,
+  buildContractWhatsAppUrl,
+  suggestContractTemplate,
+} from './contractGenerator';
 import { isLegacyContractHash } from './contractHash';
 import { isContractLocked, useContractsStore } from './contractsStore';
 import { CONTRACT_LEGAL_WARNING, CONTRACT_STATUS_META } from './defaults';
@@ -88,6 +93,17 @@ export const ContractPrintPreviewModal: React.FC<{
     }
     return null;
   }, [contracts, rental]);
+
+  const suggestedTemplate = useMemo(
+    () => (rental ? suggestContractTemplate(rental) : null),
+    [rental]
+  );
+
+  useEffect(() => {
+    if (open && suggestedTemplate) {
+      setSelectedKind(suggestedTemplate.kind);
+    }
+  }, [open, rental?.id, suggestedTemplate?.kind]);
 
   if (!open || !rental) return null;
 
@@ -235,6 +251,28 @@ export const ContractPrintPreviewModal: React.FC<{
     }
   };
 
+  const handleSendWhatsApp = () => {
+    const active = doc ?? ensureGenerated();
+    if (!active) {
+      onNotify('Locação cancelada sem contrato gerado.', 'warning');
+      return;
+    }
+    const text = buildContractWhatsAppText(active);
+    const phone = active.clienteTelefone || rental.clienteTelefone || customer?.telefone || '';
+    const { url, hasPhone } = buildContractWhatsAppUrl(phone, text);
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+    onNotify(
+      hasPhone
+        ? `Abrindo WhatsApp para ${active.clienteNome} com o contrato ${active.numero}.`
+        : `Abrindo WhatsApp — escolha o contato para enviar o contrato ${active.numero}.`,
+      'info'
+    );
+  };
+
   const handleMailto = () => {
     const active = doc ?? ensureGenerated();
     if (!active) {
@@ -300,10 +338,25 @@ export const ContractPrintPreviewModal: React.FC<{
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <UiButton size="sm" variant="secondary" onClick={() => void handleCopyWhatsApp()}>
-              <Copy className="w-3.5 h-3.5" />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <UiButton
+              size="sm"
+              variant="secondary"
+              onClick={handleSendWhatsApp}
+              className="border border-[#86EFAC] bg-[#E7F8EE] text-[#15803D] hover:bg-[#DCFCE7]"
+              title="Abrir WhatsApp com o resumo do contrato preenchido"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
               WhatsApp
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="secondary"
+              onClick={() => void handleCopyWhatsApp()}
+              title="Copiar resumo do contrato para colar manualmente"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              Copiar resumo
             </UiButton>
             <UiButton size="sm" variant="secondary" onClick={handleMailto}>
               <Mail className="w-3.5 h-3.5" />
@@ -365,22 +418,37 @@ export const ContractPrintPreviewModal: React.FC<{
                   <p className="text-[0.8rem] text-[#526082] max-w-md mt-1">
                     O sistema preenche automaticamente as 16 cláusulas numeradas e os 4 anexos (Romaneio, Tabela de danos, Termo de devolução e Política de cancelamento).
                   </p>
+                  {suggestedTemplate && (
+                    <p className="text-[0.72rem] text-[#163BB8] font-semibold mt-2">
+                      Sugestão automática:{' '}
+                      {TEMPLATE_OPTIONS.find((o) => o.value === suggestedTemplate.kind)?.label} (
+                      {suggestedTemplate.reason}).
+                    </p>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 w-full max-w-md">
-                  {TEMPLATE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setSelectedKind(opt.value)}
-                      className={`px-3 py-2.5 rounded-xl border text-[0.8rem] font-semibold cursor-pointer ${
-                        selectedKind === opt.value
-                          ? 'bg-[#E8EEFC] border-[#163BB8] text-[#163BB8]'
-                          : 'bg-white border-[#CED8EC] text-[#0E1A3B] hover:bg-[#F5F8FE]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  {TEMPLATE_OPTIONS.map((opt) => {
+                    const isSuggested = suggestedTemplate?.kind === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSelectedKind(opt.value)}
+                        className={`px-3 py-2.5 rounded-xl border text-[0.8rem] font-semibold cursor-pointer flex items-center justify-center gap-1.5 ${
+                          selectedKind === opt.value
+                            ? 'bg-[#E8EEFC] border-[#163BB8] text-[#163BB8]'
+                            : 'bg-white border-[#CED8EC] text-[#0E1A3B] hover:bg-[#F5F8FE]'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {isSuggested && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-[#FEF3C7] text-[#B45309] text-[0.68rem] font-bold">
+                            Sugerido
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
                 <UiButton variant="gold" onClick={() => void ensureGenerated()}>
                   Gerar contrato completo agora
