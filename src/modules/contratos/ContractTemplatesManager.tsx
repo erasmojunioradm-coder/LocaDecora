@@ -54,7 +54,7 @@ export const ContractTemplatesManager: React.FC<{
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
-      <div className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[0.76rem]">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-[0.76rem]">
         <span className="inline-flex items-center gap-2 font-semibold">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {CONTRACT_LEGAL_WARNING}
@@ -64,9 +64,9 @@ export const ContractTemplatesManager: React.FC<{
         </span>
       </div>
 
-      <div className="flex-1 min-h-0 grid grid-cols-[16rem_17rem_1fr] gap-3">
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[15rem_1fr] xl:grid-cols-[16rem_17rem_1fr] gap-3 overflow-y-auto xl:overflow-hidden">
         {/* Lista dos 4 modelos */}
-        <UiCard className="p-2.5 flex flex-col gap-1.5 min-h-0 overflow-auto">
+        <UiCard className="p-2.5 flex flex-col gap-1.5 min-h-0 max-h-56 xl:max-h-none overflow-auto">
           <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#526082]">
             Modelos de contrato
           </p>
@@ -97,7 +97,7 @@ export const ContractTemplatesManager: React.FC<{
         </UiCard>
 
         {/* Lista de cláusulas ligáveis/desligáveis */}
-        <UiCard className="p-2.5 flex flex-col gap-1 min-h-0 overflow-auto">
+        <UiCard className="p-2.5 flex flex-col gap-1 min-h-0 max-h-60 xl:max-h-none overflow-auto">
           <p className="px-2 pt-1 text-[0.68rem] font-bold uppercase text-[#526082]">
             Cláusulas ({selectedTpl.clausulas.filter((c) => c.ativa || c.obrigatoria).length} ativas)
           </p>
@@ -133,8 +133,8 @@ export const ContractTemplatesManager: React.FC<{
         </UiCard>
 
         {/* Editor ou Pré-visualização */}
-        <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 shrink-0">
+        <UiCard className="p-4 flex flex-col gap-3 min-h-[24rem] md:col-span-2 xl:col-span-1 xl:min-h-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
               <h3 className="text-[0.95rem] font-bold text-[#0E1A3B] truncate">
                 {selectedTpl.nome} · {selectedTpl.versao}
@@ -143,7 +143,7 @@ export const ContractTemplatesManager: React.FC<{
                 Atualizado em {selectedTpl.atualizadoEm.split('-').reverse().join('/')}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <UiButton
                 size="sm"
                 variant="secondary"
@@ -199,11 +199,11 @@ export const ContractTemplatesManager: React.FC<{
                 />
               </div>
 
-              <div className="shrink-0 flex flex-wrap gap-1 pt-1 border-t border-[#F1F5FC]">
+              <div className="shrink-0 flex flex-wrap gap-1 pt-1.5 border-t border-[#F1F5FC] max-h-24 overflow-y-auto">
                 <span className="text-[0.66rem] font-bold text-[#526082] mr-1 self-center">
                   Variáveis:
                 </span>
-                {CONTRACT_VARIABLES_HELP.slice(0, 10).map((v) => (
+                {CONTRACT_VARIABLES_HELP.map((v) => (
                   <button
                     key={v}
                     type="button"

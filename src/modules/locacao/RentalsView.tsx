@@ -1,42 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Ban,
-  CheckCircle2,
-  ClipboardCheck,
-  Copy,
-  CreditCard,
-  FileText,
-  Lock,
-  PackageCheck,
-  Search,
-  X,
-  Zap,
-} from 'lucide-react';
-import {
-  UiButton,
-  UiCard,
-  UiPagination,
-  UiStatusTag,
-  UiTabs,
-} from '../../shared/ui';
+import { FileText, Zap } from 'lucide-react';
+import { UiButton, UiTabs } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
-import { PAYMENT_STATUS_META, RENTAL_STATUS_META } from './defaults';
 import {
   computeRentalQuickFilterCounts,
   filterRentalsList,
   getRentalsByTab,
   type RentalQuickFilter,
 } from './rentalFilters';
-import { computeQuantityLockInfo } from './rentalPricing';
-import { CANCELABLE_RENTAL_STATUSES, useRentalsStore } from './rentalsStore';
+import { useRentalsStore } from './rentalsStore';
 import { NewRentalWizard } from './NewRentalWizard';
 import { PaymentPanelModal } from './PaymentPanelModal';
 import { RentalOperationsModal } from './RentalOperationsModal';
 import { CancelRentalModal } from './CancelRentalModal';
+import { RentalsListCard } from './RentalsListCard';
 import { ContractPrintPreviewModal } from '../contratos/ContractPrintPreviewModal';
-import { isContractLocked, useContractsStore } from '../contratos/contractsStore';
+import { useContractsStore } from '../contratos/contractsStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { AdvancedRentalsPanel } from './advanced/AdvancedRentalsPanel';
 import type { RentalContract } from './types';
@@ -97,7 +78,7 @@ export const RentalsView: React.FC<{
 
   return (
     <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
-      <div className="flex items-center justify-between gap-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#FCE7F3] border border-[#FBCFE8] flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5 text-[#B0185A]" />
@@ -154,236 +135,45 @@ export const RentalsView: React.FC<{
       )}
 
       {(activeTab === 'Em andamento' || activeTab === 'Na rua' || activeTab === 'Histórico') && (
-        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-[#DCE3F2] bg-white flex flex-wrap items-center justify-between gap-2.5 shrink-0 ld-no-print">
-            <div className="relative flex-1 min-w-[14rem] max-w-md">
-              <Search className="w-4 h-4 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Buscar por nº LOC, cliente, telefone, local ou item..."
-                className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#CED8EC] bg-[#F5F8FE] text-[0.78rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setPage(1);
-                  }}
-                  aria-label="Limpar busca"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#7C88A8] hover:text-[#0E1A3B] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'todos', label: 'Todas', show: true },
-                  { id: 'sem_assinatura', label: 'Sem assinatura', show: activeTab !== 'Histórico' },
-                  { id: 'saldo_aberto', label: 'Saldo em aberto', show: true },
-                  { id: 'devolucao_pendente', label: 'Devolução hoje/atrasada', show: activeTab === 'Na rua' },
-                ] as Array<{ id: RentalQuickFilter; label: string; show: boolean }>
-              )
-                .filter((opt) => opt.show)
-                .map((opt) => {
-                  const active = quickFilter === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setQuickFilter(opt.id);
-                        setPage(1);
-                      }}
-                      className={`rounded-lg border px-2.5 py-1 text-[0.72rem] font-semibold transition-colors cursor-pointer ld-tabular ${
-                        active
-                          ? 'bg-[#163BB8] border-[#163BB8] text-white'
-                          : 'bg-[#F5F8FE] border-[#DCE3F2] text-[#2E3D66] hover:border-[#163BB8]'
-                      }`}
-                    >
-                      {opt.label} ({quickCounts[opt.id]})
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-          <div className="flex-1 min-h-0 overflow-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#DCE3F2] bg-[#F5F8FE] text-[0.7rem] font-bold uppercase text-[#526082]">
-                  <th className="py-2.5 px-4">Contrato / Cliente</th>
-                  <th className="py-2.5 px-2">Período</th>
-                  <th className="py-2.5 px-2 text-right">Total / Saldo</th>
-                  <th className="py-2.5 px-2 text-center">Status</th>
-                  <th className="py-2.5 px-2 text-center">Pagamento</th>
-                  <th className="py-2.5 px-4 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F1F5FC] text-[0.78rem]">
-                {paged.map((r) => {
-                  const st = RENTAL_STATUS_META[r.status];
-                  const pg = PAYMENT_STATUS_META[r.statusPagamento];
-                  return (
-                    <tr key={r.id} className="hover:bg-[#F5F8FE]">
-                      <td className="py-2.5 px-4">
-                        <p className="font-bold text-[#0E1A3B]">
-                          {r.numero} · {r.clienteNome}
-                        </p>
-                        <p className="text-[0.68rem] text-[#526082]">
-                          {r.eventoTipo} · {r.itens.length} item(ns){' '}
-                          {r.contratoAssinado ? '· Assinado ✓' : '· Sem assinatura'}
-                        </p>
-                      </td>
-                      <td className="py-2.5 px-2 text-[0.73rem] ld-tabular text-[#2E3D66]">
-                        <p>
-                          {r.dataRetirada.split('-').reverse().join('/')} →{' '}
-                          {r.dataDevolucaoPrevista.split('-').reverse().join('/')}
-                        </p>
-                        {['rascunho', 'orcamento', 'aguardando_sinal', 'confirmada', 'em_separacao'].includes(r.status) && (() => {
-                          const lockInfo = computeQuantityLockInfo(
-                            r.dataEvento,
-                            rentalRules.fechamentoQuantidadesDias
-                          );
-                          if (!lockInfo) return null;
-                          const shortDate = lockInfo.deadlineIso.slice(5).split('-').reverse().join('/');
-                          const cls =
-                            lockInfo.state === 'vencida'
-                              ? 'text-[#B91C1C] font-semibold'
-                              : lockInfo.state === 'urgente'
-                                ? 'text-[#B45309] font-semibold'
-                                : 'text-[#7C88A8]';
-                          return (
-                            <p className={`text-[0.65rem] ${cls}`}>
-                              Fech. qtd: {shortDate}
-                              {lockInfo.state === 'vencida' ? ' (vencido)' : lockInfo.state === 'urgente' ? ' (próximo)' : ''}
-                            </p>
-                          );
-                        })()}
-                      </td>
-                      <td className="py-2.5 px-2 text-right ld-tabular">
-                        <p className="font-bold text-[#0E1A3B]">{formatBRL(r.totalCents)}</p>
-                        <p className="text-[0.68rem] text-[#526082]">Saldo: {formatBRL(r.saldoCents)}</p>
-                      </td>
-                      <td className="py-2.5 px-2 text-center">
-                        <UiStatusTag label={st.label} bg={st.bg} color={st.color} />
-                      </td>
-                      <td className="py-2.5 px-2 text-center">
-                        <UiStatusTag label={pg.label} bg={pg.bg} color={pg.color} />
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <UiButton
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => setContractTarget(r)}
-                            title="Gerar, visualizar, imprimir ou assinar contrato"
-                          >
-                            {(() => {
-                              const linked = contracts.find(
-                                (c) => c.rentalId === r.id && c.status !== 'cancelado'
-                              );
-                              return linked && isContractLocked(linked) ? (
-                                <Lock className="w-3.5 h-3.5 text-[#15803D]" />
-                              ) : (
-                                <FileText className="w-3.5 h-3.5 text-[#163BB8]" />
-                              );
-                            })()}
-                            Contrato
-                          </UiButton>
-                          {r.saldoCents > 0 && r.status !== 'cancelada' && (
-                            <UiButton size="sm" variant="secondary" onClick={() => setPayTarget(r)}>
-                              <CreditCard className="w-3.5 h-3.5" />
-                              Receber
-                            </UiButton>
-                          )}
-                          {['aguardando_sinal', 'confirmada', 'em_separacao', 'pronta'].includes(r.status) && (
-                            <UiButton
-                              size="sm"
-                              onClick={() => {
-                                setOpTarget(r);
-                                setOpMode('saida');
-                              }}
-                            >
-                              <PackageCheck className="w-3.5 h-3.5" />
-                              Saída
-                            </UiButton>
-                          )}
-                          {['na_rua', 'em_evento', 'aguardando_devolucao'].includes(r.status) && (
-                            <UiButton
-                              size="sm"
-                              variant="gold"
-                              onClick={() => {
-                                setOpTarget(r);
-                                setOpMode('devolucao');
-                              }}
-                            >
-                              <ClipboardCheck className="w-3.5 h-3.5" />
-                              Devolver
-                            </UiButton>
-                          )}
-                          {CANCELABLE_RENTAL_STATUSES.includes(r.status) && (
-                            <button
-                              type="button"
-                              onClick={() => setCancelTarget(r)}
-                              className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
-                              title="Cancelar locação"
-                            >
-                              <Ban className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              try {
-                                const copy = duplicateRental(r.id, actorName);
-                                if (copy) onNotify(`Evento repetido como ${copy.numero}!`, 'success');
-                              } catch (err) {
-                                onNotify(
-                                  err instanceof Error
-                                    ? err.message
-                                    : 'Não foi possível duplicar a locação.',
-                                  'warning'
-                                );
-                              }
-                            }}
-                            className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
-                            title="Repetir evento (duplicar)"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {paged.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-10 text-center text-[0.8rem] text-[#7C88A8]">
-                      <CheckCircle2 className="w-6 h-6 mx-auto mb-1 text-[#CBD5E1]" />
-                      Nenhuma locação nesta aba.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className="px-4 py-2.5 border-t border-[#DCE3F2] bg-[#F5F8FE] shrink-0">
-            <UiPagination
-              page={safePage}
-              totalPages={totalPages}
-              totalItems={list.length}
-              onChange={setPage}
-            />
-          </div>
-        </UiCard>
+        <RentalsListCard
+          activeTab={activeTab}
+          searchQuery={searchQuery}
+          onSearchChange={(q) => {
+            setSearchQuery(q);
+            setPage(1);
+          }}
+          quickFilter={quickFilter}
+          onQuickFilterChange={(filter) => {
+            setQuickFilter(filter);
+            setPage(1);
+          }}
+          quickCounts={quickCounts}
+          paged={paged}
+          totalItems={list.length}
+          safePage={safePage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          contracts={contracts}
+          rentalRules={rentalRules}
+          onOpenContract={setContractTarget}
+          onOpenPayment={setPayTarget}
+          onOpenOperation={(rental, mode) => {
+            setOpTarget(rental);
+            setOpMode(mode);
+          }}
+          onOpenCancel={setCancelTarget}
+          onDuplicate={(r) => {
+            try {
+              const copy = duplicateRental(r.id, actorName);
+              if (copy) onNotify(`Evento repetido como ${copy.numero}!`, 'success');
+            } catch (err) {
+              onNotify(
+                err instanceof Error ? err.message : 'Não foi possível duplicar a locação.',
+                'warning'
+              );
+            }
+          }}
+        />
       )}
 
       {payTarget && (
