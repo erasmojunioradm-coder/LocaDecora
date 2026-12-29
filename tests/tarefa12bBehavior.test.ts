@@ -59,7 +59,7 @@ describe('Tarefa 12B — comportamentos alterados na limpeza', () => {
 
   it('(c) mantém referência Pix padrão do PDV alfanumérica e válida no EMV', () => {
     const pdvSource = fs.readFileSync(
-      path.resolve(__dirname, '../src/modules/pdv/PdvView.tsx'),
+      path.resolve(__dirname, '../src/modules/pdv/modals/PdvPaymentModal.tsx'),
       'utf8',
     );
     const match = pdvSource.match(/ref:\s*'([^']+)'/);

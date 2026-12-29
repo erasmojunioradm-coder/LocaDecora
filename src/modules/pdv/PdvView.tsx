@@ -1,16 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeftRight,
   Banknote,
-  Check,
-  Copy,
-  MessageCircle,
   Minus,
   PauseCircle,
   PlayCircle,
   Plus,
-  Printer,
   RotateCcw,
   Search,
   ShoppingCart,
@@ -20,21 +15,8 @@ import {
   VolumeX,
   Wallet,
 } from 'lucide-react';
-import {
-  UiButton,
-  UiCard,
-  UiInput,
-  UiModal,
-  UiSelect,
-  UiStatusTag,
-} from '../../shared/ui';
-import { PixQrCodeSvg } from '../../shared/ui/PixQrCodeSvg';
-import {
-  DEFAULT_COMPANY_DISPLAY_NAME,
-  resolveCompanyDisplayName,
-} from '../../config/brand.config';
+import { UiButton, UiCard, UiInput, UiStatusTag } from '../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
-import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import {
   logPermissionDenial,
@@ -47,16 +29,19 @@ import { useCustomersStore } from '../clientes/customersStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useAdvancedRentalsStore } from '../locacao/advanced/advancedStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
-import { buildPixBrCodeResult } from '../../shared/utils/pix';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
 import { getPdvAvailableStock, usePdvStore } from './pdvStore';
 import { isPdvSoundEnabled, playPdvBeep, setPdvSoundEnabled } from './pdvSound';
 import { filterPdvProducts, resolvePdvScan } from './pdvSearch';
+import { PdvCashModal, type PdvCashModalMode } from './modals/PdvCashModal';
+import { PdvPaymentModal } from './modals/PdvPaymentModal';
+import { PdvReceiptModal } from './modals/PdvReceiptModal';
 import {
-  buildPdvReceiptWhatsAppText,
-  buildPdvReceiptWhatsAppUrl,
-} from './pdvReceiptWhatsApp';
-import type { PdvCartItem, PdvPaymentMethod, PdvSale } from './types';
+  PdvExchangeModal,
+  PdvHistoryModal,
+  PdvRefundModal,
+  PdvRentalBalanceModal,
+} from './modals/PdvHistoryAndOpsModals';
+import type { PdvCartItem, PdvPaymentLine, PdvSale } from './types';
 
 export const PdvView: React.FC<{
   actorName: string;
@@ -106,38 +91,14 @@ export const PdvView: React.FC<{
   const canCloseRegister = useSensitivePermission('fecharCaixa');
   const maxDiscountPercent = useMaxDiscountPercent();
 
-  // Modais
-  const [cashModal, setCashModal] = useState<'abrir' | 'fechar' | 'mov' | null>(null);
-  const [cashAmountReais, setCashAmountReais] = useState('');
-  const [cashPin, setCashPin] = useState('');
-  const [movKind, setMovKind] = useState<'sangria' | 'suprimento'>('sangria');
-  const [movReason, setMovReason] = useState('');
-
+  // Estados de abertura/fechamento dos modais
+  const [cashModal, setCashModal] = useState<PdvCashModalMode>(null);
   const [refundSaleTarget, setRefundSaleTarget] = useState<PdvSale | null>(null);
-  const [refundPin, setRefundPin] = useState('');
-
   const [exchangeTarget, setExchangeTarget] = useState<PdvSale | null>(null);
-  const [exchangeOldProductId, setExchangeOldProductId] = useState('');
-  const [exchangeNewProductId, setExchangeNewProductId] = useState('');
-  const [exchangeQty, setExchangeQty] = useState(1);
-  const [exchangeMethod, setExchangeMethod] = useState<PdvPaymentMethod>('pix');
-  const [exchangeReason, setExchangeReason] = useState('');
-  const [exchangePin, setExchangePin] = useState('');
-
   const [payOpen, setPayOpen] = useState(false);
-  const [payMethod1, setPayMethod1] = useState<PdvPaymentMethod>('pix');
-  const [payMethod2, setPayMethod2] = useState<PdvPaymentMethod>('credito');
-  const [splitEnabled, setSplitEnabled] = useState(false);
-  const [payPart1Reais, setPayPart1Reais] = useState('0');
-  const [cashReceivedReais, setCashReceivedReais] = useState('');
-  const [pixCopied, setPixCopied] = useState(false);
-
   const [receiptSale, setReceiptSale] = useState<PdvSale | null>(null);
-  const [receiptPhone, setReceiptPhone] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rentalBalanceOpen, setRentalBalanceOpen] = useState(false);
-  const [selectedRentalId, setSelectedRentalId] = useState(rentalsOpen[0]?.id ?? '');
-  const [rentalPayMethod, setRentalPayMethod] = useState<'pix' | 'dinheiro' | 'debito' | 'credito'>('pix');
 
   const cashBreakdown = getExpectedRegisterCashBreakdown();
 
@@ -163,6 +124,12 @@ export const PdvView: React.FC<{
     itemDiscountsCents + Math.max(0, descontoCents),
     grossSubtotalCents
   );
+
+  const clearCartState = () => {
+    setCart([]);
+    setEditingDiscountId(null);
+    setEditingDiscountText('');
+  };
 
   const validateCartStock = (itemsToCheck: PdvCartItem[]): string | null => {
     for (const item of itemsToCheck) {
@@ -301,8 +268,6 @@ export const PdvView: React.FC<{
       onNotify(stockErr, 'warning');
       return;
     }
-    setPayPart1Reais((totalCents / 100).toFixed(2));
-    setCashReceivedReais('');
     setPayOpen(true);
   };
 
@@ -329,20 +294,14 @@ export const PdvView: React.FC<{
     setCart(adjustedItems);
     setClienteNome(s.clienteNome);
     setDescontoReais((s.descontoGeralCents / 100).toFixed(2));
+    setEditingDiscountId(null);
+    setEditingDiscountText('');
     onNotify(
       hadAdjustment
         ? 'Venda retomada com quantidades ajustadas ao estoque atual.'
         : 'Venda retomada!',
       hadAdjustment ? 'warning' : 'info'
     );
-  };
-
-  const openRentalBalanceModal = () => {
-    if (!rentalsOpen.some((r) => r.id === selectedRentalId)) {
-      setSelectedRentalId(rentalsOpen[0]?.id ?? '');
-    }
-    setRentalPayMethod('pix');
-    setRentalBalanceOpen(true);
   };
 
   // Atalhos de teclado do balcão
@@ -355,7 +314,7 @@ export const PdvView: React.FC<{
         e.preventDefault();
         if (cart.length > 0) {
           suspendSale(`Venda ${clienteNome}`, cart, clienteNome, descontoCents);
-          setCart([]);
+          clearCartState();
           onNotify('Venda suspensa com sucesso!', 'info');
         } else if (suspended.length > 0) {
           handleResumeFirstSuspended();
@@ -365,24 +324,21 @@ export const PdvView: React.FC<{
         openPaymentModal();
       } else if (e.key === 'F6') {
         e.preventDefault();
-        openRentalBalanceModal();
+        setRentalBalanceOpen(true);
       } else if (e.key === 'F8') {
         e.preventDefault();
-        setCart([]);
+        clearCartState();
       } else if (e.key === 'F9' && cart.length > 0) {
         e.preventDefault();
         suspendSale(`Venda ${clienteNome}`, cart, clienteNome, descontoCents);
-        setCart([]);
+        clearCartState();
         onNotify('Venda suspensa com sucesso!', 'info');
       } else if (e.key === 'Escape') {
         if (exchangeTarget) {
-          setExchangePin('');
           setExchangeTarget(null);
         } else if (refundSaleTarget) {
-          setRefundPin('');
           setRefundSaleTarget(null);
         } else if (cashModal) {
-          setCashPin('');
           setCashModal(null);
         } else if (payOpen) {
           setPayOpen(false);
@@ -392,6 +348,9 @@ export const PdvView: React.FC<{
           setRentalBalanceOpen(false);
         } else if (historyOpen) {
           setHistoryOpen(false);
+        } else if (editingDiscountId) {
+          setEditingDiscountId(null);
+          setEditingDiscountText('');
         } else if (query) {
           setQuery('');
         }
@@ -415,109 +374,11 @@ export const PdvView: React.FC<{
     receiptSale,
     rentalBalanceOpen,
     historyOpen,
+    editingDiscountId,
     query,
   ]);
 
-  const splitPart1Cents = splitEnabled
-    ? Math.max(0, Math.min(totalCents, Math.round((Number(payPart1Reais.replace(',', '.')) || 0) * 100)))
-    : totalCents;
-  const splitPart2Cents = Math.max(0, totalCents - splitPart1Cents);
-  const showPixQr =
-    payMethod1 === 'pix' || (splitEnabled && payMethod2 === 'pix' && splitPart2Cents > 0);
-  const pixAmountCents = !splitEnabled
-    ? totalCents
-    : payMethod1 === 'pix' && payMethod2 === 'pix'
-    ? totalCents
-    : payMethod1 === 'pix'
-    ? splitPart1Cents
-    : payMethod2 === 'pix'
-    ? splitPart2Cents
-    : totalCents;
-
-  const pixResult = buildPixBrCodeResult({
-    chavePix: company.chavePix,
-    valorCents: pixAmountCents,
-    ref: 'LDPDV',
-    merchantName:
-      company.nomeFantasia?.trim() ||
-      company.razaoSocial?.trim() ||
-      DEFAULT_COMPANY_DISPLAY_NAME,
-    merchantCity: company.cidade,
-    merchantAddressFallback: company.endereco,
-  });
-
-  useEffect(() => {
-    setPixCopied(false);
-  }, [payOpen, pixAmountCents, payMethod1, payMethod2, splitEnabled]);
-
-  useEffect(() => {
-    if (!receiptSale) {
-      setReceiptPhone('');
-      return;
-    }
-    const targetName = receiptSale.clienteNome.trim().toLowerCase();
-    const matchedCustomer = customers.find(
-      (c) => !c.anonimizado && c.nome.trim().toLowerCase() === targetName
-    );
-    setReceiptPhone(matchedCustomer?.telefone || '');
-  }, [receiptSale, customers]);
-
-  const handleSendReceiptWhatsApp = () => {
-    if (!receiptSale) return;
-    const text = buildPdvReceiptWhatsAppText(
-      receiptSale,
-      resolveCompanyDisplayName(company.nomeFantasia),
-      printFooter
-    );
-    const url = buildPdvReceiptWhatsAppUrl(receiptPhone, text);
-    const link = document.createElement('a');
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.click();
-    onNotify(
-      receiptPhone.replace(/\D/g, '').length >= 10
-        ? 'Abrindo WhatsApp com o comprovante para o cliente.'
-        : 'Abrindo WhatsApp — escolha o contato para enviar o comprovante.',
-      'info'
-    );
-  };
-
-  const handleCopyPix = async () => {
-    if (!pixResult.ok) return;
-    try {
-      await navigator.clipboard?.writeText(pixResult.payload);
-      setPixCopied(true);
-      onNotify('Código Pix copia e cola copiado!', 'success');
-      window.setTimeout(() => setPixCopied(false), 2000);
-    } catch {
-      onNotify('Não foi possível copiar automaticamente. Selecione e copie o código.', 'warning');
-    }
-  };
-
-  const cashDueCents = !splitEnabled
-    ? payMethod1 === 'dinheiro'
-      ? totalCents
-      : 0
-    : (payMethod1 === 'dinheiro' ? splitPart1Cents : 0) +
-      (payMethod2 === 'dinheiro' && splitPart2Cents > 0 ? splitPart2Cents : 0);
-  const hasCashPayment = cashDueCents > 0;
-  const cashReceivedTrimmed = cashReceivedReais.trim();
-  const parsedCashReceivedCents =
-    cashReceivedTrimmed === '' ? cashDueCents : parseBRLToCents(cashReceivedTrimmed);
-  const cashReceivedInvalid =
-    hasCashPayment && cashReceivedTrimmed !== '' && parsedCashReceivedCents === null;
-  const cashShortageCents =
-    hasCashPayment && parsedCashReceivedCents !== null && parsedCashReceivedCents < cashDueCents
-      ? cashDueCents - parsedCashReceivedCents
-      : 0;
-  const cashChangeCents =
-    hasCashPayment && parsedCashReceivedCents !== null && parsedCashReceivedCents > cashDueCents
-      ? parsedCashReceivedCents - cashDueCents
-      : 0;
-  const quickCashBills = [2000, 5000, 10000, 20000].filter((cents) => cents > cashDueCents);
-
-  const handleFinalizeSale = () => {
+  const handleFinalizeSale = (pagamentos: PdvPaymentLine[]) => {
     const stockErr = validateCartStock(cart);
     if (stockErr) {
       playPdvBeep('error');
@@ -525,53 +386,6 @@ export const PdvView: React.FC<{
       setPayOpen(false);
       return;
     }
-
-    if (cashReceivedInvalid) {
-      playPdvBeep('error');
-      onNotify('Informe um valor recebido em dinheiro válido.', 'warning');
-      return;
-    }
-    if (cashShortageCents > 0) {
-      playPdvBeep('error');
-      onNotify(
-        `Valor recebido em dinheiro insuficiente. Faltam ${formatBRL(cashShortageCents)}.`,
-        'warning'
-      );
-      return;
-    }
-
-    const pagamentos =
-      splitEnabled && splitPart2Cents > 0
-        ? [
-            {
-              metodo: payMethod1,
-              valorCents:
-                payMethod1 === 'dinheiro' ? splitPart1Cents + cashChangeCents : splitPart1Cents,
-              ...(payMethod1 === 'dinheiro' && cashChangeCents > 0
-                ? { trocoCents: cashChangeCents }
-                : {}),
-            },
-            {
-              metodo: payMethod2,
-              valorCents:
-                payMethod1 !== 'dinheiro' && payMethod2 === 'dinheiro'
-                  ? splitPart2Cents + cashChangeCents
-                  : splitPart2Cents,
-              ...(payMethod1 !== 'dinheiro' && payMethod2 === 'dinheiro' && cashChangeCents > 0
-                ? { trocoCents: cashChangeCents }
-                : {}),
-            },
-          ]
-        : [
-            {
-              metodo: payMethod1,
-              valorCents:
-                payMethod1 === 'dinheiro' ? totalCents + cashChangeCents : totalCents,
-              ...(payMethod1 === 'dinheiro' && cashChangeCents > 0
-                ? { trocoCents: cashChangeCents }
-                : {}),
-            },
-          ];
 
     const res = completeSale({
       operador: actorName,
@@ -590,10 +404,9 @@ export const PdvView: React.FC<{
     }
     playPdvBeep('success');
     setPayOpen(false);
-    setCart([]);
+    clearCartState();
     setNotaExterna('');
     setDescontoReais('0');
-    setCashReceivedReais('');
     setReceiptSale(res.sale);
     onNotify(`Venda ${res.sale.numero} finalizada! Estoque atualizado.`, 'success');
   };
@@ -642,11 +455,7 @@ export const PdvView: React.FC<{
             )}
             <span className="hidden xl:inline">{soundEnabled ? 'Bip' : 'Mudo'}</span>
           </UiButton>
-          <UiButton
-            size="sm"
-            variant="secondary"
-            onClick={openRentalBalanceModal}
-          >
+          <UiButton size="sm" variant="secondary" onClick={() => setRentalBalanceOpen(true)}>
             <Banknote className="w-3.5 h-3.5" />
             Receber locação (F6)
           </UiButton>
@@ -656,16 +465,7 @@ export const PdvView: React.FC<{
           </UiButton>
           {register?.status === 'aberto' ? (
             <>
-              <UiButton
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setCashAmountReais('');
-                  setCashPin('');
-                  setMovReason('');
-                  setCashModal('mov');
-                }}
-              >
+              <UiButton size="sm" variant="secondary" onClick={() => setCashModal('mov')}>
                 Sangria / Suprimento
               </UiButton>
               <UiButton
@@ -683,8 +483,6 @@ export const PdvView: React.FC<{
                     onNotify('Seu perfil não possui permissão para fechar o caixa.', 'warning');
                     return;
                   }
-                  setCashPin('');
-                  setCashAmountReais('');
                   setCashModal('fechar');
                 }}
               >
@@ -692,15 +490,7 @@ export const PdvView: React.FC<{
               </UiButton>
             </>
           ) : (
-            <UiButton
-              size="sm"
-              variant="gold"
-              onClick={() => {
-                setCashAmountReais('');
-                setCashPin('');
-                setCashModal('abrir');
-              }}
-            >
+            <UiButton size="sm" variant="gold" onClick={() => setCashModal('abrir')}>
               <Wallet className="w-3.5 h-3.5" />
               Abrir caixa
             </UiButton>
@@ -745,11 +535,7 @@ export const PdvView: React.FC<{
               />
             </div>
             {suspended.length > 0 && (
-              <UiButton
-                size="sm"
-                variant="secondary"
-                onClick={handleResumeFirstSuspended}
-              >
+              <UiButton size="sm" variant="secondary" onClick={handleResumeFirstSuspended}>
                 <PlayCircle className="w-3.5 h-3.5" />
                 Retomar ({suspended.length})
               </UiButton>
@@ -822,14 +608,16 @@ export const PdvView: React.FC<{
         {/* Direita: Carrinho */}
         <UiCard className="p-3 lg:p-3.5 flex flex-col gap-2.5 min-h-[20rem] lg:min-h-0 overflow-hidden">
           <div className="flex items-center justify-between shrink-0">
-            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">Carrinho ({cart.reduce((s, i) => s + i.quantidade, 0)})</h3>
+            <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
+              Carrinho ({cart.reduce((s, i) => s + i.quantidade, 0)})
+            </h3>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
                   if (!cart.length) return;
                   suspendSale(`Venda ${clienteNome}`, cart, clienteNome, descontoCents);
-                  setCart([]);
+                  clearCartState();
                   onNotify('Venda suspensa!', 'info');
                 }}
                 className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
@@ -839,7 +627,7 @@ export const PdvView: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={() => setCart([])}
+                onClick={clearCartState}
                 className="p-1.5 rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
                 title="Limpar carrinho (F8)"
               >
@@ -970,7 +758,9 @@ export const PdvView: React.FC<{
               );
             })}
             {cart.length === 0 && (
-              <div className="py-10 text-center text-[0.76rem] text-[#7C88A8]">Clique em um produto à esquerda para iniciar.</div>
+              <div className="py-10 text-center text-[0.76rem] text-[#7C88A8]">
+                Clique em um produto à esquerda para iniciar.
+              </div>
             )}
           </div>
 
@@ -990,7 +780,9 @@ export const PdvView: React.FC<{
             )}
             <div className="rounded-xl p-3 bg-[#0E1A3B] text-white flex items-center justify-between gap-2">
               <span className="text-[0.76rem] opacity-80">TOTAL A PAGAR</span>
-              <span className="text-[1.25rem] xl:text-[1.45rem] font-extrabold text-[#F3DC9F] ld-tabular">{formatBRL(totalCents)}</span>
+              <span className="text-[1.25rem] xl:text-[1.45rem] font-extrabold text-[#F3DC9F] ld-tabular">
+                {formatBRL(totalCents)}
+              </span>
             </div>
             <UiButton
               variant="gold"
@@ -1015,841 +807,84 @@ export const PdvView: React.FC<{
         <span><strong>Enter</strong> Bipar / adicionar código exato</span>
       </div>
 
-      {/* Modal Abrir/Fechar/Movimentar Caixa */}
-      <UiModal
-        open={Boolean(cashModal)}
-        title={cashModal === 'abrir' ? 'Abrir caixa' : cashModal === 'fechar' ? 'Fechar caixa' : 'Sangria / Suprimento'}
-        onClose={() => {
-          setCashPin('');
-          setCashModal(null);
-        }}
-      >
-        <div className="space-y-3">
-          {cashModal === 'mov' && (
-            <>
-              <UiSelect
-                label="Tipo"
-                value={movKind}
-                onChange={(e) => setMovKind(e.target.value as 'sangria' | 'suprimento')}
-                options={[
-                  { value: 'sangria', label: 'Sangria (retirada)' },
-                  { value: 'suprimento', label: 'Suprimento (entrada)' },
-                ]}
-              />
-              <UiInput label="Motivo" value={movReason} onChange={(e) => setMovReason(e.target.value)} />
-            </>
-          )}
-          {cashModal === 'fechar' && (
-            <div className="space-y-2">
-              <div className="text-[0.76rem] text-[#2E3D66] bg-[#F5F8FE] p-3 rounded-xl border border-[#DCE3F2] space-y-1">
-                <div className="flex items-center justify-between">
-                  <span>Abertura do caixa</span>
-                  <strong>{formatBRL(cashBreakdown.valorInicialCents)}</strong>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Vendas em dinheiro (turno atual)</span>
-                  <strong className="text-[#15803D]">+ {formatBRL(cashBreakdown.vendasDinheiroCents)}</strong>
-                </div>
-                {cashBreakdown.recebimentosLocacaoCents > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span>Recebimentos de locação (dinheiro)</span>
-                    <strong className="text-[#15803D]">+ {formatBRL(cashBreakdown.recebimentosLocacaoCents)}</strong>
-                  </div>
-                )}
-                {cashBreakdown.suprimentosManuaisCents > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span>Suprimentos</span>
-                    <strong className="text-[#15803D]">+ {formatBRL(cashBreakdown.suprimentosManuaisCents)}</strong>
-                  </div>
-                )}
-                {cashBreakdown.sangriasManuaisCents > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span>Sangrias</span>
-                    <strong className="text-[#B91C1C]">- {formatBRL(cashBreakdown.sangriasManuaisCents)}</strong>
-                  </div>
-                )}
-                {cashBreakdown.estornosTurnoAnteriorCents > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span>Estornos de turnos anteriores</span>
-                    <strong className="text-[#B91C1C]">- {formatBRL(cashBreakdown.estornosTurnoAnteriorCents)}</strong>
-                  </div>
-                )}
-                <div className="flex items-center justify-between pt-1.5 mt-1 border-t border-[#CED8EC] text-[0.82rem] text-[#0E1A3B]">
-                  <strong>Dinheiro esperado em caixa</strong>
-                  <strong>{formatBRL(cashBreakdown.esperadoCents)}</strong>
-                </div>
-              </div>
+      {/* Modais separados */}
+      <PdvCashModal
+        mode={cashModal}
+        actorName={actorName}
+        currentUserId={currentUserId}
+        requiresPin={requiresPin}
+        canCloseRegister={canCloseRegister}
+        cashBreakdown={cashBreakdown}
+        verifyUserPin={verifyUserPin}
+        openRegister={openRegister}
+        addCashMovement={addCashMovement}
+        closeRegister={closeRegister}
+        onClose={() => setCashModal(null)}
+        onNotify={onNotify}
+      />
 
-              {cashBreakdown.vendasLegadoSemVinculoCount > 0 && (
-                <p className="text-[0.68rem] text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] rounded-lg px-2.5 py-1.5">
-                  {cashBreakdown.vendasLegadoSemVinculoCount} venda(s) antiga(s) sem vínculo de turno não entram neste fechamento para evitar somar caixas anteriores.
-                </p>
-              )}
-            </div>
-          )}
-          <UiInput
-            label={cashModal === 'fechar' ? 'Valor contado em dinheiro (R$)' : 'Valor (R$)'}
-            placeholder={
-              cashModal === 'fechar'
-                ? 'Digite o valor contado na gaveta (ex.: 0,00)'
-                : cashModal === 'abrir'
-                ? 'Ex.: 0,00 ou 200,00'
-                : 'Ex.: 50,00'
-            }
-            value={cashAmountReais}
-            onChange={(e) => setCashAmountReais(e.target.value)}
-          />
-          {requiresPin && (
-            <UiInput
-              label="PIN do operador (4 dígitos)"
-              type="password"
-              inputMode="numeric"
-              maxLength={4}
-              placeholder="Digite seu PIN"
-              value={cashPin}
-              onChange={(e) => setCashPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-            />
-          )}
-          <div className="flex justify-end gap-2">
-            <UiButton
-              variant="secondary"
-              onClick={() => {
-                setCashPin('');
-                setCashModal(null);
-              }}
-            >
-              Cancelar
-            </UiButton>
-            <UiButton
-              variant="gold"
-              onClick={() => {
-                if (requiresPin) {
-                  if (!currentUserId || !verifyUserPin(currentUserId, cashPin)) {
-                    logPermissionDenial(
-                      `Operação de caixa (${cashModal ?? 'caixa'})`,
-                      `PIN inválido ou ausente por ${actorName}`
-                    );
-                    onNotify('PIN do operador inválido. Informe seu PIN de 4 dígitos.', 'warning');
-                    return;
-                  }
-                }
-                const parsed = parseBRLToCents(cashAmountReais);
-                if (cashModal === 'abrir') {
-                  const cents = cashAmountReais.trim() === '' ? 0 : parsed;
-                  if (cents === null || cents < 0) {
-                    onNotify('Informe um valor inicial válido (0,00 ou maior).', 'warning');
-                    return;
-                  }
-                  openRegister(cents, actorName);
-                  onNotify(`Caixa aberto com ${formatBRL(cents)}!`, 'success');
-                } else if (cashModal === 'mov') {
-                  if (parsed === null || parsed <= 0) {
-                    onNotify('Informe um valor maior que zero para a movimentação.', 'warning');
-                    return;
-                  }
-                  try {
-                    addCashMovement(movKind, parsed, movReason, actorName);
-                    onNotify(`${movKind === 'sangria' ? 'Sangria' : 'Suprimento'} registrada!`, 'info');
-                  } catch (err) {
-                    onNotify(
-                      err instanceof Error
-                        ? err.message
-                        : 'Não foi possível registrar a movimentação de caixa.',
-                      'warning'
-                    );
-                    return;
-                  }
-                } else {
-                  if (!canCloseRegister) {
-                    logPermissionDenial('Fechar caixa', `Tentativa no modal por ${actorName}`);
-                    onNotify('Seu perfil não possui permissão para fechar o caixa.', 'warning');
-                    return;
-                  }
-                  if (cashAmountReais.trim() === '' || parsed === null || parsed < 0) {
-                    onNotify('Informe o valor contado em dinheiro antes de fechar o caixa.', 'warning');
-                    return;
-                  }
-                  const res = closeRegister(parsed);
-                  if (res) {
-                    onNotify(
-                      `Caixa fechado! Esperado: ${formatBRL(res.expectedCents)} · Diferença: ${formatBRL(res.diffCents)}.`,
-                      res.diffCents === 0 ? 'success' : 'warning'
-                    );
-                  } else {
-                    onNotify('Não foi possível fechar o caixa. Verifique sua permissão.', 'warning');
-                    return;
-                  }
-                }
-                setCashAmountReais('');
-                setCashPin('');
-                setCashModal(null);
-              }}
-            >
-              Confirmar
-            </UiButton>
-          </div>
-        </div>
-      </UiModal>
+      <PdvPaymentModal
+        open={payOpen}
+        totalCents={totalCents}
+        company={company}
+        notaExterna={notaExterna}
+        onChangeNotaExterna={setNotaExterna}
+        onClose={() => setPayOpen(false)}
+        onConfirm={handleFinalizeSale}
+        onNotify={onNotify}
+      />
 
-      {/* Modal Pagamento PDV */}
-      <UiModal open={payOpen} title={`Finalizar pagamento · ${formatBRL(totalCents)}`} onClose={() => setPayOpen(false)}>
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <UiSelect
-              label="Forma principal"
-              value={payMethod1}
-              onChange={(e) => setPayMethod1(e.target.value as PdvPaymentMethod)}
-              options={[
-                { value: 'pix', label: 'Pix (BR Code)' },
-                { value: 'dinheiro', label: 'Dinheiro' },
-                { value: 'debito', label: 'Cartão Débito' },
-                { value: 'credito', label: 'Cartão Crédito' },
-                { value: 'transferencia', label: 'Transferência' },
-                { value: 'vale_cliente', label: 'Crédito / Vale' },
-                { value: 'crediario', label: 'Crediário / Fiado' },
-              ]}
-            />
-            <UiInput label="Nº nota externa (opcional)" value={notaExterna} onChange={(e) => setNotaExterna(e.target.value)} placeholder="Opcional" />
-          </div>
-
-          <label className="inline-flex items-center gap-2 text-[0.76rem] font-semibold cursor-pointer">
-            <input type="checkbox" checked={splitEnabled} onChange={(e) => setSplitEnabled(e.target.checked)} className="accent-[#163BB8]" />
-            Pagamento dividido (2 formas)
-          </label>
-
-          {splitEnabled && (
-            <div className="grid grid-cols-2 gap-2">
-              <UiInput label="Valor na 1ª forma (R$)" value={payPart1Reais} onChange={(e) => setPayPart1Reais(e.target.value)} />
-              <UiSelect
-                label="2ª forma"
-                value={payMethod2}
-                onChange={(e) => setPayMethod2(e.target.value as PdvPaymentMethod)}
-                options={[
-                  { value: 'credito', label: 'Cartão Crédito' },
-                  { value: 'debito', label: 'Cartão Débito' },
-                  { value: 'dinheiro', label: 'Dinheiro' },
-                  { value: 'pix', label: 'Pix' },
-                ]}
-              />
-            </div>
-          )}
-
-          {hasCashPayment && (
-            <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 space-y-2.5">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div className="flex-1 min-w-[10rem]">
-                  <UiInput
-                    label={`Valor recebido em dinheiro (a pagar: ${formatBRL(cashDueCents)})`}
-                    placeholder={`Exato: ${(cashDueCents / 100).toFixed(2).replace('.', ',')}`}
-                    inputMode="decimal"
-                    value={cashReceivedReais}
-                    onChange={(e) => setCashReceivedReais(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-1 pb-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setCashReceivedReais('')}
-                    className={`rounded-lg border px-2 py-1 text-[0.68rem] font-bold transition-colors cursor-pointer ${
-                      cashReceivedTrimmed === ''
-                        ? 'bg-[#163BB8] border-[#163BB8] text-white'
-                        : 'bg-white border-[#CED8EC] text-[#2E3D66] hover:border-[#163BB8]'
-                    }`}
-                  >
-                    Exato
-                  </button>
-                  {quickCashBills.map((cents) => {
-                    const formatted = (cents / 100).toFixed(2).replace('.', ',');
-                    const active = parsedCashReceivedCents === cents && cashReceivedTrimmed !== '';
-                    return (
-                      <button
-                        key={cents}
-                        type="button"
-                        onClick={() => setCashReceivedReais(formatted)}
-                        className={`rounded-lg border px-2 py-1 text-[0.68rem] font-bold ld-tabular transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#163BB8] border-[#163BB8] text-white'
-                            : 'bg-white border-[#CED8EC] text-[#2E3D66] hover:border-[#163BB8]'
-                        }`}
-                      >
-                        {formatBRL(cents).replace(',00', '')}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {cashReceivedInvalid ? (
-                <p className="text-[0.72rem] font-bold text-[#B91C1C]">
-                  Digite um valor válido (ex.: 50,00).
-                </p>
-              ) : cashShortageCents > 0 ? (
-                <div className="rounded-lg bg-[#FEE2E2] border border-[#FECACA] px-2.5 py-1.5 flex items-center justify-between text-[0.76rem] text-[#991B1B]">
-                  <span className="font-semibold">Valor insuficiente · faltam</span>
-                  <strong className="text-[0.95rem] ld-tabular">{formatBRL(cashShortageCents)}</strong>
-                </div>
-              ) : (
-                <div className="rounded-lg bg-[#0E1A3B] px-3 py-2 flex items-center justify-between text-white">
-                  <span className="text-[0.74rem] font-semibold opacity-85">
-                    {cashChangeCents > 0 ? 'Troco a devolver' : 'Valor exato (sem troco)'}
-                  </span>
-                  <strong className="text-[1.15rem] font-extrabold text-[#F3DC9F] ld-tabular">
-                    {formatBRL(cashChangeCents)}
-                  </strong>
-                </div>
-              )}
-            </div>
-          )}
-
-          {showPixQr && (
-            pixResult.ok ? (
-              <div className="rounded-xl bg-[#E7F8EE] border border-[#BBF7D0] p-3 flex flex-col sm:flex-row items-center gap-3 text-[0.74rem] text-[#14532D]">
-                <div className="p-1.5 rounded-lg bg-white border border-[#86EFAC] flex items-center justify-center shrink-0">
-                  <PixQrCodeSvg value={pixResult.payload} size={108} />
-                </div>
-                <div className="min-w-0 flex-1 w-full">
-                  <p className="font-bold text-[#0E1A3B]">
-                    Pix Copia e Cola · <span className="text-[#15803D] ld-tabular">{formatBRL(pixAmountCents)}</span>
-                  </p>
-                  <p className="text-[0.68rem] text-[#166534] mt-0.5">
-                    Recebedor: {pixResult.merchantName} · {pixResult.merchantCity}
-                  </p>
-                  <p className="text-[0.64rem] font-mono break-all text-[#166534]/90 bg-white/70 border border-[#BBF7D0] rounded-lg px-2 py-1 mt-1.5 max-h-14 overflow-auto">
-                    {pixResult.payload}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyPix()}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white px-2.5 py-1 text-[0.72rem] font-bold transition-colors cursor-pointer"
-                  >
-                    {pixCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    {pixCopied ? 'Código copiado!' : 'Copiar código Pix'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl bg-[#FEF3C7] border border-[#FDE68A] p-2.5 text-[0.68rem] text-[#92400E]">
-                <p className="font-bold">Chave Pix não cadastrada ou inválida</p>
-                <p>{pixResult.error}</p>
-              </div>
-            )
-          )}
-
-          <div className="flex justify-end gap-2">
-            <UiButton variant="secondary" onClick={() => setPayOpen(false)}>Cancelar</UiButton>
-            <UiButton variant="gold" onClick={handleFinalizeSale}>Confirmar recebimento</UiButton>
-          </div>
-        </div>
-      </UiModal>
-
-      {/* Modal Cupom Não Fiscal (80mm ou A4 conforme Configurações) */}
-      <UiModal
-        open={Boolean(receiptSale)}
-        title={`Cupom NÃO FISCAL (${printFormat === 'a4' ? 'A4' : '80mm'})`}
+      <PdvReceiptModal
+        sale={receiptSale}
+        company={company}
+        customers={customers}
+        printFormat={printFormat}
+        printHeader={printHeader}
+        printFooter={printFooter}
         onClose={() => setReceiptSale(null)}
-        maxWidthClass={printFormat === 'a4' ? 'max-w-[34rem]' : 'max-w-[26rem]'}
-        hideHeaderOnPrint
-      >
-        {receiptSale && (
-          <div className="space-y-3">
-            <div
-              className={`font-mono text-[0.74rem] bg-[#F5F8FE] border border-dashed border-[#B9C7E6] rounded-xl p-4 space-y-1.5 text-[#0E1A3B] ${
-                printFormat === '80mm' ? 'ld-print-thermal' : 'ld-print-keep'
-              }`}
-            >
-              <div className="text-center space-y-0.5">
-                {getSafeCompanyLogoUrl(company.logoDataUrl) && (
-                  <img
-                    src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
-                    alt={resolveCompanyDisplayName(company.nomeFantasia)}
-                    className="h-10 max-w-[120px] object-contain mx-auto mb-1"
-                  />
-                )}
-                <p className="font-bold text-[0.88rem]">{resolveCompanyDisplayName(company.nomeFantasia)}</p>
-                {company.documento && (
-                  <p className="text-[0.66rem] text-[#526082]">CNPJ/CPF: {company.documento}</p>
-                )}
-                {(company.endereco || company.telefone) && (
-                  <p className="text-[0.64rem] text-[#526082]">
-                    {[company.endereco, company.telefone].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-                {printHeader.trim() && (
-                  <p className="text-[0.66rem] font-semibold pt-0.5 whitespace-pre-line">
-                    {printHeader}
-                  </p>
-                )}
-              </div>
+        onNotify={onNotify}
+      />
 
-              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 text-[0.68rem] space-y-0.5">
-                <p className="text-center font-bold">
-                  {receiptSale.numero} · {receiptSale.dataHora}
-                </p>
-                <p>Cliente: <strong>{receiptSale.clienteNome}</strong></p>
-                <p>Operador: {receiptSale.operador}</p>
-              </div>
+      <PdvHistoryModal
+        open={historyOpen}
+        sales={sales}
+        onClose={() => setHistoryOpen(false)}
+        onStartExchange={setExchangeTarget}
+        onStartRefund={setRefundSaleTarget}
+      />
 
-              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-1">
-                {receiptSale.itens.map((i) => {
-                  const lineGross = i.valorUnitarioCents * i.quantidade;
-                  const lineNet = Math.max(0, lineGross - Math.max(0, i.descontoCents));
-                  return (
-                    <div key={`${i.productId}-${i.codigo}`} className="flex items-start justify-between gap-2">
-                      <span className="min-w-0 flex-1 break-words">
-                        {i.quantidade}x {i.nome}
-                        {i.descontoCents > 0 && (
-                          <span className="block text-[0.64rem] text-[#526082]">
-                            desc. item: -{formatBRL(i.descontoCents)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 ld-tabular font-semibold">
-                        {formatBRL(lineNet)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+      <PdvExchangeModal
+        target={exchangeTarget}
+        catalog={catalog}
+        availableByProductId={availableByProductId}
+        actorName={actorName}
+        currentUserId={currentUserId}
+        requiresPin={requiresPin}
+        verifyUserPin={verifyUserPin}
+        exchangeSaleItem={exchangeSaleItem}
+        onClose={() => setExchangeTarget(null)}
+        onNotify={onNotify}
+      />
 
-              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-0.5 text-[0.72rem]">
-                {(receiptSale.descontoGeralCents > 0 ||
-                  receiptSale.itens.some((i) => i.descontoCents > 0)) && (
-                  <>
-                    <div className="flex justify-between">
-                      <span>Subtotal</span>
-                      <span className="ld-tabular">{formatBRL(receiptSale.subtotalCents)}</span>
-                    </div>
-                    {receiptSale.descontoGeralCents > 0 && (
-                      <div className="flex justify-between">
-                        <span>Desconto geral</span>
-                        <span className="ld-tabular">-{formatBRL(receiptSale.descontoGeralCents)}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-                <div className="flex justify-between font-bold text-[0.84rem] pt-0.5">
-                  <span>TOTAL</span>
-                  <span className="ld-tabular">{formatBRL(receiptSale.totalCents)}</span>
-                </div>
-              </div>
+      <PdvRefundModal
+        target={refundSaleTarget}
+        actorName={actorName}
+        currentUserId={currentUserId}
+        requiresPin={requiresPin}
+        verifyUserPin={verifyUserPin}
+        refundSale={refundSale}
+        onClose={() => setRefundSaleTarget(null)}
+        onNotify={onNotify}
+      />
 
-              {receiptSale.pagamentos.length > 0 && (
-                <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-0.5 text-[0.68rem]">
-                  {receiptSale.pagamentos.map((pg, idx) => (
-                    <div key={`${pg.metodo}-${idx}`} className="flex justify-between">
-                      <span className="uppercase">
-                        {pg.metodo.replace('_', ' ')}
-                        {pg.parcelas && pg.parcelas > 1 ? ` (${pg.parcelas}x)` : ''}
-                      </span>
-                      <span className="ld-tabular">
-                        {formatBRL(pg.valorCents)}
-                        {pg.trocoCents && pg.trocoCents > 0 ? ` · Troco ${formatBRL(pg.trocoCents)}` : ''}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="border-t border-dashed border-[#94A3B8] pt-1.5 text-center space-y-0.5">
-                <p className="text-[0.64rem] font-semibold">
-                  SEM VALOR FISCAL — DOCUMENTO DE CONFERÊNCIA
-                </p>
-                {printFooter.trim() && (
-                  <p className="text-[0.64rem] text-[#526082] whitespace-pre-line">
-                    {printFooter}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="space-y-2.5 ld-no-print">
-              <UiInput
-                label="WhatsApp do cliente (opcional — vazio abre seletor)"
-                placeholder="(11) 99999-9999"
-                inputMode="tel"
-                value={receiptPhone}
-                onChange={(e) => setReceiptPhone(e.target.value)}
-              />
-              <div className="flex flex-wrap justify-end gap-2">
-                <UiButton
-                  variant="secondary"
-                  onClick={handleSendReceiptWhatsApp}
-                  className="border-[#86EFAC] bg-[#E7F8EE] text-[#15803D] hover:bg-[#DCFCE7]"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  Enviar por WhatsApp
-                </UiButton>
-                <UiButton
-                  variant="secondary"
-                  onClick={() =>
-                    printCurrentViewWithTitle(
-                      `Cupom_${receiptSale.numero}_${receiptSale.clienteNome}`,
-                      printFormat === 'a4' ? 'a4-portrait' : 'thermal-80mm'
-                    )
-                  }
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Imprimir ({printFormat === 'a4' ? 'A4' : '80mm'})
-                </UiButton>
-                <UiButton variant="gold" onClick={() => setReceiptSale(null)}>Concluir</UiButton>
-              </div>
-            </div>
-          </div>
-        )}
-      </UiModal>
-
-      {/* Modal Histórico e Estorno */}
-      <UiModal open={historyOpen} title="Histórico de vendas, trocas e estornos" onClose={() => setHistoryOpen(false)}>
-        <div className="divide-y divide-[#F1F5FC] max-h-[22rem] overflow-auto">
-          {sales.map((s) => (
-            <div key={s.id} className="py-2.5 flex items-center justify-between gap-2 text-[0.76rem]">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-[#0E1A3B]">
-                  {s.numero} · {s.clienteNome}
-                </p>
-                <p className="text-[0.68rem] text-[#526082]">
-                  {s.dataHora} · {formatBRL(s.totalCents)} · {s.status}
-                  {s.trocas && s.trocas.length > 0 ? ` · ${s.trocas.length} troca(s)` : ''}
-                </p>
-              </div>
-              {s.status === 'concluida' && (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <UiButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      const firstLine = s.itens[0];
-                      const firstReplacement = catalog.find(
-                        (p) => p.id !== firstLine?.productId && (p.tipo === 'servico' || (availableByProductId.get(p.id) ?? 0) > 0)
-                      );
-                      setExchangeOldProductId(firstLine?.productId ?? '');
-                      setExchangeNewProductId(firstReplacement?.id ?? '');
-                      setExchangeQty(1);
-                      setExchangeMethod('pix');
-                      setExchangeReason('');
-                      setExchangePin('');
-                      setExchangeTarget(s);
-                    }}
-                  >
-                    <ArrowLeftRight className="w-3.5 h-3.5" />
-                    Trocar item
-                  </UiButton>
-                  <UiButton
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setRefundPin('');
-                      setRefundSaleTarget(s);
-                    }}
-                  >
-                    Estornar
-                  </UiButton>
-                </div>
-              )}
-            </div>
-          ))}
-          {sales.length === 0 && <p className="py-6 text-center text-[#7C88A8] text-[0.78rem]">Nenhuma venda registrada neste turno.</p>}
-        </div>
-      </UiModal>
-
-      {/* Modal Troca Dedicada de Item */}
-      <UiModal
-        open={Boolean(exchangeTarget)}
-        title={exchangeTarget ? `Trocar item · ${exchangeTarget.numero}` : 'Trocar item'}
-        subtitle={exchangeTarget ? `${exchangeTarget.clienteNome} · Ajuste automático de estoque e diferença em centavos` : ''}
-        onClose={() => {
-          setExchangePin('');
-          setExchangeTarget(null);
-        }}
-      >
-        {exchangeTarget && (() => {
-          const oldLine = exchangeTarget.itens.find((i) => i.productId === exchangeOldProductId) ?? exchangeTarget.itens[0];
-          const newCandidates = catalog.filter((p) => {
-            if (!oldLine || p.id === oldLine.productId) return false;
-            return p.tipo === 'servico' || (availableByProductId.get(p.id) ?? 0) > 0;
-          });
-          const newProd = newCandidates.find((p) => p.id === exchangeNewProductId) ?? newCandidates[0];
-          const maxQty = oldLine?.quantidade ?? 1;
-          const clampedQty = Math.max(1, Math.min(maxQty, Math.floor(exchangeQty || 1)));
-          const newUnitPriceCents = newProd
-            ? newProd.precoVendaCents > 0
-              ? newProd.precoVendaCents
-              : newProd.valorLocacaoCents
-            : 0;
-          const diffCents = oldLine && newProd ? (newUnitPriceCents - oldLine.valorUnitarioCents) * clampedQty : 0;
-
-          return (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_7rem] gap-2">
-                <UiSelect
-                  label="Item devolvido pelo cliente"
-                  value={oldLine?.productId ?? ''}
-                  onChange={(e) => {
-                    setExchangeOldProductId(e.target.value);
-                    setExchangeQty(1);
-                  }}
-                  options={exchangeTarget.itens.map((i) => ({
-                    value: i.productId,
-                    label: `${i.nome} (${i.quantidade} un · ${formatBRL(i.valorUnitarioCents)})`,
-                  }))}
-                />
-                <UiInput
-                  label={`Qtd (máx ${maxQty})`}
-                  type="number"
-                  min={1}
-                  max={maxQty}
-                  value={String(clampedQty)}
-                  onChange={(e) => setExchangeQty(Math.max(1, Math.min(maxQty, Number(e.target.value) || 1)))}
-                />
-              </div>
-
-              <UiSelect
-                label="Novo item entregue na troca"
-                value={newProd?.id ?? ''}
-                onChange={(e) => setExchangeNewProductId(e.target.value)}
-                options={
-                  newCandidates.length > 0
-                    ? newCandidates.map((p) => {
-                        const price = p.precoVendaCents > 0 ? p.precoVendaCents : p.valorLocacaoCents;
-                        const avail = availableByProductId.get(p.id) ?? 0;
-                        return {
-                          value: p.id,
-                          label: `${p.codigo} · ${p.nome} (${formatBRL(price)}${p.tipo === 'servico' ? '' : ` · Disp.: ${avail}`})`,
-                        };
-                      })
-                    : [{ value: '', label: 'Nenhum produto disponível com estoque' }]
-                }
-              />
-
-              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] p-3 flex items-center justify-between text-[0.78rem]">
-                <span className="text-[#526082] font-semibold">
-                  {diffCents > 0
-                    ? 'Diferença a cobrar do cliente'
-                    : diffCents < 0
-                    ? 'Diferença a devolver ao cliente'
-                    : 'Mesmo valor (sem diferença financeira)'}
-                </span>
-                <strong
-                  className={`text-[0.95rem] ld-tabular ${
-                    diffCents > 0 ? 'text-[#163BB8]' : diffCents < 0 ? 'text-[#B91C1C]' : 'text-[#15803D]'
-                  }`}
-                >
-                  {diffCents === 0 ? 'R$ 0,00' : `${diffCents > 0 ? '+' : '-'} ${formatBRL(Math.abs(diffCents))}`}
-                </strong>
-              </div>
-
-              {diffCents !== 0 && (
-                <UiSelect
-                  label={diffCents > 0 ? 'Forma de recebimento da diferença' : 'Forma de devolução da diferença'}
-                  value={exchangeMethod}
-                  onChange={(e) => setExchangeMethod(e.target.value as PdvPaymentMethod)}
-                  options={[
-                    { value: 'pix', label: 'Pix' },
-                    { value: 'dinheiro', label: 'Dinheiro (movimenta caixa aberto)' },
-                    { value: 'debito', label: 'Cartão Débito' },
-                    { value: 'credito', label: 'Cartão Crédito' },
-                    { value: 'vale_cliente', label: 'Crédito / Vale do cliente' },
-                  ]}
-                />
-              )}
-
-              <UiInput
-                label="Motivo da troca"
-                placeholder="Ex.: cliente preferiu outra cor ou tamanho"
-                value={exchangeReason}
-                onChange={(e) => setExchangeReason(e.target.value)}
-              />
-
-              {requiresPin && (
-                <UiInput
-                  label="PIN do operador (4 dígitos)"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  placeholder="Digite seu PIN"
-                  value={exchangePin}
-                  onChange={(e) => setExchangePin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                />
-              )}
-
-              <div className="flex justify-end gap-2">
-                <UiButton
-                  variant="secondary"
-                  onClick={() => {
-                    setExchangePin('');
-                    setExchangeTarget(null);
-                  }}
-                >
-                  Cancelar
-                </UiButton>
-                <UiButton
-                  variant="gold"
-                  disabled={!oldLine || !newProd}
-                  onClick={() => {
-                    if (!oldLine || !newProd) return;
-                    if (requiresPin) {
-                      if (!currentUserId || !verifyUserPin(currentUserId, exchangePin)) {
-                        logPermissionDenial(
-                          'Troca de item no PDV',
-                          `Venda ${exchangeTarget.numero} · PIN inválido por ${actorName}`
-                        );
-                        onNotify('PIN inválido. Confirme com seu PIN de 4 dígitos.', 'warning');
-                        return;
-                      }
-                    }
-                    const res = exchangeSaleItem({
-                      saleId: exchangeTarget.id,
-                      oldProductId: oldLine.productId,
-                      newProductId: newProd.id,
-                      quantidade: clampedQty,
-                      metodoDiferenca: exchangeMethod,
-                      motivo: exchangeReason,
-                      operador: actorName,
-                    });
-                    if (!res.ok) {
-                      onNotify(res.error || 'Não foi possível concluir a troca.', 'warning');
-                      return;
-                    }
-                    onNotify(
-                      `Troca concluída na ${exchangeTarget.numero}! Estoque atualizado automaticamente.`,
-                      'success'
-                    );
-                    setExchangePin('');
-                    setExchangeTarget(null);
-                  }}
-                >
-                  Confirmar troca
-                </UiButton>
-              </div>
-            </div>
-          );
-        })()}
-      </UiModal>
-
-      {/* Modal Confirmação de Estorno com PIN */}
-      <UiModal
-        open={Boolean(refundSaleTarget)}
-        title={refundSaleTarget ? `Confirmar estorno · ${refundSaleTarget.numero}` : 'Confirmar estorno'}
-        subtitle={refundSaleTarget ? `${refundSaleTarget.clienteNome} · ${formatBRL(refundSaleTarget.totalCents)}` : ''}
-        onClose={() => {
-          setRefundPin('');
-          setRefundSaleTarget(null);
-        }}
-      >
-        {refundSaleTarget && (
-          <div className="space-y-3">
-            <p className="text-[0.78rem] text-[#526082]">
-              Ao confirmar, a venda será estornada e os produtos retornarão ao estoque.
-            </p>
-            {requiresPin && (
-              <UiInput
-                label="PIN do operador (4 dígitos)"
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="Digite seu PIN"
-                value={refundPin}
-                onChange={(e) => setRefundPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              />
-            )}
-            <div className="flex justify-end gap-2">
-              <UiButton
-                variant="secondary"
-                onClick={() => {
-                  setRefundPin('');
-                  setRefundSaleTarget(null);
-                }}
-              >
-                Cancelar
-              </UiButton>
-              <UiButton
-                variant="gold"
-                onClick={() => {
-                  if (requiresPin) {
-                    if (!currentUserId || !verifyUserPin(currentUserId, refundPin)) {
-                      logPermissionDenial(
-                        'Estorno de venda PDV',
-                        `Venda ${refundSaleTarget.numero} · PIN inválido por ${actorName}`
-                      );
-                      onNotify('PIN inválido. Confirme com seu PIN de 4 dígitos.', 'warning');
-                      return;
-                    }
-                  }
-                  const refundRes = refundSale(refundSaleTarget.id, 'Estorno no balcão', actorName);
-                  if (!refundRes.ok) {
-                    onNotify(
-                      refundRes.error || 'Não foi possível estornar a venda.',
-                      'warning'
-                    );
-                    return;
-                  }
-                  onNotify(`Venda ${refundSaleTarget.numero} estornada e estoque devolvido!`, 'warning');
-                  setRefundPin('');
-                  setRefundSaleTarget(null);
-                }}
-              >
-                Confirmar estorno
-              </UiButton>
-            </div>
-          </div>
-        )}
-      </UiModal>
-
-      {/* Modal Receber Saldo de Locação no PDV */}
-      <UiModal open={rentalBalanceOpen} title="Receber saldo de locação no PDV" onClose={() => setRentalBalanceOpen(false)}>
-        <div className="space-y-3">
-          {rentalsOpen.length > 0 ? (
-            <>
-              <UiSelect
-                label="Locação com saldo em aberto"
-                value={selectedRentalId}
-                onChange={(e) => setSelectedRentalId(e.target.value)}
-                options={rentalsOpen.map((r) => ({ value: r.id, label: `${r.numero} · ${r.clienteNome} (Saldo ${formatBRL(r.saldoCents)})` }))}
-              />
-              <UiSelect
-                label="Forma de pagamento"
-                value={rentalPayMethod}
-                onChange={(e) =>
-                  setRentalPayMethod(e.target.value as 'pix' | 'dinheiro' | 'debito' | 'credito')
-                }
-                options={[
-                  { value: 'pix', label: 'Pix' },
-                  { value: 'dinheiro', label: 'Dinheiro (soma no caixa aberto)' },
-                  { value: 'debito', label: 'Cartão Débito' },
-                  { value: 'credito', label: 'Cartão Crédito' },
-                ]}
-              />
-              <UiButton
-                variant="gold"
-                onClick={() => {
-                  const targetId = selectedRentalId || rentalsOpen[0]?.id || '';
-                  const res = receiveRentalBalance(targetId, rentalPayMethod, actorName);
-                  if (res.ok) {
-                    playPdvBeep('success');
-                    onNotify(
-                      rentalPayMethod === 'dinheiro'
-                        ? 'Saldo da locação quitado em dinheiro e somado ao caixa aberto!'
-                        : 'Saldo da locação quitado no PDV!',
-                      'success'
-                    );
-                    setRentalBalanceOpen(false);
-                  } else {
-                    playPdvBeep('error');
-                    onNotify(res.error || 'Erro ao quitar', 'warning');
-                  }
-                }}
-              >
-                {rentalPayMethod === 'dinheiro'
-                  ? 'Quitar saldo em dinheiro'
-                  : rentalPayMethod === 'pix'
-                  ? 'Quitar saldo via Pix'
-                  : 'Quitar saldo no cartão'}
-              </UiButton>
-            </>
-          ) : (
-            <p className="text-[0.8rem] text-[#526082]">Nenhuma locação com saldo pendente no momento.</p>
-          )}
-        </div>
-      </UiModal>
+      <PdvRentalBalanceModal
+        open={rentalBalanceOpen}
+        rentalsOpen={rentalsOpen}
+        actorName={actorName}
+        receiveRentalBalance={receiveRentalBalance}
+        onClose={() => setRentalBalanceOpen(false)}
+        onNotify={onNotify}
+      />
     </div>
   );
 };

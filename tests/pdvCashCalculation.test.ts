@@ -240,10 +240,11 @@ describe('Tarefa 10 · Fechamento de caixa por sessão aberta', () => {
     expect(breakdown.esperadoCents).toBe(7000);
   });
 
-  it('modal de fechamento em PdvView não pré-preenche valor contado e permite escolher dinheiro na locação', () => {
-    const viewSource = readFileSync(resolve('src/modules/pdv/PdvView.tsx'), 'utf-8');
-    expect(viewSource).not.toContain('setCashAmountReais((computeExpectedRegisterCash()');
-    expect(viewSource).toContain("setCashAmountReais('');\n                  setCashModal('fechar');");
-    expect(viewSource).toContain('Dinheiro (soma no caixa aberto)');
+  it('modal de fechamento em PdvCashModal não pré-preenche valor contado e permite escolher dinheiro na locação', () => {
+    const cashModalSource = readFileSync(resolve('src/modules/pdv/modals/PdvCashModal.tsx'), 'utf-8');
+    const opsModalSource = readFileSync(resolve('src/modules/pdv/modals/PdvHistoryAndOpsModals.tsx'), 'utf-8');
+    expect(cashModalSource).not.toContain('setCashAmountReais((computeExpectedRegisterCash()');
+    expect(cashModalSource).toContain("setCashAmountReais('');");
+    expect(opsModalSource).toContain('Dinheiro (soma no caixa aberto)');
   });
 });
