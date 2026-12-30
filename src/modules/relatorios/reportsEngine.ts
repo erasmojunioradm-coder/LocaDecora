@@ -217,8 +217,9 @@ export function buildReportOutput(
     // Agrupa por tipo de evento
     const byType = new Map<string, { qtd: number; valorCents: Cents }>();
     for (const r of activeCur) {
-      const prev = byType.get(r.eventoTipo) ?? { qtd: 0, valorCents: 0 };
-      byType.set(r.eventoTipo, { qtd: prev.qtd + 1, valorCents: prev.valorCents + r.totalCents });
+      const tipoEvento = r.eventoTipo?.trim() || 'Não informado';
+      const prev = byType.get(tipoEvento) ?? { qtd: 0, valorCents: 0 };
+      byType.set(tipoEvento, { qtd: prev.qtd + 1, valorCents: prev.valorCents + r.totalCents });
     }
 
     return {
@@ -249,9 +250,9 @@ export function buildReportOutput(
       rows: rentalsCur.map((r) => [
         r.numero,
         r.clienteNome,
-        r.eventoTipo,
+        r.eventoTipo?.trim() || 'Não informado',
         `${formatDateBR(r.dataRetirada)} → ${formatDateBR(r.dataDevolucaoPrevista)}`,
-        r.equipeResponsavel || 'Balcão',
+        r.equipeResponsavel?.trim() || 'Balcão',
         RENTAL_STATUS_META[r.status]?.label ?? r.status,
         formatBRL(r.totalCents),
       ]),
@@ -277,12 +278,14 @@ export function buildReportOutput(
     const byMethod = new Map<string, Cents>();
     for (const r of activeCur) {
       for (const p of r.pagamentos) {
-        byMethod.set(p.metodo, (byMethod.get(p.metodo) ?? 0) + p.valorCents);
+        const metodo = p.metodo?.trim() || 'outros';
+        byMethod.set(metodo, (byMethod.get(metodo) ?? 0) + p.valorCents);
       }
     }
     for (const s of salesCur) {
       for (const p of s.pagamentos) {
-        byMethod.set(p.metodo, (byMethod.get(p.metodo) ?? 0) + p.valorCents);
+        const metodo = p.metodo?.trim() || 'outros';
+        byMethod.set(metodo, (byMethod.get(metodo) ?? 0) + p.valorCents);
       }
     }
 
@@ -395,7 +398,7 @@ export function buildReportOutput(
       chartTitle: 'Taxa de utilização (%) por item (Top 8)',
       chartType: 'bar',
       chartData: sortedTop.slice(0, 8).map((x) => ({
-        nome: x.item.nome.slice(0, 16),
+        nome: (x.item.nome?.trim() || x.item.codigo || 'Sem nome').slice(0, 24),
         utilizacao: x.utilizationPct,
       })),
       chartBars: [{ key: 'utilizacao', name: 'Utilização %', color: '#15803D' }],
@@ -463,7 +466,7 @@ export function buildReportOutput(
       chartTitle: 'Receita acumulada vs Investimento (R$)',
       chartType: 'bar',
       chartData: sorted.slice(0, 7).map((x) => ({
-        nome: x.p.nome.slice(0, 14),
+        nome: (x.p.nome?.trim() || x.p.codigo || 'Sem nome').slice(0, 24),
         investido: Math.round(x.totalCost / 100),
         receita: Math.round(x.accumulatedRevenue / 100),
       })),
@@ -560,7 +563,8 @@ export function buildReportOutput(
     );
     const originMap = new Map<string, number>();
     for (const c of activeCust) {
-      originMap.set(c.origem, (originMap.get(c.origem) ?? 0) + 1);
+      const origem = c.origem?.trim() || 'Não informado';
+      originMap.set(origem, (originMap.get(origem) ?? 0) + 1);
     }
     const sortedClients = [...activeCust].sort((a, b) => b.totalGastoCents - a.totalGastoCents);
 
@@ -584,7 +588,7 @@ export function buildReportOutput(
       columns: ['Cliente', 'Origem', 'Locações', 'Última locação', 'Total gasto'],
       rows: sortedClients.map((c) => [
         c.nome,
-        c.origem,
+        c.origem?.trim() || 'Não informado',
         c.locacoesCount,
         c.ultimaLocacaoData ? formatDateBR(c.ultimaLocacaoData) : 'Nunca locou',
         formatBRL(c.totalGastoCents),
@@ -604,7 +608,7 @@ export function buildReportOutput(
 
     const byAttendant = new Map<string, { total: number; conv: number; valCents: Cents }>();
     for (const q of baseQuotes) {
-      const att = q.atendente || 'Equipe';
+      const att = q.atendente?.trim() || 'Equipe';
       const prev = byAttendant.get(att) ?? { total: 0, conv: 0, valCents: 0 };
       const isConv = q.status === 'convertido' || q.status === 'aprovado';
       byAttendant.set(att, {
@@ -709,7 +713,7 @@ export function buildReportOutput(
     const prodMap = new Map<string, { contratos: number; pecas: number }>();
     for (const r of activeRentalsAll) {
       const card = data.cardsByRentalId[r.id];
-      const person = card?.responsavel || r.equipeResponsavel || 'Equipe padrão';
+      const person = card?.responsavel?.trim() || r.equipeResponsavel?.trim() || 'Equipe padrão';
       const qty = r.itens.reduce((s, i) => s + i.quantidade, 0);
       const prev = prodMap.get(person) ?? { contratos: 0, pecas: 0 };
       prodMap.set(person, { contratos: prev.contratos + 1, pecas: prev.pecas + qty });
@@ -776,7 +780,7 @@ export function buildReportOutput(
       chartTitle: 'Vendas PDV por operador (R$)',
       chartType: 'bar',
       chartData: salesCur.slice(0, 8).map((s) => ({
-        nome: s.numero,
+        nome: s.numero?.trim() || 'Venda',
         valor: Math.round(s.totalCents / 100),
       })),
       chartBars: [{ key: 'valor', name: 'Venda (R$)', color: '#163BB8' }],

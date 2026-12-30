@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  FileDown,
   FileText,
   MessageCircle,
+  Printer,
   RefreshCw,
   Target,
   TrendingUp,
@@ -12,6 +14,11 @@ import {
 import { UiButton, UiCard } from '../../shared/ui';
 import { formatDateBR, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import {
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import {
   buildAgingCsv,
@@ -58,6 +65,8 @@ export const FinanceGoalsAndAgingTab: React.FC<{
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
 }> = ({ receivables, payables, todayIso, actorName, onNotify }) => {
   const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const accounts = useFinanceStore((s) => s.accounts);
   const rawPayables = useFinanceStore((s) => s.payables);
   const createPayable = useFinanceStore((s) => s.createPayable);
@@ -77,6 +86,7 @@ export const FinanceGoalsAndAgingTab: React.FC<{
     (currentGoalCents / 100).toFixed(2).replace('.', ',')
   );
   const [showReportPreview, setShowReportPreview] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     setGoalDraft((currentGoalCents / 100).toFixed(2).replace('.', ','));
@@ -125,8 +135,10 @@ export const FinanceGoalsAndAgingTab: React.FC<{
         goal,
         aging,
         horizons,
+        printHeader,
+        printFooter,
       }),
-    [company, selectedMonth, goal, aging, horizons]
+    [company, selectedMonth, goal, aging, horizons, printHeader, printFooter]
   );
 
   const statusMeta = GOAL_STATUS_META[goal.status];
@@ -360,7 +372,62 @@ export const FinanceGoalsAndAgingTab: React.FC<{
       </div>
 
       {showReportPreview && (
-        <UiCard className="p-3">
+        <UiCard className="p-3 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-[0.82rem] text-[#0E1A3B]">
+              Prévia — Relatório Financeiro Avançado ({selectedMonth.slice(5, 7)}/{selectedMonth.slice(0, 4)})
+            </strong>
+            <div className="flex flex-wrap items-center gap-2">
+              <UiButton
+                size="sm"
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportHtmlDocumentAsPdf(
+                    executiveHtml,
+                    `Relatorio_Financeiro_${selectedMonth}`,
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const ok = printHtmlDocument(
+                    executiveHtml,
+                    `Relatorio_Financeiro_${selectedMonth}`,
+                    'a4-portrait'
+                  );
+                  onNotify(
+                    ok
+                      ? 'Abrindo impressão do relatório financeiro...'
+                      : 'Use Baixar HTML para imprimir externamente.',
+                    ok ? 'info' : 'warning'
+                  );
+                }}
+              >
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir
+              </UiButton>
+              <UiButton size="sm" variant="outline" onClick={handleDownloadExecutiveHtml}>
+                <Download className="w-3.5 h-3.5" />
+                Baixar HTML
+              </UiButton>
+            </div>
+          </div>
           <iframe
             title="Prévia do Relatório Financeiro Avançado"
             sandbox=""

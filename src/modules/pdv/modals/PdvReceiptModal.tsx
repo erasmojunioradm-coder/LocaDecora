@@ -113,7 +113,7 @@ export const PdvReceiptModal: React.FC<PdvReceiptModalProps> = ({
               )}
             </div>
 
-            <div className="border-t border-dashed border-[#94A3B8] pt-1.5 text-[0.68rem] space-y-0.5">
+            <div className="border-t border-dashed border-[#94A3B8] pt-1.5 text-[0.68rem] space-y-0.5 break-words">
               <p className="text-center font-bold">
                 {sale.numero} · {sale.dataHora}
               </p>
@@ -168,12 +168,12 @@ export const PdvReceiptModal: React.FC<PdvReceiptModalProps> = ({
             {sale.pagamentos.length > 0 && (
               <div className="border-t border-dashed border-[#94A3B8] pt-1.5 space-y-0.5 text-[0.68rem]">
                 {sale.pagamentos.map((pg, idx) => (
-                  <div key={`${pg.metodo}-${idx}`} className="flex justify-between">
-                    <span className="uppercase">
+                  <div key={`${pg.metodo}-${idx}`} className="flex justify-between gap-2">
+                    <span className="uppercase min-w-0 break-words">
                       {pg.metodo.replace('_', ' ')}
                       {pg.parcelas && pg.parcelas > 1 ? ` (${pg.parcelas}x)` : ''}
                     </span>
-                    <span className="ld-tabular">
+                    <span className="ld-tabular shrink-0 text-right">
                       {formatBRL(pg.valorCents)}
                       {pg.trocoCents && pg.trocoCents > 0 ? ` · Troco ${formatBRL(pg.trocoCents)}` : ''}
                     </span>

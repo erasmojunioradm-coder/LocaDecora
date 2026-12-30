@@ -5,7 +5,12 @@ import { ExportPdfPayloadSchema } from '../electron/ipcSchemas';
 import { DEFAULT_COMPANY_INFO, DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
 import { buildClientEventPortalHtml } from '../src/modules/checklists/checklistEngine';
 import { buildPurchaseOrderHtml } from '../src/modules/compras/purchaseEngine';
+import { ContractA4Pages } from '../src/modules/contratos/ContractA4Pages';
+import { buildContractContentFromRental } from '../src/modules/contratos/contractGenerator';
+import { CONTRACT_LEGAL_WARNING, DEFAULT_CONTRACT_TEMPLATES } from '../src/modules/contratos/defaults';
+import type { RentalContractDocument } from '../src/modules/contratos/types';
 import { buildLoyaltyReportHtml } from '../src/modules/fidelizacao/loyaltyEngine';
+import { buildExecutiveFinanceHtml } from '../src/modules/financeiro/financeAdvancedEngine';
 import { DEFAULT_RENTALS } from '../src/modules/locacao/defaults';
 import { RentalOperationsModal } from '../src/modules/locacao/RentalOperationsModal';
 import {
@@ -15,10 +20,12 @@ import {
 } from '../src/modules/locacao/RentalPaymentReceiptModal';
 import { buildManifestHtml } from '../src/modules/logistica/logisticsEngine';
 import {
+  QuotePdfPreviewModal,
   buildQuoteShareText,
   buildQuoteWhatsAppUrl,
 } from '../src/modules/orcamentos/QuotePdfPreviewModal';
 import { DEFAULT_QUOTES } from '../src/modules/orcamentos/quotesStore';
+import { buildSalonPrintableHtml } from '../src/modules/salao2d/salonEngine';
 import {
   exportCurrentViewAsPdf,
   exportHtmlDocumentAsPdf,
@@ -204,6 +211,75 @@ describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento
     expect(loyaltyHtml).toContain('class="brand-logo"');
     expect(loyaltyHtml).toContain(header);
     expect(loyaltyHtml).toContain('Documento oficial &lt;conferência&gt;');
+    expect(loyaltyHtml).toContain('print-color-adjust:exact');
+    expect(portalHtml).toContain('print-color-adjust:exact');
+    expect(manifestHtml).toContain('print-color-adjust:exact');
+    expect(purchaseHtml).toContain('print-color-adjust:exact');
+
+    const financeHtml = buildExecutiveFinanceHtml({
+      company,
+      monthPrefix: '2026-12',
+      goal: {
+        monthPrefix: '2026-12',
+        metaCents: 1000000,
+        realizadoCents: 750000,
+        previstoAbertoCents: 300000,
+        projecaoTotalCents: 1050000,
+        faltaCents: 250000,
+        atingimentoPercent: 75,
+        projecaoPercent: 105,
+        diasRestantes: 5,
+        ritmoDiarioNecessarioCents: 50000,
+        status: 'no_ritmo',
+      },
+      aging: {
+        totalOpenCents: 1000000,
+        totalOverdueCents: 50000,
+        overdueCount: 1,
+        dueTodayCents: 0,
+        dueTodayCount: 0,
+        delinquencyRatePercent: 5,
+        buckets: [],
+      },
+      horizons: [],
+      printHeader: header,
+      printFooter: footer,
+    });
+    expect(financeHtml).toContain('class="head-logo"');
+    expect(financeHtml).toContain(header);
+    expect(financeHtml).toContain('Documento oficial &lt;conferência&gt;');
+    expect(financeHtml).toContain('print-color-adjust:exact');
+    expect(financeHtml).toContain('@page { size:A4 portrait;');
+
+    const salonHtml = buildSalonPrintableHtml(
+      {
+        id: 'sal-1',
+        nome: 'Salão Nobre',
+        localNome: 'Espaço Jardim',
+        eventoTipo: 'Casamento',
+        widthM: 12,
+        lengthM: 16,
+        gridStepM: 0.25,
+        targetGuests: 120,
+        observacoes: '',
+        elements: [],
+        atualizadoEm: '2026-12-20T10:00:00.000Z',
+      },
+      {
+        areaM2: 192,
+        totalSeats: 0,
+        seatCoveragePercent: 0,
+        elementCount: 0,
+        occupiedAreaM2: 0,
+        circulationPercent: 100,
+        collisions: [],
+        stockChecks: [],
+        hasStockAlert: false,
+      },
+      'Casa & Festa'
+    );
+    expect(salonHtml).toContain('@page { size: A4 portrait;');
+    expect(salonHtml).toContain('print-color-adjust: exact');
   });
 
   it('valida schema IPC e formata feedback/fluxo de exportação de PDF imprimível', async () => {
@@ -297,5 +373,103 @@ describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento
       (globalThis as { window?: unknown }).window = prevWindow;
       (globalThis as { document?: unknown }).document = prevDoc;
     }
+
+    const quoteModalHtml = renderToStaticMarkup(
+      React.createElement(QuotePdfPreviewModal, {
+        quote: DEFAULT_QUOTES[0],
+        onClose: () => {},
+        onToggleUnit: () => {},
+        onNotify: () => {},
+      })
+    );
+    expect(quoteModalHtml).toContain('Fechar prévia do orçamento');
+    expect(quoteModalHtml).toContain('Baixar PDF');
+    expect(quoteModalHtml).toContain('Imprimir');
+  });
+
+  it('renderiza ContractA4Pages em páginas A4 equilibradas com quadro resumo e sem marcadores duplicados nos anexos', () => {
+    const rental = DEFAULT_RENTALS[0];
+    const template = DEFAULT_CONTRACT_TEMPLATES[1];
+    const generated = buildContractContentFromRental(
+      rental,
+      DEFAULT_COMPANY_INFO,
+      undefined,
+      DEFAULT_RENTAL_RULES,
+      template
+    );
+    const doc: RentalContractDocument = {
+      id: 'ctr-test-1',
+      numero: 'CTR-2026-0099',
+      versao: 1,
+      rentalId: rental.id,
+      rentalNumero: rental.numero,
+      templateId: template.id,
+      templateKind: template.kind,
+      templateNome: template.nome,
+      status: 'assinado',
+      clienteNome: rental.clienteNome,
+      clienteDocumento: '123.456.789-00',
+      clienteTelefone: rental.clienteTelefone,
+      clienteEmail: 'cliente@exemplo.com',
+      totalCents: rental.totalCents,
+      sinalCents: rental.sinalSugeridoCents,
+      saldoCents: rental.saldoCents,
+      caucaoCents: rental.caucaoCents,
+      dataRetirada: rental.dataRetirada,
+      dataEvento: rental.dataEvento,
+      dataDevolucaoPrevista: rental.dataDevolucaoPrevista,
+      itensCount: rental.itens.length,
+      itensResumo: rental.itens.map((item) => ({
+        codigo: item.codigo,
+        nome: item.nome,
+        quantidade: item.quantidade,
+        estadoSaida: 'A',
+        valorUnitarioCents: item.valorUnitarioCents,
+        valorReposicaoCents: item.valorReposicaoCents,
+      })),
+      introducao: generated.introducao,
+      clausulas: generated.clausulas,
+      anexos: generated.anexos,
+      assinaturaEmpresaNome: 'Casa & Festa',
+      assinaturaClienteNome: rental.clienteNome,
+      testemunha1: 'João Teste',
+      testemunha2: 'Maria Teste',
+      codigoVerificacao: 'ZNC-1111-2222-3333',
+      hashSha256: 'a'.repeat(64),
+      historico: [],
+      criadoEm: '2026-12-20T10:00:00.000Z',
+      atualizadoEm: '2026-12-20T10:00:00.000Z',
+      demonstracao: true,
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(ContractA4Pages, {
+        doc,
+        company: {
+          ...DEFAULT_COMPANY_INFO,
+          nomeFantasia: 'Casa & Festa',
+        },
+        printHeader: 'Atendimento Eventos · Matriz',
+        printFooter: 'Rodapé <oficial> do contrato',
+      })
+    );
+
+    const pageMatches = html.match(/class="[^"]*\bld-print-page\b[^"]*"/g) ?? [];
+    expect(pageMatches).toHaveLength(4);
+    expect(html).toContain('Página 1 de 4');
+    expect(html).toContain('Página 2 de 4');
+    expect(html).toContain('Página 3 de 4');
+    expect(html).toContain('Página 4 de 4');
+    expect(html).toContain('Locatário(a) e Contato');
+    expect(html).toContain('Cronograma da Locação');
+    expect(html).toContain('Resumo Financeiro (Valor Único)');
+    expect(html).toContain('Contrato CTR-2026-0099 — Cláusulas 5 a 10');
+    expect(html).toContain('Contrato CTR-2026-0099 — Cláusulas 11 a 16');
+    expect(html).toContain(CONTRACT_LEGAL_WARNING);
+    expect(html).toContain('Rodapé &lt;oficial&gt; do contrato');
+    expect(html).toContain('Antecedência de 30 dias ou mais');
+    expect(html).not.toContain('• Antecedência de 30 dias ou mais');
+    expect(html).toContain('ZNC-1111-2222-3333');
   });
 });
+

@@ -79,8 +79,8 @@ export const RentalsView: React.FC<{
   const paged = list.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
-      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC] ld-print-expand">
+      <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 ld-no-print">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#FCE7F3] border border-[#FBCFE8] flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5 text-[#B0185A]" />

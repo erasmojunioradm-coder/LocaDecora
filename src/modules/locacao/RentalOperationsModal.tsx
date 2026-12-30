@@ -353,7 +353,7 @@ export const RentalOperationsModal: React.FC<{
           {/* Cabeçalho exclusivo do Romaneio impresso */}
           <div className="ld-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
             <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 {getSafeCompanyLogoUrl(company.logoDataUrl) && (
                   <img
                     src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
@@ -361,12 +361,12 @@ export const RentalOperationsModal: React.FC<{
                     className="h-11 max-w-[130px] object-contain shrink-0"
                   />
                 )}
-                <div>
-                  <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
+                <div className="min-w-0">
+                  <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B] break-words">
                     {resolveCompanyDisplayName(company.nomeFantasia)}
                   </p>
                   {printHeader.trim() && (
-                    <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                    <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line break-words">
                       {printHeader}
                     </p>
                   )}
@@ -375,9 +375,9 @@ export const RentalOperationsModal: React.FC<{
                   </p>
                 </div>
               </div>
-              <div className="text-right text-[0.74rem]">
+              <div className="text-right text-[0.74rem] shrink-0 max-w-[16rem] ld-print-text-right">
                 <p className="font-bold text-[#163BB8] font-mono">{rental.numero}</p>
-                <p className="text-[#0E1A3B] font-semibold">{rental.clienteNome}</p>
+                <p className="text-[#0E1A3B] font-semibold break-words">{rental.clienteNome}</p>
                 <p className="text-[#526082] ld-tabular">
                   Evento: {rental.dataEvento} · Devolução: {rental.dataDevolucaoPrevista}
                 </p>
@@ -529,7 +529,7 @@ export const RentalOperationsModal: React.FC<{
               return (
                 <div key={item.id} className="px-3.5 py-2 flex items-center justify-between gap-2 text-[0.78rem] ld-print-keep">
                   <div className="min-w-0">
-                    <span className="font-semibold text-[#0E1A3B]">
+                    <span className="font-semibold text-[#0E1A3B] ld-print-wrap">
                       {item.quantidade}× {item.nome}
                     </span>
                     <span className="ml-2 text-[0.7rem] font-mono text-[#526082] ld-no-print">
@@ -650,7 +650,7 @@ export const RentalOperationsModal: React.FC<{
           {/* Cabeçalho exclusivo do Termo de Devolução impresso */}
           <div className="ld-print-only border-b-2 border-[#163BB8] pb-3 mb-1">
             <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 {getSafeCompanyLogoUrl(company.logoDataUrl) && (
                   <img
                     src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
@@ -658,12 +658,12 @@ export const RentalOperationsModal: React.FC<{
                     className="h-11 max-w-[130px] object-contain shrink-0"
                   />
                 )}
-                <div>
-                  <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B]">
+                <div className="min-w-0">
+                  <p className="font-serif text-[1.2rem] font-bold text-[#0E1A3B] break-words">
                     {resolveCompanyDisplayName(company.nomeFantasia)}
                   </p>
                   {printHeader.trim() && (
-                    <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                    <p className="text-[0.7rem] text-[#163BB8] font-semibold whitespace-pre-line break-words">
                       {printHeader}
                     </p>
                   )}
@@ -672,9 +672,9 @@ export const RentalOperationsModal: React.FC<{
                   </p>
                 </div>
               </div>
-              <div className="text-right text-[0.74rem]">
+              <div className="text-right text-[0.74rem] shrink-0 max-w-[16rem] ld-print-text-right">
                 <p className="font-bold text-[#163BB8] font-mono">{rental.numero}</p>
-                <p className="text-[#0E1A3B] font-semibold">{rental.clienteNome}</p>
+                <p className="text-[#0E1A3B] font-semibold break-words">{rental.clienteNome}</p>
                 <p className="text-[#526082] ld-tabular">
                   Evento: {rental.dataEvento} · Devolução prev.: {rental.dataDevolucaoPrevista}
                 </p>
@@ -1040,7 +1040,7 @@ export const RentalOperationsModal: React.FC<{
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-2 ld-print-grid-2 gap-2.5">
                         <div className="rounded-lg border border-[#DCE3F2] bg-[#F8FAFC] p-2 flex flex-col gap-1.5">
                           <span className="text-[0.66rem] font-bold uppercase text-[#526082]">
                             Referência do Catálogo
@@ -1093,31 +1093,36 @@ export const RentalOperationsModal: React.FC<{
                               className="w-full h-28 object-cover rounded-md border border-[#FCA5A5]"
                             />
                           ) : (
-                            <label
-                              htmlFor={inputId}
-                              className="ld-no-print w-full h-28 rounded-md border border-dashed border-[#93C5FD] bg-white hover:bg-[#EFF6FF] flex flex-col items-center justify-center text-[#163BB8] text-[0.7rem] font-semibold text-center px-2 cursor-pointer transition-colors"
-                            >
-                              <Camera className="w-5 h-5 mb-1" />
-                              <span>Anexar foto da avaria</span>
-                              <input
-                                id={inputId}
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (!file) return;
-                                  readImageAsCompactDataUrl(file, (dataUrl) => {
-                                    setDamagePhotos((prev) => ({
-                                      ...prev,
-                                      [line.id]: dataUrl,
-                                    }));
-                                  });
-                                  e.target.value = '';
-                                }}
-                              />
-                            </label>
+                            <>
+                              <label
+                                htmlFor={inputId}
+                                className="ld-no-print w-full h-28 rounded-md border border-dashed border-[#93C5FD] bg-white hover:bg-[#EFF6FF] flex flex-col items-center justify-center text-[#163BB8] text-[0.7rem] font-semibold text-center px-2 cursor-pointer transition-colors"
+                              >
+                                <Camera className="w-5 h-5 mb-1" />
+                                <span>Anexar foto da avaria</span>
+                                <input
+                                  id={inputId}
+                                  type="file"
+                                  accept="image/*"
+                                  capture="environment"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    readImageAsCompactDataUrl(file, (dataUrl) => {
+                                      setDamagePhotos((prev) => ({
+                                        ...prev,
+                                        [line.id]: dataUrl,
+                                      }));
+                                    });
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                              <div className="ld-print-only w-full py-6 rounded-md border border-dashed border-[#CBD5E1] text-center text-[#7C88A8] text-[0.68rem]">
+                                Sem foto de avaria anexada
+                              </div>
+                            </>
                           )}
                         </div>
                       </div>

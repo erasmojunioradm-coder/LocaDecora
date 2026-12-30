@@ -261,25 +261,28 @@ export function buildLoyaltyReportHtml(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NPS &amp; Fidelização — ${e(formatDateBR(params.todayIso))}</title>
   <style>
-    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
+    * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; line-height:1.4; }
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
+    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; break-inside:avoid; page-break-inside:avoid; }
     header h1 { margin:4px 0; font-size:20px; }
     .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
     .brand-logo { max-height:42px; max-width:160px; width:auto; height:auto; object-fit:contain; background:#fff; border-radius:8px; padding:4px 8px; display:block; margin-bottom:8px; }
-    .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; break-inside:avoid; page-break-inside:avoid; }
     .kpi { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:12px; }
     .kpi small { color:#526082; display:block; font-size:11px; }
     .kpi strong { font-size:18px; }
     .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; }
+    thead { display:table-header-group; }
+    tr { break-inside:avoid; page-break-inside:avoid; }
+    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; word-break:break-word; }
     th { font-size:11px; text-transform:uppercase; color:#526082; }
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .actions { text-align:right; margin-bottom:10px; }
     button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
     footer { text-align:center; font-size:12px; color:#526082; margin-top:16px; }
-    @media print { .actions { display:none; } body { background:#fff; } }
+    @media print { .actions { display:none; } body { background:#fff; } .wrap { padding:0; max-width:100%; } }
   </style>
 </head>
 <body>

@@ -662,7 +662,7 @@ export const StockLabelsLocationsTab: React.FC<{
             <div key={p.id} className="p-2.5 rounded-xl border border-dashed border-[#C7C1E5] bg-[#F5F8FE] flex items-center justify-between gap-2 text-[0.74rem] ld-print-keep">
               <div className="min-w-0">
                 <p className="font-bold text-[#0E1A3B] font-mono">{p.codigo}</p>
-                <p className="text-[0.68rem] text-[#526082] truncate max-w-[11rem]">{p.nome}</p>
+                <p className="text-[0.68rem] text-[#526082] truncate max-w-[11rem] ld-print-wrap">{p.nome}</p>
               </div>
               <span className="font-mono text-[0.66rem] px-2 py-1 rounded bg-white border border-[#DCE3F2] shrink-0">
                 {p.codigo}

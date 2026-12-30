@@ -183,7 +183,7 @@ export const RentalPaymentReceiptModal: React.FC<{
             )}
           </div>
 
-          <div className="border-t border-dashed border-[#94A3B8] pt-2 text-[0.68rem] space-y-0.5">
+          <div className="border-t border-dashed border-[#94A3B8] pt-2 text-[0.68rem] space-y-0.5 break-words">
             <p className="text-center font-bold uppercase tracking-[0.04em]">
               Recibo de Pagamento de Locação
             </p>
@@ -212,7 +212,7 @@ export const RentalPaymentReceiptModal: React.FC<{
                   key={pg.id}
                   className="flex items-start justify-between gap-2 text-[0.7rem]"
                 >
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 break-words">
                     <p className="font-semibold">
                       {OBJECTIVE_LABELS[pg.objetivo]} · {METHOD_LABELS[pg.metodo]}
                       {pg.parcelas && pg.parcelas > 1 ? ` (${pg.parcelas}x)` : ''}

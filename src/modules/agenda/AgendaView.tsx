@@ -208,27 +208,27 @@ export const AgendaView: React.FC<{
     <div className="w-full h-full flex flex-col gap-2.5 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC] ld-print-expand">
       {/* Cabeçalho institucional exclusivo de impressão */}
       <div className="ld-print-only border-b-2 border-[#163BB8] pb-2 mb-1">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
             {getSafeCompanyLogoUrl(company.logoDataUrl) && (
               <img
                 src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
                 alt={resolveCompanyDisplayName(company.nomeFantasia)}
-                className="h-9 max-w-[120px] object-contain"
+                className="h-9 max-w-[120px] object-contain shrink-0"
               />
             )}
-            <div>
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#526082]">
+            <div className="min-w-0">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#526082] break-words">
                 {resolveCompanyDisplayName(company.nomeFantasia)} · Visão {mode}
               </p>
               {printHeader.trim() && (
-                <p className="text-[0.68rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                <p className="text-[0.68rem] text-[#163BB8] font-semibold whitespace-pre-line break-words">
                   {printHeader}
                 </p>
               )}
             </div>
           </div>
-          <p className="text-[0.7rem] text-[#526082] ld-tabular">
+          <p className="text-[0.7rem] text-[#526082] ld-tabular shrink-0 ld-print-text-right">
             Impresso em {formatDateBR(todayIso)}
           </p>
         </div>
@@ -374,11 +374,11 @@ export const AgendaView: React.FC<{
       </div>
 
       {/* Corpo + Painel lateral */}
-      <div className="flex-1 min-h-0 flex gap-3 overflow-hidden">
-        <UiCard className="flex-1 min-w-0 min-h-0 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 flex gap-3 overflow-hidden ld-print-expand">
+        <UiCard className="flex-1 min-w-0 min-h-0 p-3 overflow-hidden flex flex-col ld-print-expand ld-print-col-full">
           {/* MÊS */}
           {mode === 'Mês' && (
-            <div className="flex-1 min-h-0 flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col ld-print-expand">
               <div className="grid grid-cols-7 gap-1.5 pb-1 shrink-0">
                 {AGENDA_WEEKDAY_SHORT_PT.map((label) => (
                   <div
@@ -390,7 +390,7 @@ export const AgendaView: React.FC<{
                 ))}
               </div>
               <div
-                className={`flex-1 min-h-0 grid grid-cols-7 gap-1.5 ${
+                className={`flex-1 min-h-0 grid grid-cols-7 gap-1.5 ld-print-expand ${
                   monthWeeksCount === 6
                     ? 'grid-rows-6'
                     : monthWeeksCount === 4
@@ -426,7 +426,7 @@ export const AgendaView: React.FC<{
                           setDisplayedMonth(getYearMonthFromLocalDate(dateIso));
                         }
                       }}
-                      className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer transition-colors ${
+                      className={`rounded-xl border p-1.5 flex flex-col gap-0.5 overflow-hidden cursor-pointer transition-colors ld-print-expand ${
                         isDropTarget
                           ? 'border-[#163BB8] border-dashed bg-[#E8EEFC]/60 ring-2 ring-[#163BB8]/30'
                           : isSelected
@@ -452,7 +452,7 @@ export const AgendaView: React.FC<{
                         </span>
                         {load.overloaded && <span className="text-[0.66rem] text-[#B91C1C]">● cheio</span>}
                       </div>
-                      <div className="space-y-0.5 overflow-hidden">
+                      <div className="space-y-0.5 overflow-hidden ld-print-expand">
                         {items.slice(0, 3).map((ev) => {
                           const draggableItem = canDragAgendaItem(ev);
                           return (
@@ -485,7 +485,7 @@ export const AgendaView: React.FC<{
                                 }
                                 setSelectedItem(ev);
                               }}
-                              className={`w-full text-left px-1 py-0.5 rounded text-[0.66rem] font-semibold truncate ${
+                              className={`w-full text-left px-1 py-0.5 rounded text-[0.66rem] font-semibold truncate ld-print-wrap ${
                                 draggableItem ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                               }`}
                               style={{ backgroundColor: ev.colorBg, color: ev.colorText }}
@@ -507,7 +507,7 @@ export const AgendaView: React.FC<{
 
           {/* SEMANA */}
           {mode === 'Semana' && (
-            <div className="flex-1 min-h-0 grid grid-cols-7 gap-2 overflow-hidden">
+            <div className="flex-1 min-h-0 grid grid-cols-7 gap-2 overflow-hidden ld-print-expand">
               {weekDates.map((dateIso) => {
                 const items = filtered.filter((i) => i.date === dateIso);
                 const isToday = dateIso === todayIso;
@@ -529,7 +529,7 @@ export const AgendaView: React.FC<{
                       handleDropOnDate(dateIso);
                     }}
                     onClick={() => setSelectedDate(dateIso)}
-                    className={`rounded-xl border p-2 flex flex-col gap-1.5 overflow-auto cursor-pointer transition-colors ${
+                    className={`rounded-xl border p-2 flex flex-col gap-1.5 overflow-auto cursor-pointer transition-colors ld-print-expand ${
                       isDropTarget
                         ? 'border-[#163BB8] border-dashed bg-[#E8EEFC]/60 ring-2 ring-[#163BB8]/30'
                         : isSelected
@@ -588,13 +588,13 @@ export const AgendaView: React.FC<{
 
           {/* DIA / LISTA */}
           {(mode === 'Dia' || mode === 'Lista') && (
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] ld-print-expand">
               {(mode === 'Dia' ? filtered.filter((i) => i.date === selectedDate) : filtered).map((ev) => (
                 <button
                   key={ev.id}
                   type="button"
                   onClick={() => setSelectedItem(ev)}
-                  className="w-full py-2.5 px-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F8FE] cursor-pointer"
+                  className="w-full py-2.5 px-3 flex items-center justify-between gap-3 text-left hover:bg-[#F5F8FE] cursor-pointer ld-print-keep"
                 >
                   <div className="min-w-0">
                     <p className="text-[0.8rem] font-bold text-[#0E1A3B]">
@@ -610,10 +610,10 @@ export const AgendaView: React.FC<{
 
           {/* EQUIPE ("Quem faz o quê hoje") */}
           {mode === 'Equipe' && (
-            <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-auto">
+            <div className="flex-1 min-h-0 grid grid-cols-3 gap-3 overflow-auto ld-print-expand">
               {teamToday.length > 0 ? (
                 teamToday.map(([person, tasks]) => (
-                  <div key={person} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 space-y-2">
+                  <div key={person} className="rounded-xl border border-[#DCE3F2] bg-[#F5F8FE] p-3 space-y-2 ld-print-keep">
                     <p className="font-bold text-[0.84rem] text-[#0E1A3B]">{person}</p>
                     {tasks.map((t) => (
                       <button
@@ -639,7 +639,7 @@ export const AgendaView: React.FC<{
 
         {/* Painel lateral de detalhes */}
         {selectedItem && (
-          <UiCard className="w-full lg:w-[20rem] shrink-0 p-4 flex flex-col gap-3 overflow-auto">
+          <UiCard className="w-full lg:w-[20rem] shrink-0 p-4 flex flex-col gap-3 overflow-auto ld-no-print">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <UiStatusTag label={selectedItem.statusLabel} bg={selectedItem.colorBg} color={selectedItem.colorText} />

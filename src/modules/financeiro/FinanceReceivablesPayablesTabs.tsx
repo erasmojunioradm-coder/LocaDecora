@@ -533,7 +533,7 @@ export const FinanceReceivablesTab: React.FC<{
           <div className="flex flex-col gap-3 text-[0.82rem]">
             <article className="rounded-xl border border-[#DCE3F2] bg-white p-6 space-y-4 ld-print-keep">
               <header className="flex items-start justify-between gap-4 border-b-2 border-[#163BB8] pb-3">
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   {getSafeCompanyLogoUrl(company.logoDataUrl) && (
                     <img
                       src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
@@ -541,26 +541,26 @@ export const FinanceReceivablesTab: React.FC<{
                       className="h-11 max-w-[130px] object-contain shrink-0"
                     />
                   )}
-                  <div>
-                    <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight">
+                  <div className="min-w-0">
+                    <p className="font-serif text-[1.28rem] font-bold text-[#0E1A3B] leading-tight break-words">
                       {companyDisplayName}
                     </p>
-                    <p className="text-[0.72rem] text-[#526082]">
+                    <p className="text-[0.72rem] text-[#526082] break-words">
                       {[company.razaoSocial, company.documento].filter(Boolean).join(' · ')}
                     </p>
                     {(company.endereco || company.telefone) && (
-                      <p className="text-[0.7rem] text-[#526082]">
+                      <p className="text-[0.7rem] text-[#526082] break-words">
                         {[company.endereco, company.telefone].filter(Boolean).join(' · ')}
                       </p>
                     )}
                     {printHeader.trim() && (
-                      <p className="text-[0.7rem] text-[#163BB8] font-semibold mt-1 whitespace-pre-line">
+                      <p className="text-[0.7rem] text-[#163BB8] font-semibold mt-1 whitespace-pre-line break-words">
                         {printHeader}
                       </p>
                     )}
                   </div>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-right shrink-0 ld-print-text-right">
                   <p className="text-[0.7rem] uppercase font-bold text-[#526082]">Recibo</p>
                   <p className="text-[0.95rem] font-bold text-[#163BB8] font-mono">
                     {receiptTarget.codigo}
@@ -571,16 +571,16 @@ export const FinanceReceivablesTab: React.FC<{
                 </div>
               </header>
 
-              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] px-4 py-3 flex items-center justify-between gap-4">
+              <div className="rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] px-4 py-3 flex items-center justify-between gap-4 ld-print-flex-row">
                 <span className="text-[0.76rem] font-semibold text-[#526082]">
                   Valor recebido
                 </span>
-                <strong className="text-[1.35rem] font-extrabold text-[#163BB8] ld-tabular">
+                <strong className="text-[1.35rem] font-extrabold text-[#163BB8] ld-tabular shrink-0">
                   {formatBRL(receiptTarget.valorPagoCents)}
                 </strong>
               </div>
 
-              <div className="space-y-2 text-[0.82rem] text-[#0E1A3B] leading-relaxed">
+              <div className="space-y-2 text-[0.82rem] text-[#0E1A3B] leading-relaxed break-words">
                 <p>
                   <strong>Recebemos de:</strong> {receiptTarget.clienteNome}
                 </p>
@@ -599,15 +599,15 @@ export const FinanceReceivablesTab: React.FC<{
                 )}
               </div>
 
-              <div className="pt-8 grid grid-cols-2 gap-8 text-center text-[0.74rem] text-[#526082]">
-                <div>
-                  <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+              <div className="pt-8 grid grid-cols-2 ld-print-grid-2 gap-8 text-center text-[0.74rem] text-[#526082]">
+                <div className="min-w-0">
+                  <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B] break-words">
                     {companyDisplayName}
                   </div>
                   <span>Emitente / Assinatura</span>
                 </div>
-                <div>
-                  <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B]">
+                <div className="min-w-0">
+                  <div className="border-t border-[#0E1A3B] pt-1 font-semibold text-[#0E1A3B] break-words">
                     {receiptTarget.clienteNome}
                   </div>
                   <span>Pagador(a)</span>

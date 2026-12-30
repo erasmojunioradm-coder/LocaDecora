@@ -1329,12 +1329,16 @@ export const ProductModal: React.FC<{
               ) : (
                 <>
                   <div className="ld-print-only border-b border-[#0E1A3B] pb-2 mb-2">
-                    <p className="text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082]">
-                      {resolveCompanyDisplayName(company.nomeFantasia)} · Etiquetas Patrimoniais ({currentUnits.length})
-                    </p>
-                    <p className="text-[0.95rem] font-extrabold text-[#0E1A3B]">
-                      {draft.codigo || 'PROD'} · {draft.nome || 'Produto sem nome'}
-                    </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082]">
+                          {resolveCompanyDisplayName(company.nomeFantasia)} · Etiquetas Patrimoniais ({currentUnits.length})
+                        </p>
+                        <p className="text-[0.95rem] font-extrabold text-[#0E1A3B] break-words">
+                          {draft.codigo || 'PROD'} · {draft.nome || 'Produto sem nome'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 ld-print-labels-grid ld-print-expand">
                     {currentUnits.map((u) => (
@@ -1342,14 +1346,14 @@ export const ProductModal: React.FC<{
                         key={u.id}
                         className="rounded-xl border border-[#DCE3F2] bg-white p-3 flex items-center justify-between gap-2 ld-print-keep"
                       >
-                        <div className="min-w-0">
-                          <p className="ld-print-only text-[0.66rem] font-semibold text-[#526082] truncate">
+                        <div className="min-w-0 flex-1">
+                          <p className="ld-print-only text-[0.66rem] font-semibold text-[#526082] truncate ld-print-wrap">
                             {draft.codigo} · {draft.nome}
                           </p>
-                          <p className="text-[0.8rem] font-bold text-[#0E1A3B] ld-tabular">
+                          <p className="text-[0.8rem] font-bold text-[#0E1A3B] ld-tabular break-words">
                             {u.numeroPatrimonio}
                           </p>
-                          <p className="text-[0.68rem] text-[#526082] font-mono truncate">
+                          <p className="text-[0.68rem] text-[#526082] font-mono truncate ld-print-wrap break-all">
                             EAN: {u.codigoBarras}
                           </p>
                           <p className="text-[0.68rem] text-[#526082] ld-tabular ld-no-print">

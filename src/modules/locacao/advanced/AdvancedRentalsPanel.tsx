@@ -19,6 +19,9 @@ import {
   UiStatusTag,
 } from '../../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
+import { resolveCompanyDisplayName } from '../../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../../shared/utils/companyLogo';
+import { formatDateBR, todayLocal } from '../../../shared/utils/dates';
 import {
   exportCurrentViewAsPdf,
   formatPdfExportFeedback,
@@ -55,7 +58,11 @@ export const AdvancedRentalsPanel: React.FC<{
   const contracts = useContractsStore((s) => s.contracts);
   const catalogItems = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm && i.tipo !== 'servico');
   const rentalRules = useAccessStore((s) => s.rentalRules);
-  const companyName = useAccessStore((s) => s.company.nomeFantasia);
+  const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
+  const companyName = resolveCompanyDisplayName(company.nomeFantasia);
+  const companyLogoUrl = getSafeCompanyLogoUrl(company.logoDataUrl);
 
   const {
     addendums,
@@ -197,7 +204,7 @@ export const AdvancedRentalsPanel: React.FC<{
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3">
+    <div className="flex-1 min-h-0 flex flex-col gap-3 ld-print-expand">
       {/* Sub-navegação interna */}
       <div className="flex items-center gap-2 shrink-0 ld-no-print">
         {[
@@ -329,6 +336,36 @@ export const AdvancedRentalsPanel: React.FC<{
           </UiCard>
 
           <UiCard className="p-4 flex flex-col gap-2 min-h-0 overflow-hidden ld-print-col-full ld-print-expand">
+            <div className="hidden ld-print-only border-b-2 border-[#163BB8] pb-3 mb-2">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  {companyLogoUrl && (
+                    <img
+                      src={companyLogoUrl}
+                      alt={companyName}
+                      className="h-10 w-auto max-w-[130px] object-contain shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
+                      {companyName}
+                    </p>
+                    <h2 className="text-[1.1rem] font-bold text-[#0E1A3B] leading-snug">
+                      Relatório de Termos Aditivos Contratuais
+                    </h2>
+                    {printHeader.trim() && (
+                      <p className="text-[0.7rem] text-[#163BB8] font-medium leading-snug mt-0.5 whitespace-pre-line">
+                        {printHeader.trim()}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right text-[0.68rem] text-[#526082] leading-snug shrink-0">
+                  <p>Emitido em {formatDateBR(todayLocal())}</p>
+                  <p>Por: {actorName}</p>
+                </div>
+              </div>
+            </div>
             <div className="flex items-center justify-between shrink-0">
               <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                 Aditivos registrados ({addendums.length})
@@ -380,15 +417,15 @@ export const AdvancedRentalsPanel: React.FC<{
             )}
             <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#F1F5FC] border border-[#DCE3F2] rounded-xl ld-print-expand">
               {addendums.map((adt) => (
-                <div key={adt.id} className="p-3 flex items-center justify-between gap-3 text-[0.77rem]">
+                <div key={adt.id} className="p-3 flex items-center justify-between gap-3 text-[0.77rem] ld-print-keep">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-bold text-[#0E1A3B]">
                         {adt.numero} · {adt.rentalNumero} (v{adt.versaoContrato})
                       </p>
                       <UiStatusTag label={KIND_LABELS[adt.tipo]} bg="#DBEAFE" color="#1D4ED8" />
                     </div>
-                    <p className="text-[#2E3D66] truncate">{adt.descricao}</p>
+                    <p className="text-[#2E3D66] truncate ld-print-wrap">{adt.descricao}</p>
                     <p className="text-[0.67rem] text-[#7C88A8]">
                       {adt.clienteNome} · {adt.criadoEm} · por {adt.criadoPor}
                     </p>
@@ -431,6 +468,14 @@ export const AdvancedRentalsPanel: React.FC<{
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="hidden ld-print-only mt-2 pt-2 border-t border-[#DCE3F2] text-center text-[0.68rem] text-[#526082]">
+              <p>
+                {[companyName, company.endereco, company.telefone].filter(Boolean).join(' · ')}
+              </p>
+              {printFooter.trim() && (
+                <p className="mt-0.5 whitespace-pre-line">{printFooter.trim()}</p>
+              )}
             </div>
           </UiCard>
         </div>

@@ -151,4 +151,94 @@ describe('Módulo de Relatórios (Prompt 19)', () => {
     expect(text).toContain('LOC-2026-0142');
     expect(text).toContain('Locado');
   });
+
+  it('normaliza eventoTipo e origem vazios para "Não informado" evitando linhas em branco na impressão', () => {
+    const period = resolvePeriodRange('mes', todayIso);
+    const rentalWithBlankType = {
+      ...DEFAULT_RENTALS[0],
+      id: 'rent-blank-type',
+      numero: 'LOC-2026-9999',
+      eventoTipo: '   ',
+      dataEvento: '2026-12-19',
+    };
+    const customerWithBlankOrigin = {
+      ...DEFAULT_CUSTOMERS[0],
+      id: 'cust-blank-origin',
+      nome: 'Cliente Sem Origem',
+      origem: '  ' as unknown as (typeof DEFAULT_CUSTOMERS)[number]['origem'],
+    };
+    const receivables = buildAllReceivables({
+      rentals: [rentalWithBlankType],
+      addendums: [],
+      sales: [],
+      manualReceivables: [],
+      linkedOverrides: {},
+      rentalRules: DEFAULT_RENTAL_RULES,
+      todayIso,
+    });
+    const payables = buildAllPayables([], todayIso);
+    const dre = computeMonthlyDre({
+      monthPrefix: '2026-12',
+      receivables,
+      payables,
+      commissionsCents: 0,
+    });
+
+    const locReport = buildReportOutput('locacoes', {
+      todayIso,
+      period,
+      rentals: [rentalWithBlankType],
+      addendums: [],
+      quotes: [],
+      sales: [],
+      register: null,
+      pastRegisters: [],
+      products: DEFAULT_CATALOG_ITEMS,
+      categories: DEFAULT_CATEGORIES,
+      customers: [customerWithBlankOrigin],
+      maintenanceOrders: [],
+      lostDemands: [],
+      receivables,
+      payables,
+      dre,
+      commissions: [],
+      dailySteps: [],
+      cardsByRentalId: {},
+      users: [],
+      companyName: 'Empresa Exemplo',
+    });
+
+    expect(locReport.chartData.some((d) => String(d.nome).trim() === '')).toBe(false);
+    expect(locReport.chartData.some((d) => d.nome === 'Não informado')).toBe(true);
+    expect(locReport.rows[0]?.[2]).toBe('Não informado');
+
+    const cliReport = buildReportOutput('clientes', {
+      todayIso,
+      period,
+      rentals: [rentalWithBlankType],
+      addendums: [],
+      quotes: [],
+      sales: [],
+      register: null,
+      pastRegisters: [],
+      products: DEFAULT_CATALOG_ITEMS,
+      categories: DEFAULT_CATEGORIES,
+      customers: [customerWithBlankOrigin],
+      maintenanceOrders: [],
+      lostDemands: [],
+      receivables,
+      payables,
+      dre,
+      commissions: [],
+      dailySteps: [],
+      cardsByRentalId: {},
+      users: [],
+      companyName: 'Empresa Exemplo',
+    });
+
+    expect(cliReport.chartData.some((d) => String(d.nome).trim() === '')).toBe(false);
+    expect(cliReport.chartData.some((d) => d.nome === 'Não informado')).toBe(true);
+    expect(cliReport.rows[0]?.[1]).toBe('Não informado');
+  });
 });
+

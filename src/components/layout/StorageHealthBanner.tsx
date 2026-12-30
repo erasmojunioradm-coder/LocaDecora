@@ -26,7 +26,7 @@ export const StorageHealthBanner: React.FC<StorageHealthBannerProps> = ({ onOpen
   return (
     <div
       role="alert"
-      className={`mx-4 mt-2 rounded-xl border px-3.5 py-2.5 flex items-start justify-between gap-3 shrink-0 ${
+      className={`ld-no-print mx-4 mt-2 rounded-xl border px-3.5 py-2.5 flex items-start justify-between gap-3 shrink-0 ${
         hasCorrupted
           ? 'bg-[#FEF2F2] border-[#FCA5A5] text-[#991B1B]'
           : 'bg-[#FFFBEB] border-[#FCD34D] text-[#92400E]'

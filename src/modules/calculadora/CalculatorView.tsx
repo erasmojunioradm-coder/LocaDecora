@@ -25,6 +25,8 @@ import {
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import { resolveCompanyDisplayName } from '../../config/brand.config';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import {
   exportCurrentViewAsPdf,
   formatPdfExportFeedback,
@@ -104,7 +106,11 @@ export const CalculatorView: React.FC<{
   const optionHolds = useAdvancedRentalsStore((s) => s.optionHolds);
   const customers = useCustomersStore((s) => s.customers);
   const company = useAccessStore((s) => s.company);
+  const printHeader = useAccessStore((s) => s.printHeader);
+  const printFooter = useAccessStore((s) => s.printFooter);
   const createQuote = useQuotesStore((s) => s.createQuote);
+  const companyDisplayName = resolveCompanyDisplayName(company.nomeFantasia);
+  const companyLogoUrl = getSafeCompanyLogoUrl(company.logoDataUrl);
 
   const [tab, setTab] = useState('Calcular evento');
   const [input, setInput] = useState<EventCalcInput>(() =>
@@ -299,10 +305,59 @@ export const CalculatorView: React.FC<{
     onNotify('Planilha CSV da estimativa exportada com sucesso!', 'success');
   };
 
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+
   return (
-    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
+    <div className="w-full h-full flex flex-col gap-3.5 p-[1.25rem] min-h-0 overflow-hidden bg-[#F1F5FC] ld-print-expand">
+      {/* Cabeçalho institucional exclusivo para impressão / PDF */}
+      <div className="hidden ld-print-only border-b-2 border-[#163BB8] pb-3 mb-2">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {companyLogoUrl && (
+              <img
+                src={companyLogoUrl}
+                alt={companyDisplayName}
+                className="h-11 w-auto max-w-[140px] object-contain shrink-0"
+              />
+            )}
+            <div className="min-w-0">
+              <p className="text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
+                {companyDisplayName}
+              </p>
+              <h2 className="text-[1.15rem] font-bold text-[#0E1A3B] leading-snug">
+                Calculadora de Eventos — {simTitulo || EVENT_PRESETS[input.eventoTipo].label}
+              </h2>
+              {printHeader.trim() && (
+                <p className="text-[0.72rem] text-[#163BB8] font-medium leading-snug mt-0.5 whitespace-pre-line">
+                  {printHeader.trim()}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="text-right text-[0.7rem] text-[#526082] leading-snug shrink-0">
+            <p>Emitido em {formatDateBR(todayLocal())}</p>
+            <p>Por: {actorName}</p>
+          </div>
+        </div>
+        {tab === 'Calcular evento' && (
+          <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-lg border border-[#DCE3F2] bg-[#F8FAFF] p-2.5 text-[0.72rem] text-[#2E3D66]">
+            <div>
+              <strong className="text-[#0E1A3B]">Evento:</strong> {EVENT_PRESETS[input.eventoTipo].label}
+              {selectedCustomer ? ` · ${selectedCustomer.nome}` : ''}
+            </div>
+            <div>
+              <strong className="text-[#0E1A3B]">Público:</strong> {input.convidados} adultos
+              {input.criancas > 0 ? ` + ${input.criancas} crianças` : ''} · {TABLE_FORMAT_LABELS[input.formatoMesas]} ({input.lugaresPorMesa} lug./mesa)
+            </div>
+            <div>
+              <strong className="text-[#0E1A3B]">Datas:</strong> Ret. {formatDateBR(input.dataRetirada)} · Ev. {formatDateBR(input.dataEvento)} · Dev. {formatDateBR(input.dataDevolucao)}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Cabeçalho */}
-      <div className="flex items-start justify-between gap-4 shrink-0 flex-wrap">
+      <div className="flex items-start justify-between gap-4 shrink-0 flex-wrap ld-no-print">
         <div>
           <h1 className="text-[1.45rem] font-extrabold tracking-tight text-[#0E1A3B] leading-tight">
             Calculadora de Eventos
@@ -366,9 +421,9 @@ export const CalculatorView: React.FC<{
 
       {/* ABA 1: CALCULAR EVENTO */}
       {tab === 'Calcular evento' && (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[20.5rem_1fr] gap-3.5 overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[20.5rem_1fr] gap-3.5 overflow-hidden ld-print-expand">
           {/* Painel esquerdo: parâmetros */}
-          <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto">
+          <UiCard className="p-4 flex flex-col gap-3 min-h-0 overflow-y-auto ld-no-print">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-[#E8EEFC] text-[#163BB8] flex items-center justify-center shrink-0">
                 <Calculator className="w-4 h-4" />
@@ -623,7 +678,7 @@ export const CalculatorView: React.FC<{
           </UiCard>
 
           {/* Painel direito: KPIs + lista inteligente */}
-          <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-3 min-h-0 overflow-hidden ld-print-col-full ld-print-expand">
             {/* KPIs */}
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
               <UiCard className="p-3.5">
@@ -687,13 +742,13 @@ export const CalculatorView: React.FC<{
             </div>
 
             {/* Tabela de itens sugeridos */}
-            <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden ld-print-expand">
               <div className="px-4 py-2.5 border-b border-[#DCE3F2] flex items-center justify-between gap-2 shrink-0">
                 <div>
                   <h3 className="text-[0.86rem] font-bold text-[#0E1A3B]">
                     Lista inteligente de itens ({result.lines.length})
                   </h3>
-                  <p className="text-[0.7rem] text-[#526082]">
+                  <p className="text-[0.7rem] text-[#526082] ld-no-print">
                     Ajuste a quantidade ou troque o produto real vinculado conforme a preferência do cliente.
                   </p>
                 </div>
@@ -706,7 +761,7 @@ export const CalculatorView: React.FC<{
                 )}
               </div>
 
-              <div className="flex-1 min-h-0 overflow-auto">
+              <div className="flex-1 min-h-0 overflow-auto ld-print-expand">
                 {result.lines.length === 0 ? (
                   <div className="h-full flex items-center justify-center p-8 text-center text-[0.82rem] text-[#7C88A8]">
                     Informe ao menos 1 convidado (adulto ou criança) para calcular a estrutura do evento.
@@ -732,7 +787,7 @@ export const CalculatorView: React.FC<{
                               {CALC_CATEGORY_LABELS[line.categoria]} · {line.explicacao}
                             </p>
                           </td>
-                          <td className="py-2 px-3 align-middle max-w-[16rem]">
+                          <td className="py-2 px-3 align-middle max-w-[16rem] ld-print-wrap">
                             <select
                               value={line.productId ?? ''}
                               onChange={(e) => {
@@ -744,7 +799,7 @@ export const CalculatorView: React.FC<{
                                   return next;
                                 });
                               }}
-                              className="w-full rounded-lg border border-[#CED8EC] bg-white px-2 py-1 text-[0.74rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none"
+                              className="w-full rounded-lg border border-[#CED8EC] bg-white px-2 py-1 text-[0.74rem] text-[#0E1A3B] focus:border-[#163BB8] focus:outline-none ld-no-print"
                             >
                               {!line.productId && (
                                 <option value="">Sem vínculo automático — escolha...</option>
@@ -755,6 +810,9 @@ export const CalculatorView: React.FC<{
                                 </option>
                               ))}
                             </select>
+                            <span className="hidden ld-print-only font-medium text-[#0E1A3B] ld-print-wrap">
+                              {line.productNome || 'Sem vínculo'}
+                            </span>
                           </td>
                           <td className="py-2 px-3 align-middle text-center">
                             <input
@@ -770,8 +828,11 @@ export const CalculatorView: React.FC<{
                                 setOverridesQty((prev) => ({ ...prev, [line.key]: qty }));
                               }}
                               aria-label={`Quantidade de ${line.nome}`}
-                              className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-1.5 py-1 text-[0.78rem] font-bold text-[#0E1A3B] ld-tabular focus:border-[#163BB8] focus:outline-none"
+                              className="w-16 text-center rounded-lg border border-[#CED8EC] bg-white px-1.5 py-1 text-[0.78rem] font-bold text-[#0E1A3B] ld-tabular focus:border-[#163BB8] focus:outline-none ld-no-print"
                             />
+                            <span className="hidden ld-print-only font-bold text-[#0E1A3B] ld-tabular">
+                              {line.quantidadeFinal}
+                            </span>
                           </td>
                           <td className="py-2 px-3 align-middle text-right ld-tabular text-[#2E3D66]">
                             {line.productId ? formatBRL(line.valorUnitarioCents) : '—'}
@@ -818,7 +879,7 @@ export const CalculatorView: React.FC<{
 
       {/* ABA 2: SIMULAÇÕES SALVAS */}
       {tab === 'Simulações salvas' && (
-        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden p-4">
+        <UiCard className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 ld-print-expand">
           <div className="mb-3 shrink-0">
             <h2 className="text-[0.95rem] font-bold text-[#0E1A3B]">
               Histórico de simulações salvas ({saved.length})
@@ -832,11 +893,11 @@ export const CalculatorView: React.FC<{
               Nenhuma simulação salva ainda. Use o botão “Salvar” na aba Calcular evento.
             </div>
           ) : (
-            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#DCE3F2]">
+            <div className="flex-1 min-h-0 overflow-auto divide-y divide-[#DCE3F2] ld-print-expand">
               {saved.map((sim) => (
                 <div
                   key={sim.id}
-                  className="py-3 px-2 flex items-center justify-between gap-4 flex-wrap hover:bg-[#F5F8FE] rounded-lg"
+                  className="py-3 px-2 flex items-center justify-between gap-4 flex-wrap hover:bg-[#F5F8FE] rounded-lg ld-print-keep"
                 >
                   <div className="min-w-0">
                     <p className="text-[0.86rem] font-bold text-[#0E1A3B]">{sim.titulo}</p>
@@ -859,6 +920,7 @@ export const CalculatorView: React.FC<{
                     <UiButton
                       variant="secondary"
                       size="sm"
+                      className="ld-no-print"
                       onClick={() => handleLoadSimulation(sim)}
                     >
                       Carregar
@@ -866,6 +928,7 @@ export const CalculatorView: React.FC<{
                     <UiButton
                       variant="ghost"
                       size="sm"
+                      className="ld-no-print"
                       onClick={() =>
                         requestConfirmDelete({
                           title: 'Excluir simulação?',
@@ -890,7 +953,7 @@ export const CalculatorView: React.FC<{
 
       {/* ABA 3: FÓRMULAS E MARGENS */}
       {tab === 'Fórmulas e margens' && (
-        <UiCard className="p-5 overflow-y-auto flex-1 min-h-0">
+        <UiCard className="p-5 overflow-y-auto flex-1 min-h-0 ld-print-expand">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
             <div>
               <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
@@ -903,6 +966,7 @@ export const CalculatorView: React.FC<{
             <UiButton
               variant="secondary"
               size="sm"
+              className="ld-no-print"
               onClick={() => {
                 resetRatios();
                 onNotify('Fórmulas restauradas para o padrão de fábrica.', 'success');
@@ -1010,6 +1074,15 @@ export const CalculatorView: React.FC<{
           </div>
         </UiCard>
       )}
+
+      <div className="hidden ld-print-only mt-2 pt-2 border-t border-[#DCE3F2] text-center text-[0.7rem] text-[#526082]">
+        <p>
+          {[companyDisplayName, company.endereco, company.telefone].filter(Boolean).join(' · ')}
+        </p>
+        {printFooter.trim() && (
+          <p className="mt-0.5 whitespace-pre-line">{printFooter.trim()}</p>
+        )}
+      </div>
     </div>
   );
 };

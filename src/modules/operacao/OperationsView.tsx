@@ -27,6 +27,7 @@ import {
   UiSelect,
   UiStatusTag,
 } from '../../shared/ui';
+import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import {
   exportCurrentViewAsPdf,
@@ -753,39 +754,41 @@ export const OperationsView: React.FC<{
       >
         <div className="space-y-3">
           <div className="ld-print-only border-b-2 border-[#0E1A3B] pb-2">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                {company.logoDataUrl && (
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                {getSafeCompanyLogoUrl(company.logoDataUrl) && (
                   <img
-                    src={company.logoDataUrl}
+                    src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
                     alt={companyName}
-                    className="h-9 max-w-[110px] object-contain"
+                    className="h-9 max-w-[110px] object-contain shrink-0"
                   />
                 )}
-                <div>
-                  <p className="text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082]">
+                <div className="min-w-0">
+                  <p className="text-[0.68rem] uppercase tracking-[0.06em] font-bold text-[#526082] break-words">
                     {companyName}
                   </p>
                   <h2 className="text-[1.05rem] font-extrabold text-[#0E1A3B]">
                     Resumo Operacional do Dia
                   </h2>
-                  {printHeader && (
-                    <p className="text-[0.68rem] text-[#526082]">{printHeader}</p>
+                  {printHeader.trim() && (
+                    <p className="text-[0.68rem] text-[#163BB8] font-semibold whitespace-pre-line break-words">
+                      {printHeader}
+                    </p>
                   )}
                 </div>
               </div>
-              <p className="text-[0.76rem] font-bold text-[#0E1A3B] ld-tabular">
+              <p className="text-[0.76rem] font-bold text-[#0E1A3B] ld-tabular shrink-0 ld-print-text-right">
                 {todayBr}
               </p>
             </div>
           </div>
 
-          <pre className="whitespace-pre-wrap text-[0.75rem] bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#0E1A3B] ld-print-expand">
+          <pre className="whitespace-pre-wrap break-words text-[0.75rem] bg-[#F5F8FE] border border-[#DCE3F2] rounded-xl p-3 max-h-[45vh] overflow-y-auto font-sans text-[#0E1A3B] ld-print-expand">
             {summaryText}
           </pre>
 
-          {printFooter && (
-            <p className="ld-print-only text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2">
+          {printFooter.trim() && (
+            <p className="ld-print-only text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2 text-center whitespace-pre-line">
               {printFooter}
             </p>
           )}

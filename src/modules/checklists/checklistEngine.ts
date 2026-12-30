@@ -244,7 +244,7 @@ export function buildClientEventPortalHtml(params: {
   <title>Resumo do Evento ${e(rental.numero)} — ${e(companyDisplayName)}</title>
   <style>
     :root { --primary:#163BB8; --ink:#0E1A3B; --muted:#526082; --bg:#F1F5FC; --line:#DCE3F2; }
-    * { box-sizing:border-box; }
+    * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
     header { background:linear-gradient(135deg,#071342,#3B1FA6); color:#fff; border-radius:16px; padding:22px; margin-bottom:16px; }
@@ -261,7 +261,9 @@ export function buildClientEventPortalHtml(params: {
     .card h2 { margin:0 0 12px; font-size:15px; color:var(--primary); }
     .note { border-left:4px solid #DFBC72; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
-    th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+    thead { display:table-header-group; }
+    tr { break-inside:avoid; page-break-inside:avoid; }
+    th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); word-break:break-word; }
     th { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.04em; }
     td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
     .muted { color:var(--muted); }
@@ -282,7 +284,7 @@ export function buildClientEventPortalHtml(params: {
     .actions { display:flex; gap:10px; justify-content:flex-end; margin-bottom:12px; }
     button { background:var(--primary); color:#fff; border:none; border-radius:10px; padding:8px 14px; font-weight:600; font-size:13px; cursor:pointer; }
     footer { text-align:center; font-size:12px; color:var(--muted); margin-top:18px; }
-    @media print { .actions { display:none; } body { background:#fff; } .card, header, .step { break-inside:avoid; } }
+    @media print { .actions { display:none; } body { background:#fff; } .wrap { padding:0; max-width:100%; } .card, header, .step { break-inside:avoid; page-break-inside:avoid; } }
     @media (max-width:520px) { .sign-grid { grid-template-columns:1fr; } }
   </style>
 </head>

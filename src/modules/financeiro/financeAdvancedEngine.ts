@@ -377,10 +377,18 @@ export function buildExecutiveFinanceHtml(input: {
   goal: MonthlyGoalProgress;
   aging: AgingReport;
   horizons: HorizonForecastRow[];
+  printHeader?: string;
+  printFooter?: string;
 }): string {
   const e = escapeHtml;
   const [y, m] = input.monthPrefix.split('-');
   const monthLabel = `${m}/${y}`;
+  const companyDisplayName = resolveCompanyDisplayName(input.company.nomeFantasia);
+  const logoSrc = input.company.logoDataUrl?.startsWith('data:image/')
+    ? input.company.logoDataUrl
+    : '';
+  const safeHeaderNote = input.printHeader?.trim() ?? '';
+  const safeFooterNote = input.printFooter?.trim() ?? '';
 
   const bucketRows = input.aging.buckets
     .map(
@@ -403,33 +411,50 @@ export function buildExecutiveFinanceHtml(input: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Metas &amp; Inadimplência — ${e(monthLabel)}</title>
   <style>
+    * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
     .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
-    header h1 { margin:4px 0; font-size:20px; }
+    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+    .head-main { min-width:0; }
+    .head-logo { max-height:44px; max-width:130px; background:#fff; border-radius:8px; padding:4px 8px; object-fit:contain; shrink:0; }
+    header h1 { margin:4px 0; font-size:20px; line-height:1.25; }
+    header p { margin:4px 0 0; font-size:12.5px; color:#E2E8F0; }
     .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+    .header-note { margin-top:4px; font-size:11.5px; color:#F3DC9F; white-space:pre-line; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
     .kpi { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:12px; }
     .kpi small { color:#526082; display:block; font-size:11px; }
-    .kpi strong { font-size:16px; color:#0E1A3B; }
+    .kpi strong { font-size:16px; color:#0E1A3B; font-variant-numeric:tabular-nums; }
     .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
     h2 { margin:0 0 10px; font-size:14px; color:#163BB8; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; }
+    thead { display:table-header-group; }
+    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; word-break:break-word; }
     th { font-size:11px; text-transform:uppercase; color:#526082; }
-    .num { text-align:right; font-variant-numeric:tabular-nums; }
+    .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .actions { text-align:right; margin-bottom:10px; }
     button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
-    @media print { .actions { display:none; } body { background:#fff; } }
+    .doc-footer { margin-top:12px; padding-top:8px; border-top:1px solid #DCE3F2; text-align:center; font-size:11px; color:#526082; white-space:pre-line; }
+    @page { size:A4 portrait; margin:12mm; }
+    @media print {
+      .actions { display:none !important; }
+      body { background:#fff !important; }
+      .wrap { max-width:100%; padding:0; }
+      tr, header, .grid, .card, .doc-footer { break-inside:avoid; page-break-inside:avoid; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="actions"><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></div>
     <header>
-      <div class="brand">${e(resolveCompanyDisplayName(input.company.nomeFantasia))} · Relatório Financeiro Avançado</div>
-      <h1>Metas, Previsão e Inadimplência — ${e(monthLabel)}</h1>
-      <p>Taxa de inadimplência atual: ${e(input.aging.delinquencyRatePercent)}% · ${e(input.aging.overdueCount)} título(s) em atraso</p>
+      <div class="head-main">
+        <div class="brand">${e(companyDisplayName)} · Relatório Financeiro Avançado</div>
+        <h1>Metas, Previsão e Inadimplência — ${e(monthLabel)}</h1>
+        <p>Taxa de inadimplência atual: ${e(input.aging.delinquencyRatePercent)}% · ${e(input.aging.overdueCount)} título(s) em atraso</p>
+        ${safeHeaderNote ? `<div class="header-note">${e(safeHeaderNote)}</div>` : ''}
+      </div>
+      ${logoSrc ? `<img class="head-logo" src="${e(logoSrc)}" alt="${e(companyDisplayName)}" />` : ''}
     </header>
     <div class="grid">
       <div class="kpi"><small>Meta do mês</small><strong>${e(formatBRL(input.goal.metaCents))}</strong></div>
@@ -450,6 +475,7 @@ export function buildExecutiveFinanceHtml(input: {
         <tbody>${horizonRows}</tbody>
       </table>
     </section>
+    ${safeFooterNote ? `<footer class="doc-footer">${e(safeFooterNote)}</footer>` : ''}
   </div>
 </body>
 </html>`;

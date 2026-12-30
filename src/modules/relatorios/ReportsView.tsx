@@ -407,28 +407,28 @@ export const ReportsView: React.FC<{
   return (
     <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] ld-print-expand ld-report-print-root">
       {/* Cabeçalho institucional exclusivo de impressão */}
-      <div className="ld-print-only border-b-2 border-[#163BB8] pb-2 mb-1">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <div className="ld-print-only border-b-2 border-[#163BB8] pb-3 mb-2">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
             {getSafeCompanyLogoUrl(company.logoDataUrl) && (
               <img
                 src={getSafeCompanyLogoUrl(company.logoDataUrl)!}
                 alt={resolveCompanyDisplayName(company.nomeFantasia)}
-                className="h-9 max-w-[120px] object-contain"
+                className="h-9 max-w-[120px] object-contain shrink-0"
               />
             )}
-            <div>
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#526082]">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-[0.68rem] leading-snug font-bold uppercase tracking-[0.06em] text-[#526082]">
                 {resolveCompanyDisplayName(company.nomeFantasia)}
               </p>
               {printHeader.trim() && (
-                <p className="text-[0.68rem] text-[#163BB8] font-semibold whitespace-pre-line">
+                <p className="text-[0.68rem] leading-snug text-[#163BB8] font-semibold whitespace-pre-line">
                   {printHeader}
                 </p>
               )}
             </div>
           </div>
-          <p className="text-[0.7rem] text-[#526082] ld-tabular">
+          <p className="text-[0.7rem] leading-snug text-[#526082] ld-tabular shrink-0 text-right">
             Emitido em {formatDateBR(todayIso)} · {actorName}
           </p>
         </div>
@@ -436,11 +436,11 @@ export const ReportsView: React.FC<{
 
       {/* Cabeçalho com período, comparação e ações de exportação */}
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div>
+        <div className="min-w-0 space-y-0.5">
           <h1 className="text-[1.2rem] font-extrabold text-[#0E1A3B] leading-tight">
             Relatórios e Decisões
           </h1>
-          <p className="text-[0.76rem] text-[#526082] ld-tabular">
+          <p className="text-[0.76rem] leading-normal text-[#526082] ld-tabular ld-report-print-nowrap-off">
             Período: <strong className="text-[#0E1A3B]">{period.label}</strong> · Comparado com{' '}
             {formatDateBR(period.prevStartIso)} a {formatDateBR(period.prevEndIso)}
           </p>
@@ -620,30 +620,30 @@ export const ReportsView: React.FC<{
         <div className="col-span-9 min-h-0 flex flex-col gap-3 overflow-hidden ld-print-col-full ld-print-expand">
           <UiCard className="p-3.5 shrink-0 flex flex-col gap-2.5 ld-report-print-card">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              <div className="min-w-0 w-full space-y-0.5">
                 <div className="flex items-center gap-2">
                   <span className="text-[0.68rem] font-bold uppercase tracking-wider text-[#163BB8]">
                     {report.categoryGroup}
                   </span>
                 </div>
-                <h2 className="text-[1.02rem] font-bold text-[#0E1A3B] truncate ld-report-print-nowrap-off">
+                <h2 className="text-[1.02rem] leading-snug font-bold text-[#0E1A3B] truncate ld-report-print-nowrap-off">
                   {report.title}
                 </h2>
-                <p className="text-[0.78rem] text-[#2E3D66] truncate ld-report-print-nowrap-off">
+                <p className="text-[0.78rem] leading-normal text-[#2E3D66] truncate ld-report-print-nowrap-off">
                   {report.oneLineSummary}
                 </p>
               </div>
             </div>
 
             <div
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[0.76rem] font-medium ${calloutStyle}`}
+              className={`flex items-start sm:items-center gap-2 px-3 py-2 rounded-xl border text-[0.76rem] leading-snug font-medium ${calloutStyle}`}
             >
               {report.attentionTone === 'ok' ? (
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
               ) : (
                 <AlertTriangle className="w-4 h-4 shrink-0" />
               )}
-              <span>{report.attentionCallout}</span>
+              <span className="min-w-0 leading-snug">{report.attentionCallout}</span>
             </div>
           </UiCard>
 
@@ -735,7 +735,13 @@ export const ReportsView: React.FC<{
                     ) : (
                       <BarChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
-                        <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <XAxis
+                          dataKey={xKey}
+                          interval={report.chartData.length <= 7 ? 0 : 'preserveEnd'}
+                          tick={{ fontSize: 11, fill: '#526082' }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
                         <YAxis
                           allowDecimals={!hasOnlyIntegerChartValues}
                           tick={{ fontSize: 12, fill: '#526082' }}
@@ -765,21 +771,24 @@ export const ReportsView: React.FC<{
               </div>
 
               {/* Gráfico compacto e exato exclusivo para impressão (nunca vaza nem corta rodapé) */}
-              <div className="ld-print-only w-full">
+              <div className="ld-print-only w-full min-w-0">
                 {report.chartData.length === 0 ? (
                   <p className="text-[0.74rem] text-[#7C88A8] py-3 text-center">
                     Sem dados gráficos neste período.
                   </p>
                 ) : (
-                  <div className="space-y-2 pt-1">
+                  <div className="space-y-2 pt-1 w-full min-w-0">
                     {report.chartData.slice(0, 12).map((row, rIdx) => {
-                      const label = String(row[xKey] ?? '');
+                      const label = String(row[xKey] ?? '').trim() || 'Não informado';
                       return (
-                        <div key={`${label}-${rIdx}`} className="grid grid-cols-[140px_1fr] items-center gap-3">
-                          <span className="text-[0.7rem] font-semibold text-[#0E1A3B] leading-tight">
+                        <div
+                          key={`${label}-${rIdx}`}
+                          className="grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3 w-full"
+                        >
+                          <span className="text-[0.72rem] font-semibold text-[#0E1A3B] leading-snug break-words min-w-0">
                             {label}
                           </span>
-                          <div className="space-y-1">
+                          <div className="space-y-1 min-w-0 w-full">
                             {report.chartBars.map((bar) => {
                               const rawVal = Number(row[bar.key] ?? 0);
                               const pct = Math.max(
@@ -787,14 +796,14 @@ export const ReportsView: React.FC<{
                                 Math.min(100, (Math.abs(rawVal) / maxPrintChartValue) * 100)
                               );
                               return (
-                                <div key={bar.key} className="flex items-center gap-2">
-                                  <div className="flex-1 h-3 rounded bg-[#F1F5FC] overflow-hidden">
+                                <div key={bar.key} className="flex items-center gap-2.5 min-w-0 w-full">
+                                  <div className="flex-1 min-w-0 h-3 rounded bg-[#F1F5FC] overflow-hidden">
                                     <div
                                       className="h-full rounded"
                                       style={{ width: `${pct}%`, backgroundColor: bar.color }}
                                     />
                                   </div>
-                                  <span className="text-[0.68rem] font-bold text-[#0E1A3B] ld-tabular w-16 text-right shrink-0">
+                                  <span className="text-[0.72rem] font-bold text-[#0E1A3B] ld-tabular min-w-[3.5rem] text-right shrink-0">
                                     {hasOnlyIntegerChartValues ? String(rawVal) : rawVal.toLocaleString('pt-BR')}
                                   </span>
                                 </div>

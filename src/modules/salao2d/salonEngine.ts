@@ -443,15 +443,20 @@ export function buildSalonPrintableHtml(
 <meta charset="UTF-8"/>
 <title>Planta 2D — ${escapeHtml(layout.nome)}</title>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; color: #0E1A3B; margin: 24px; }
+  @page { size: A4 portrait; margin: 10mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: system-ui, -apple-system, sans-serif; color: #0E1A3B; margin: 24px; line-height: 1.4; }
   h1 { margin: 0 0 4px; font-size: 20px; }
   .meta { color: #526082; font-size: 13px; margin-bottom: 16px; }
-  .grid { display: flex; gap: 16px; margin-bottom: 16px; font-size: 13px; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 8px; }
-  .svg-wrap { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; text-align: center; overflow: hidden; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 16px; font-size: 13px; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 8px; break-inside: avoid; page-break-inside: avoid; }
+  .svg-wrap { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; text-align: center; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
   .svg-wrap svg { max-width: 100%; height: auto; }
   table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
-  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; word-break: break-word; }
   th { background: #F1F5F9; }
+  @media print { body { margin: 0; } }
 </style>
 </head>
 <body>

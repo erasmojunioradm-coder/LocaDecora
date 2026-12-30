@@ -254,94 +254,100 @@ export const QuotePdfPreviewModal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#071342]/60 p-3 sm:p-4 ld-print-overlay">
       <div className="w-full max-w-[56rem] h-[92vh] sm:h-[90vh] bg-[#F1F5FC] rounded-2xl border border-[#DCE3F2] shadow-2xl overflow-hidden flex flex-col ld-print-shell">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 ld-no-print">
-          <div className="min-w-0">
-            <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
-              Proposta {quote.numero} · v{quote.versao}
-            </h2>
-            <p className="text-[0.72rem] text-[#526082] truncate">
-              {quote.clienteNome} · {quote.eventoTipo}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#2E3D66] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={quote.mostrarValorUnitario}
-                onChange={() => onToggleUnit(quote.id)}
-                className="accent-[#163BB8]"
-              />
-              Valor por item
-            </label>
-            <label className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#2E3D66] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={ecoPrint}
-                onChange={(e) => setEcoPrint(e.target.checked)}
-                className="accent-[#163BB8]"
-              />
-              Impressão econômica
-            </label>
-            <UiButton size="sm" variant="secondary" onClick={() => void copyWhatsApp()}>
-              {copied ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copiado!' : 'Copiar'}
-            </UiButton>
-            <a
-              href={whatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-8 px-3 rounded-xl border border-[#86EFAC] bg-[#E7F8EE] text-[#15803D] hover:bg-[#DCFCE7] text-[0.76rem] font-bold inline-flex items-center gap-1.5"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              WhatsApp
-            </a>
-            <UiButton
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                window.location.href = `mailto:?subject=${encodeURIComponent(`Orçamento ${quote.numero}`)}&body=${encodeURIComponent(shareText)}`;
-              }}
-            >
-              <Mail className="w-3.5 h-3.5" />
-              E-mail
-            </UiButton>
-            <UiButton
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                printCurrentViewWithTitle(
-                  `Orcamento_${quote.numero}_${quote.clienteNome}`,
-                  'a4-portrait'
-                )
-              }
-            >
-              <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
-              Imprimir
-            </UiButton>
-            <UiButton
-              size="sm"
-              variant="gold"
-              disabled={exportingPdf}
-              onClick={() => void handleDownloadPdf()}
-            >
-              <FileDown className="w-3.5 h-3.5" />
-              {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
-            </UiButton>
+        <div className="px-4 sm:px-5 py-3 bg-white border-b border-[#DCE3F2] shrink-0 ld-no-print space-y-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
+                Proposta {quote.numero} · v{quote.versao}
+              </h2>
+              <p className="text-[0.72rem] text-[#526082] truncate">
+                {quote.clienteNome} · {quote.eventoTipo}
+              </p>
+            </div>
             <button
               type="button"
               aria-label="Fechar prévia do orçamento"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[#526082] hover:bg-[#F1F5FC] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#526082] hover:text-[#0E1A3B] hover:bg-[#F1F5FC] cursor-pointer shrink-0"
             >
               <X className="w-4.5 h-4.5" />
             </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#2E3D66] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={quote.mostrarValorUnitario}
+                  onChange={() => onToggleUnit(quote.id)}
+                  className="accent-[#163BB8]"
+                />
+                Valor por item
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-[0.72rem] text-[#2E3D66] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ecoPrint}
+                  onChange={(e) => setEcoPrint(e.target.checked)}
+                  className="accent-[#163BB8]"
+                />
+                Impressão econômica
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <UiButton size="sm" variant="secondary" onClick={() => void copyWhatsApp()}>
+                {copied ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? 'Copiado!' : 'Copiar'}
+              </UiButton>
+              <a
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-8 px-3 rounded-xl border border-[#86EFAC] bg-[#E7F8EE] text-[#15803D] hover:bg-[#DCFCE7] text-[0.76rem] font-bold inline-flex items-center gap-1.5"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                WhatsApp
+              </a>
+              <UiButton
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  window.location.href = `mailto:?subject=${encodeURIComponent(`Orçamento ${quote.numero}`)}&body=${encodeURIComponent(shareText)}`;
+                }}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                E-mail
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  printCurrentViewWithTitle(
+                    `Orcamento_${quote.numero}_${quote.clienteNome}`,
+                    'a4-portrait'
+                  )
+                }
+              >
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => void handleDownloadPdf()}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+            </div>
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-auto p-3 sm:p-5 ld-print-document">
           <article className="bg-white rounded-xl border border-[#DCE3F2] shadow-sm p-5 sm:p-8 space-y-5 text-[0.8rem] text-[#0E1A3B] ld-print-page ld-print-expand">
             <div
-              className={`rounded-xl p-5 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center justify-between gap-3 ld-print-keep ${
+              className={`rounded-xl p-5 flex flex-col sm:flex-row print:flex-row ld-print-flex-row sm:items-center print:items-center justify-between gap-3 ld-print-keep ${
                 ecoPrint
                   ? 'bg-white text-[#0E1A3B] border-2 border-[#0E1A3B]'
                   : 'text-white'
@@ -382,7 +388,7 @@ export const QuotePdfPreviewModal: React.FC<{
                   )}
                 </div>
               </div>
-              <div className="sm:text-right print:text-right text-[0.75rem]">
+              <div className="sm:text-right print:text-right ld-print-text-right text-[0.75rem] shrink-0">
                 <p className={`font-bold ${ecoPrint ? 'text-[#0E1A3B]' : 'text-[#F3DC9F]'}`}>
                   Válida até {brDate(quote.validadeAte)}
                 </p>
@@ -392,7 +398,7 @@ export const QuotePdfPreviewModal: React.FC<{
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3 text-center ld-print-keep">
+            <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 ld-print-grid-3 gap-3 text-center ld-print-keep">
               <div
                 className={`rounded-xl border p-3 ${
                   ecoPrint ? 'bg-white border-[#94A3B8]' : 'bg-[#F5F8FE] border-[#DCE3F2]'
@@ -458,7 +464,7 @@ export const QuotePdfPreviewModal: React.FC<{
               </table>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-3 ld-print-keep">
+            <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 ld-print-grid-3 gap-3 ld-print-keep">
               {quote.opcoesProposta.map((op) => (
                 <div
                   key={op.nome}
@@ -481,7 +487,7 @@ export const QuotePdfPreviewModal: React.FC<{
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-4 pt-3 border-t border-[#DCE3F2] ld-print-keep">
+            <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 ld-print-grid-2 gap-4 pt-3 border-t border-[#DCE3F2] ld-print-keep">
               <div className="text-[0.72rem] text-[#2E3D66] space-y-1">
                 <p className="font-bold text-[#0E1A3B]">Condições e cancelamento</p>
                 <p>• Valor único pela locação (NÃO é diária).</p>

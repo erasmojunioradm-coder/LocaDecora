@@ -32,8 +32,8 @@ export const StockView: React.FC<{
   const [activeTab, setActiveTab] = useState('Visão geral');
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC]">
-      <div className="flex items-center justify-between gap-3 shrink-0">
+    <div className="w-full h-full flex flex-col gap-3 p-[1.15rem] min-h-0 overflow-hidden bg-[#F1F5FC] ld-print-expand">
+      <div className="flex items-center justify-between gap-3 shrink-0 ld-no-print">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#E7F8EE] border border-[#BBF7D0] flex items-center justify-center shrink-0">
             <Package className="w-5 h-5 text-[#15803D]" />

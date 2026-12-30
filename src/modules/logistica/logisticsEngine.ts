@@ -233,9 +233,10 @@ export function buildManifestHtml(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Romaneio de Carga — ${e(formatDateBR(params.date))}</title>
   <style>
-    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
+    * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; line-height:1.4; }
     .wrap { max-width:900px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; }
+    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; break-inside:avoid; page-break-inside:avoid; }
     header h1 { margin:4px 0; font-size:20px; }
     header p { margin:0; font-size:12.5px; opacity:.88; }
     .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
@@ -243,11 +244,13 @@ export function buildManifestHtml(params: {
     .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
     h2 { margin:0 0 10px; font-size:14px; color:#163BB8; }
     table { width:100%; border-collapse:collapse; font-size:12.5px; }
-    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; }
+    thead { display:table-header-group; }
+    tr { break-inside:avoid; page-break-inside:avoid; }
+    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; word-break:break-word; }
     th { font-size:11px; text-transform:uppercase; color:#526082; }
     .num { text-align:right; font-variant-numeric:tabular-nums; }
     .chk { text-align:center; width:64px; }
-    .stop { border:1px solid #CED8EC; border-radius:10px; padding:12px; margin-bottom:10px; break-inside:avoid; }
+    .stop { border:1px solid #CED8EC; border-radius:10px; padding:12px; margin-bottom:10px; break-inside:avoid; page-break-inside:avoid; }
     .stop-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
     .badge { padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700; }
     .badge.entrega { background:#E8EEFC; color:#163BB8; }
@@ -259,7 +262,7 @@ export function buildManifestHtml(params: {
     .actions { text-align:right; margin-bottom:10px; }
     button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
     footer { text-align:center; font-size:12px; color:#526082; margin-top:16px; }
-    @media print { .actions { display:none; } body { background:#fff; } }
+    @media print { .actions { display:none; } body { background:#fff; } .wrap { padding:0; max-width:100%; } }
   </style>
 </head>
 <body>
