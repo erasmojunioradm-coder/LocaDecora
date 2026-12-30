@@ -102,6 +102,14 @@ export const WhatsAppSendPayloadSchema = z.object({
   templateParams: z.array(z.string().max(512)).max(10).optional(),
 });
 
+export const PrintPageModeSchema = z.enum(['a4-portrait', 'a4-landscape', 'thermal-80mm']);
+
+export const ExportPdfPayloadSchema = z.object({
+  fileName: z.string().min(1).max(180),
+  pageMode: PrintPageModeSchema.optional(),
+  html: z.string().max(10_000_000).optional(),
+});
+
 export const AppTableSchema = z.enum(APP_TABLES);
 
 export const RepoCreatePayloadSchema = z.object({

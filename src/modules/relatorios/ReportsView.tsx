@@ -1,12 +1,13 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
+  FileDown,
   FileSpreadsheet,
-  FileText,
   Lock,
   MessageCircle,
   Printer,
@@ -32,7 +33,11 @@ import {
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { getActivePermissionContext } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -54,6 +59,8 @@ import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
 import {
   buildCsvContent,
   buildMinimalXlsxBytes,
+  buildReportShareText,
+  copyTextWithFallback,
   triggerFileDownload,
 } from './exportHelpers';
 import {
@@ -86,6 +93,20 @@ export const ReportsView: React.FC<{
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [exportMenuOpen]);
 
   const accessState = useSyncExternalStore(
     useAccessStore.subscribe,
@@ -296,17 +317,21 @@ export const ReportsView: React.FC<{
     onNotify(`Arquivo Excel "${filename}" baixado com sucesso.`, 'success');
   };
 
-  const handlePrintOrPdf = (mode: 'pdf' | 'print') => {
+  const shareText = useMemo(
+    () =>
+      buildReportShareText(
+        report,
+        resolveCompanyDisplayName(company.nomeFantasia),
+        period.label
+      ),
+    [report, company.nomeFantasia, period.label]
+  );
+
+  const handlePrint = () => {
     logAudit(
       'Relatórios',
-      mode === 'pdf' ? 'Exportou PDF' : 'Imprimiu relatório',
+      'Imprimiu relatório',
       `${report.title} (${period.label}) por ${actorName}`
-    );
-    onNotify(
-      mode === 'pdf'
-        ? 'Abrindo visualização de impressão — escolha "Salvar como PDF".'
-        : 'Preparando impressão do relatório...',
-      'info'
     );
     printCurrentViewWithTitle(
       `Relatorio_${report.title}_${period.label}`,
@@ -314,15 +339,38 @@ export const ReportsView: React.FC<{
     );
   };
 
-  const handleCopyWhatsApp = async () => {
-    if (!report.whatsappText) return;
+  const handleDownloadPdf = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
     try {
-      await navigator.clipboard.writeText(report.whatsappText);
+      const result = await exportCurrentViewAsPdf(
+        `Relatorio_${report.title}_${period.label}`,
+        'a4-landscape'
+      );
+      if (result.ok && !result.fallbackToPrintDialog) {
+        logAudit(
+          'Relatórios',
+          'Baixou PDF do relatório',
+          `${report.title} (${period.label}) por ${actorName}`
+        );
+      }
+      const feedback = formatPdfExportFeedback(result);
+      if (feedback) {
+        onNotify(feedback.message, feedback.tone);
+      }
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handleCopyWhatsApp = async () => {
+    const ok = await copyTextWithFallback(shareText);
+    if (ok) {
       setCopiedWhatsApp(true);
       window.setTimeout(() => setCopiedWhatsApp(false), 2500);
-      onNotify('Resumo do dono copiado para enviar no WhatsApp.', 'success');
-    } catch {
-      onNotify('Use o botão "Abrir no WhatsApp" para enviar direto.', 'info');
+      onNotify('Resumo copiado! Agora é só colar onde quiser.', 'success');
+    } else {
+      onNotify('Não foi possível copiar automaticamente. Use o botão "Enviar WhatsApp".', 'warning');
     }
   };
 
@@ -437,51 +485,83 @@ export const ReportsView: React.FC<{
             </div>
           )}
 
-          <UiButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('pdf')}>
-            <FileText className="w-3.5 h-3.5 text-[#163BB8]" />
-            Exportar PDF
+          <UiButton
+            size="sm"
+            onClick={() => void handleDownloadPdf()}
+            disabled={exportingPdf}
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
           </UiButton>
-          <UiButton variant="outline" size="sm" onClick={handleExportXlsx}>
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" />
-            Excel (XLSX)
-          </UiButton>
-          <UiButton variant="outline" size="sm" onClick={handleExportCsv}>
-            <Download className="w-3.5 h-3.5 text-[#2E3D66]" />
-            CSV
-          </UiButton>
-          <UiButton variant="outline" size="sm" onClick={() => handlePrintOrPdf('print')}>
-            <Printer className="w-3.5 h-3.5 text-[#2E3D66]" />
+
+          <UiButton variant="outline" size="sm" onClick={handlePrint}>
+            <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
             Imprimir
           </UiButton>
 
-          {report.whatsappText && (
-            <>
-              <UiButton variant="secondary" size="sm" onClick={handleCopyWhatsApp}>
-                {copiedWhatsApp ? (
-                  <Check className="w-3.5 h-3.5 text-[#15803D]" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                {copiedWhatsApp ? 'Copiado' : 'Copiar resumo'}
-              </UiButton>
-              <a
-                href={defaultWhatsAppProvider.buildSendUrl('', report.whatsappText)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  logAudit(
-                    'Relatórios',
-                    'Abriu resumo do dono no WhatsApp',
-                    `${period.label} por ${actorName}`
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[0.65rem] bg-[#15803D] hover:bg-[#166534] text-white text-[0.76rem] font-semibold transition-colors whitespace-nowrap shrink-0"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                Enviar WhatsApp
-              </a>
-            </>
-          )}
+          <div ref={exportMenuRef} className="relative">
+            <UiButton
+              variant="outline"
+              size="sm"
+              onClick={() => setExportMenuOpen((prev) => !prev)}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" />
+              Planilha
+              <ChevronDown className="w-3.5 h-3.5 text-[#526082]" />
+            </UiButton>
+            {exportMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-[#DCE3F2] bg-white shadow-lg py-1 z-30">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportXlsx();
+                  }}
+                  className="w-full px-3 py-2 text-left text-[0.78rem] font-medium text-[#0E1A3B] hover:bg-[#F1F5FC] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" />
+                  Excel (.xlsx)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    handleExportCsv();
+                  }}
+                  className="w-full px-3 py-2 text-left text-[0.78rem] font-medium text-[#0E1A3B] hover:bg-[#F1F5FC] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#2E3D66]" />
+                  CSV (.csv)
+                </button>
+              </div>
+            )}
+          </div>
+
+          <UiButton variant="secondary" size="sm" onClick={() => void handleCopyWhatsApp()}>
+            {copiedWhatsApp ? (
+              <Check className="w-3.5 h-3.5 text-[#15803D]" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
+            {copiedWhatsApp ? 'Copiado!' : 'Copiar resumo'}
+          </UiButton>
+
+          <a
+            href={defaultWhatsAppProvider.buildSendUrl('', shareText)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              logAudit(
+                'Relatórios',
+                'Abriu resumo do relatório no WhatsApp',
+                `${report.title} (${period.label}) por ${actorName}`
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[0.65rem] bg-[#15803D] hover:bg-[#166534] text-white text-[0.76rem] font-semibold transition-colors whitespace-nowrap shrink-0"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            Enviar WhatsApp
+          </a>
         </div>
       </div>
 

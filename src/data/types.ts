@@ -279,6 +279,16 @@ export interface AppDesktopBridge {
     messageId?: string;
     error?: string;
   }>;
+  exportPdf?: (payload: {
+    fileName: string;
+    pageMode?: 'a4-portrait' | 'a4-landscape' | 'thermal-80mm';
+    html?: string;
+  }) => Promise<{
+    ok: boolean;
+    savedPath?: string;
+    canceled?: boolean;
+    error?: string;
+  }>;
   onMainProcessError?: (
     handler: (payload: { source: string; message: string; stack?: string }) => void
   ) => () => void;

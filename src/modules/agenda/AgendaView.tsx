@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  FileDown,
   MapPin,
   Plus,
   Printer,
@@ -24,7 +25,11 @@ import {
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { addDaysLocal, formatDateBR, getWeekdayBR, todayLocal, type LocalDate } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -76,6 +81,7 @@ export const AgendaView: React.FC<{
   const [newOpen, setNewOpen] = useState(false);
   const [draggedAgendaItem, setDraggedAgendaItem] = useState<AgendaItem | null>(null);
   const [dragOverDateIso, setDragOverDateIso] = useState<LocalDate | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('09:00');
@@ -299,8 +305,9 @@ export const AgendaView: React.FC<{
           </UiButton>
           <UiButton
             size="sm"
-            variant="secondary"
+            variant="outline"
             title="Imprimir agenda (A4 paisagem)"
+            aria-label="Imprimir agenda"
             onClick={() =>
               printCurrentViewWithTitle(
                 `Agenda_${displayedMonth}_${mode}`,
@@ -308,7 +315,31 @@ export const AgendaView: React.FC<{
               )
             }
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+          </UiButton>
+          <UiButton
+            size="sm"
+            variant="secondary"
+            disabled={exportingPdf}
+            title="Baixar PDF da agenda (A4 paisagem)"
+            onClick={() => {
+              if (exportingPdf) return;
+              setExportingPdf(true);
+              void exportCurrentViewAsPdf(
+                `Agenda_${displayedMonth}_${mode}`,
+                'a4-landscape'
+              )
+                .then((result) => {
+                  const feedback = formatPdfExportFeedback(result);
+                  if (feedback) {
+                    onNotify(feedback.message, feedback.tone);
+                  }
+                })
+                .finally(() => setExportingPdf(false));
+            }}
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
           </UiButton>
           <UiButton size="sm" variant="gold" onClick={() => setNewOpen(true)}>
             <Plus className="w-3.5 h-3.5" />

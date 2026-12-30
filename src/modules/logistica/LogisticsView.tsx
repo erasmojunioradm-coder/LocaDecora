@@ -5,6 +5,7 @@ import {
   ArrowUp,
   CheckCircle2,
   Download,
+  FileDown,
   MapPin,
   MessageCircle,
   Plus,
@@ -22,7 +23,12 @@ import {
   requestConfirmDelete,
 } from '../../shared/ui';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
-import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
+import {
+  downloadHtmlDocument,
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -58,6 +64,7 @@ export const LogisticsView: React.FC<{
 
   const [tab, setTab] = useState('Rota do dia');
   const [selectedDate, setSelectedDate] = useState(todayLocal());
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [includeWeek, setIncludeWeek] = useState(false);
 
   // Novo veículo
@@ -470,10 +477,34 @@ export const LogisticsView: React.FC<{
             <strong className="text-[0.84rem] text-[#0E1A3B]">
               Prévia do Romaneio de Carga
             </strong>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <UiButton
                 size="sm"
                 variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportHtmlDocumentAsPdf(
+                    manifestHtml,
+                    `Romaneio_de_Carga_${selectedDate}`,
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   const ok = printHtmlDocument(
                     manifestHtml,
@@ -488,8 +519,8 @@ export const LogisticsView: React.FC<{
                   );
                 }}
               >
-                <Printer className="w-3.5 h-3.5" />
-                Imprimir / PDF
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir
               </UiButton>
               <UiButton
                 size="sm"

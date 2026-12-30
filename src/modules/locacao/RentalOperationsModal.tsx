@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle2,
   ClipboardCheck,
+  FileDown,
   Image as ImageIcon,
   PackageCheck,
   Printer,
@@ -15,7 +16,11 @@ import {
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton, UiInput, UiModal, requestConfirmDelete } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -96,6 +101,11 @@ export const RentalOperationsModal: React.FC<{
   const [returnScanned, setReturnScanned] = useState<Record<string, number>>({});
   const [returnScanTarget, setReturnScanTarget] = useState<'ok' | 'broken'>('ok');
   const [returnStrictMode, setReturnStrictMode] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfFeedback, setPdfFeedback] = useState<{
+    message: string;
+    tone: 'info' | 'success' | 'warning';
+  } | null>(null);
 
   const canReleaseWithoutSignal = useSensitivePermission('liberarRetiradaSemSinal');
   const canWaiveDamages = useSensitivePermission('perdoarAtrasoOuDano');
@@ -564,20 +574,58 @@ export const RentalOperationsModal: React.FC<{
             </p>
           )}
 
-          <div className="flex items-center justify-between pt-2 border-t border-[#DCE3F2] ld-no-print">
-            <UiButton
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                printCurrentViewWithTitle(
-                  `Romaneio_${rental.numero}_${rental.clienteNome}`,
-                  'a4-portrait'
-                )
-              }
+          {pdfFeedback && (
+            <p
+              className={`text-[0.74rem] font-medium px-3 py-1.5 rounded-lg border ld-no-print ${
+                pdfFeedback.tone === 'success'
+                  ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                  : pdfFeedback.tone === 'warning'
+                  ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                  : 'bg-[#EEF4FF] border-[#C7D7FE] text-[#1E3A8A]'
+              }`}
             >
-              <Printer className="w-3.5 h-3.5" />
-              Imprimir romaneio
-            </UiButton>
+              {pdfFeedback.message}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2] ld-no-print">
+            <div className="flex flex-wrap items-center gap-2">
+              <UiButton
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  printCurrentViewWithTitle(
+                    `Romaneio_${rental.numero}_${rental.clienteNome}`,
+                    'a4-portrait'
+                  )
+                }
+              >
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir romaneio
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  setPdfFeedback(null);
+                  void exportCurrentViewAsPdf(
+                    `Romaneio_${rental.numero}_${rental.clienteNome}`,
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) setPdfFeedback(feedback);
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+            </div>
             <div className="flex gap-2">
               <UiButton variant="secondary" size="sm" onClick={onClose}>
                 Cancelar
@@ -1101,20 +1149,58 @@ export const RentalOperationsModal: React.FC<{
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2] ld-no-print">
-            <UiButton
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                printCurrentViewWithTitle(
-                  `Termo_Devolucao_${rental.numero}_${rental.clienteNome}`,
-                  'a4-portrait'
-                )
-              }
+          {pdfFeedback && (
+            <p
+              className={`text-[0.74rem] font-medium px-3 py-1.5 rounded-lg border ld-no-print ${
+                pdfFeedback.tone === 'success'
+                  ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                  : pdfFeedback.tone === 'warning'
+                  ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                  : 'bg-[#EEF4FF] border-[#C7D7FE] text-[#1E3A8A]'
+              }`}
             >
-              <Printer className="w-3.5 h-3.5" />
-              Imprimir termo
-            </UiButton>
+              {pdfFeedback.message}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE3F2] ld-no-print">
+            <div className="flex flex-wrap items-center gap-2">
+              <UiButton
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  printCurrentViewWithTitle(
+                    `Termo_Devolucao_${rental.numero}_${rental.clienteNome}`,
+                    'a4-portrait'
+                  )
+                }
+              >
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir termo
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  setPdfFeedback(null);
+                  void exportCurrentViewAsPdf(
+                    `Termo_Devolucao_${rental.numero}_${rental.clienteNome}`,
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) setPdfFeedback(feedback);
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+            </div>
             <div className="flex gap-2">
               <UiButton variant="secondary" size="sm" onClick={onClose}>
                 Cancelar

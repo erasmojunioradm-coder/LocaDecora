@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarClock,
   Copy,
+  FileDown,
   FilePlus2,
   Plus,
   Printer,
@@ -18,6 +19,11 @@ import {
   UiStatusTag,
 } from '../../../shared/ui';
 import { formatBRL, parseBRLToCents } from '../../../shared/utils/money';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../../shared/utils/printDocument';
 import { useAccessStore } from '../../acesso/accessStore';
 import { useSensitivePermission } from '../../acesso/permissions';
 import { useCatalogStore } from '../../catalogo/catalogStore';
@@ -69,6 +75,7 @@ export const AdvancedRentalsPanel: React.FC<{
   const canApproveAddendum = useSensitivePermission('aprovarAditivo');
 
   const [section, setSection] = useState<'aditivos' | 'espera' | 'locais' | 'danos'>('aditivos');
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const activeRentals = useMemo(
     () => rentals.filter((r) => r.status !== 'cancelada'),
@@ -326,10 +333,36 @@ export const AdvancedRentalsPanel: React.FC<{
               <h3 className="text-[0.9rem] font-bold text-[#0E1A3B]">
                 Aditivos registrados ({addendums.length})
               </h3>
-              <UiButton size="sm" variant="secondary" className="ld-no-print" onClick={() => window.print()}>
-                <Printer className="w-3.5 h-3.5" />
-                Imprimir
-              </UiButton>
+              <div className="flex flex-wrap items-center gap-2 ld-no-print">
+                <UiButton
+                  size="sm"
+                  variant="outline"
+                  onClick={() => printCurrentViewWithTitle('Termos_Aditivos', 'a4-portrait')}
+                >
+                  <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                  Imprimir
+                </UiButton>
+                <UiButton
+                  size="sm"
+                  variant="gold"
+                  disabled={exportingPdf}
+                  onClick={() => {
+                    if (exportingPdf) return;
+                    setExportingPdf(true);
+                    void exportCurrentViewAsPdf('Termos_Aditivos', 'a4-portrait')
+                      .then((result) => {
+                        const feedback = formatPdfExportFeedback(result);
+                        if (feedback) {
+                          onNotify(feedback.message, feedback.tone);
+                        }
+                      })
+                      .finally(() => setExportingPdf(false));
+                  }}
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+                </UiButton>
+              </div>
             </div>
             {inconsistentAddendums.length > 0 && (
               <div className="rounded-lg border border-[#FCD34D] bg-[#FEF3C7] px-3 py-2 text-[0.72rem] text-[#92400E] shrink-0">

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
+  FileDown,
   MapPin,
   Plus,
   Printer,
@@ -22,7 +23,11 @@ import {
 } from '../../shared/ui';
 import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -579,6 +584,7 @@ export const StockLabelsLocationsTab: React.FC<{
   const [tpSupplier, setTpSupplier] = useState('');
   const [tpQty, setTpQty] = useState(20);
   const [showAllLabels, setShowAllLabels] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const company = useAccessStore((s) => s.company);
   const products = useMemo(
@@ -614,7 +620,7 @@ export const StockLabelsLocationsTab: React.FC<{
             )}
             <UiButton
               size="sm"
-              variant="secondary"
+              variant="outline"
               onClick={() => {
                 printCurrentViewWithTitle(
                   `Etiquetas_Estoque_${displayedLabels.length}_itens`,
@@ -623,8 +629,31 @@ export const StockLabelsLocationsTab: React.FC<{
                 onNotify(`Preparando ${displayedLabels.length} etiqueta(s) em grade A4.`, 'info');
               }}
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
               Imprimir
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="gold"
+              disabled={exportingPdf}
+              onClick={() => {
+                if (exportingPdf) return;
+                setExportingPdf(true);
+                void exportCurrentViewAsPdf(
+                  `Etiquetas_Estoque_${displayedLabels.length}_itens`,
+                  'a4-portrait'
+                )
+                  .then((result) => {
+                    const feedback = formatPdfExportFeedback(result);
+                    if (feedback) {
+                      onNotify(feedback.message, feedback.tone);
+                    }
+                  })
+                  .finally(() => setExportingPdf(false));
+              }}
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
             </UiButton>
           </div>
         </div>

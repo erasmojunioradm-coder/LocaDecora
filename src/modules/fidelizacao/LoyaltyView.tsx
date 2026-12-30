@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Award,
   Download,
+  FileDown,
   FileText,
   Heart,
   MessageCircle,
@@ -14,7 +15,12 @@ import {
 import { UiButton, UiCard, UiTabs } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
-import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
+import {
+  downloadHtmlDocument,
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -86,6 +92,7 @@ export const LoyaltyView: React.FC<{
   const [editingSurveyId, setEditingSurveyId] = useState<string | null>(null);
   const [ratingDraft, setRatingDraft] = useState(10);
   const [commentDraft, setCommentDraft] = useState('');
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   // Estado para novo cupom
   const [couponCode, setCouponCode] = useState('');
@@ -252,10 +259,34 @@ export const LoyaltyView: React.FC<{
             <strong className="text-[0.82rem] text-[#0E1A3B]">
               Prévia — Relatório NPS &amp; Fidelização
             </strong>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <UiButton
                 size="sm"
                 variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportHtmlDocumentAsPdf(
+                    reportHtml,
+                    'Relatorio_NPS_Fidelizacao',
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="outline"
                 onClick={() => {
                   const ok = printHtmlDocument(
                     reportHtml,
@@ -270,8 +301,8 @@ export const LoyaltyView: React.FC<{
                   );
                 }}
               >
-                <Printer className="w-3.5 h-3.5" />
-                Imprimir / PDF
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir
               </UiButton>
               <UiButton
                 size="sm"

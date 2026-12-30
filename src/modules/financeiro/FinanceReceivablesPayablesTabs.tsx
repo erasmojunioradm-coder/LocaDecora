@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  FileDown,
   MessageCircle,
   Paperclip,
   Plus,
@@ -23,7 +24,11 @@ import { todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { defaultWhatsAppProvider } from '../whatsapp/whatsappProvider';
@@ -74,6 +79,7 @@ export const FinanceReceivablesTab: React.FC<{
   const [statusFilter, setStatusFilter] = useState<'todos' | FinancialEntryStatus>('todos');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   // Modal receber pagamento
   const [payingTarget, setPayingTarget] = useState<ComputedReceivable | null>(null);
@@ -614,19 +620,41 @@ export const FinanceReceivablesTab: React.FC<{
                 </footer>
               )}
             </article>
-            <div className="flex justify-end gap-2 ld-no-print">
+            <div className="flex flex-wrap justify-end gap-2 ld-no-print">
               <UiButton variant="outline" onClick={() => setReceiptTarget(null)}>Fechar</UiButton>
               <UiButton
+                variant="outline"
                 onClick={() => {
                   printCurrentViewWithTitle(
                     `Recibo_${receiptTarget.codigo}_${receiptTarget.clienteNome}`,
                     'a4-portrait'
                   );
-                  onNotify('Recibo enviado para impressão / Salvar como PDF!', 'success');
                 }}
               >
-                <Printer className="w-4 h-4" />
-                Imprimir / Salvar PDF
+                <Printer className="w-4 h-4 text-[#163BB8]" />
+                Imprimir
+              </UiButton>
+              <UiButton
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportCurrentViewAsPdf(
+                    `Recibo_${receiptTarget.codigo}_${receiptTarget.clienteNome}`,
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-4 h-4" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
               </UiButton>
             </div>
           </div>

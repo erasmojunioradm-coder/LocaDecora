@@ -6,6 +6,7 @@ import {
   Clock,
   Edit3,
   ExternalLink,
+  FileDown,
   KanbanSquare,
   ListChecks,
   Monitor,
@@ -27,7 +28,11 @@ import {
   UiStatusTag,
 } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useStockStore } from '../estoque/stockStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
@@ -86,6 +91,7 @@ export const OperationsView: React.FC<{
   const [perfModalOpen, setPerfModalOpen] = useState(false);
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [showEmptySteps, setShowEmptySteps] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [skipTarget, setSkipTarget] = useState<DailyStepRecord | null>(null);
   const [skipReason, setSkipReason] = useState('');
@@ -786,7 +792,7 @@ export const OperationsView: React.FC<{
 
           <div className="flex flex-wrap justify-end gap-2 ld-no-print">
             <UiButton
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() =>
                 printCurrentViewWithTitle(
@@ -795,8 +801,31 @@ export const OperationsView: React.FC<{
                 )
               }
             >
-              <Printer className="w-3.5 h-3.5" />
-              Imprimir / PDF
+              <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+              Imprimir
+            </UiButton>
+            <UiButton
+              variant="gold"
+              size="sm"
+              disabled={exportingPdf}
+              onClick={() => {
+                if (exportingPdf) return;
+                setExportingPdf(true);
+                void exportCurrentViewAsPdf(
+                  `Resumo_Operacao_${todayIso}`,
+                  'a4-portrait'
+                )
+                  .then((result) => {
+                    const feedback = formatPdfExportFeedback(result);
+                    if (feedback) {
+                      onNotify(feedback.message, feedback.tone);
+                    }
+                  })
+                  .finally(() => setExportingPdf(false));
+              }}
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
             </UiButton>
             <a
               href={defaultWhatsAppProvider.buildSendUrl('', summaryText)}

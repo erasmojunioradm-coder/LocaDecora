@@ -23,6 +23,7 @@ import {
   ContractAttachmentKeySchema,
   ContractAttachmentSaveSchema,
   WhatsAppSendPayloadSchema,
+  ExportPdfPayloadSchema,
   RepoCreatePayloadSchema,
   RepoGetByIdPayloadSchema,
   RepoListPayloadSchema,
@@ -478,6 +479,111 @@ function registerIpcHandlers(): void {
       tables: APP_TABLES.length,
       ddlReady: buildInitialSqliteDdl().length > 0,
     };
+  });
+
+  const sanitizePdfFileName = (raw: string): string => {
+    const cleaned = path
+      .basename(raw)
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 140);
+    const stem = cleaned.replace(/\.pdf$/i, '').trim() || 'documento';
+    return `${stem}.pdf`;
+  };
+
+  const buildPrintToPdfOptions = (
+    pageMode: 'a4-portrait' | 'a4-landscape' | 'thermal-80mm'
+  ): Electron.PrintToPDFOptions => {
+    if (pageMode === 'a4-landscape') {
+      return {
+        landscape: true,
+        pageSize: 'A4',
+        printBackground: true,
+        preferCSSPageSize: true,
+      };
+    }
+    if (pageMode === 'thermal-80mm') {
+      return {
+        landscape: false,
+        pageSize: { width: 3.15, height: 11.69 },
+        printBackground: true,
+        preferCSSPageSize: true,
+        margins: { top: 0.12, bottom: 0.12, left: 0.12, right: 0.12 },
+      };
+    }
+    return {
+      landscape: false,
+      pageSize: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true,
+    };
+  };
+
+  ipcMain.handle('ld:print:savePdf', async (event, rawPayload: unknown) => {
+    assertAuthorizedSender(event);
+    const win = resolveTargetWindow(event.sender);
+    if (!win) {
+      return { ok: false, error: 'Janela principal indisponível para gerar PDF.' };
+    }
+
+    const parsed = ExportPdfPayloadSchema.parse(rawPayload);
+    const pageMode = parsed.pageMode ?? 'a4-portrait';
+    const safeFileName = sanitizePdfFileName(parsed.fileName);
+
+    try {
+      const saveResult = await dialog.showSaveDialog(win, {
+        title: 'Salvar PDF imprimível',
+        defaultPath: path.join(app.getPath('documents'), safeFileName),
+        filters: [{ name: 'Documento PDF', extensions: ['pdf'] }],
+      });
+
+      if (saveResult.canceled || !saveResult.filePath) {
+        return { ok: false, canceled: true };
+      }
+
+      const targetPath = saveResult.filePath.toLowerCase().endsWith('.pdf')
+        ? saveResult.filePath
+        : `${saveResult.filePath}.pdf`;
+
+      const pdfOptions = buildPrintToPdfOptions(pageMode);
+      let pdfBuffer: Buffer;
+
+      if (parsed.html) {
+        const pdfWin = new BrowserWindow({
+          show: false,
+          width: pageMode === 'a4-landscape' ? 1123 : 794,
+          height: pageMode === 'a4-landscape' ? 794 : 1123,
+          webPreferences: {
+            javascript: false,
+            contextIsolation: true,
+            sandbox: true,
+            nodeIntegration: false,
+            webSecurity: true,
+          },
+        });
+        try {
+          pdfWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+          pdfWin.webContents.on('will-navigate', (navEvent) => {
+            navEvent.preventDefault();
+          });
+          const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(parsed.html)}`;
+          await pdfWin.loadURL(dataUrl);
+          pdfBuffer = await pdfWin.webContents.printToPDF(pdfOptions);
+        } finally {
+          if (!pdfWin.isDestroyed()) {
+            pdfWin.destroy();
+          }
+        }
+      } else {
+        pdfBuffer = await win.webContents.printToPDF(pdfOptions);
+      }
+
+      await fs.promises.writeFile(targetPath, pdfBuffer);
+      return { ok: true, savedPath: targetPath };
+    } catch {
+      return { ok: false, error: 'Não foi possível salvar o arquivo PDF.' };
+    }
   });
 
   ipcMain.handle('ld:secrets:set', (event, rawPayload: unknown) => {

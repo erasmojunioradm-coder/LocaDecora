@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ExportPdfPayloadSchema } from '../electron/ipcSchemas';
 import { DEFAULT_COMPANY_INFO, DEFAULT_RENTAL_RULES } from '../src/modules/acesso/defaults';
 import { buildClientEventPortalHtml } from '../src/modules/checklists/checklistEngine';
 import { buildPurchaseOrderHtml } from '../src/modules/compras/purchaseEngine';
@@ -18,6 +19,11 @@ import {
   buildQuoteWhatsAppUrl,
 } from '../src/modules/orcamentos/QuotePdfPreviewModal';
 import { DEFAULT_QUOTES } from '../src/modules/orcamentos/quotesStore';
+import {
+  exportCurrentViewAsPdf,
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+} from '../src/shared/utils/printDocument';
 
 describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento', () => {
   it('gera texto e URL de WhatsApp do recibo de locação e do orçamento com DDI 55', () => {
@@ -98,6 +104,7 @@ describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento
     expect(receiptHtml).toContain('Lucas &amp; Camila Ferreira');
     expect(receiptHtml).toContain('Térmica 80mm');
     expect(receiptHtml).toContain('Folha A4');
+    expect(receiptHtml).toContain('Baixar PDF');
 
     const returnHtml = renderToStaticMarkup(
       React.createElement(RentalOperationsModal, {
@@ -197,5 +204,98 @@ describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento
     expect(loyaltyHtml).toContain('class="brand-logo"');
     expect(loyaltyHtml).toContain(header);
     expect(loyaltyHtml).toContain('Documento oficial &lt;conferência&gt;');
+  });
+
+  it('valida schema IPC e formata feedback/fluxo de exportação de PDF imprimível', async () => {
+    expect(
+      ExportPdfPayloadSchema.safeParse({
+        fileName: 'Relatorio_Mensal.pdf',
+        pageMode: 'a4-landscape',
+      }).success
+    ).toBe(true);
+    expect(
+      ExportPdfPayloadSchema.safeParse({
+        fileName: '',
+        pageMode: 'a4-portrait',
+      }).success
+    ).toBe(false);
+    expect(
+      ExportPdfPayloadSchema.safeParse({
+        fileName: 'Doc.pdf',
+        pageMode: 'carta-invalida',
+      }).success
+    ).toBe(false);
+
+    expect(formatPdfExportFeedback({ ok: false, canceled: true })).toBeNull();
+    expect(
+      formatPdfExportFeedback({ ok: true, savedPath: '/home/user/Documentos/Contrato_01.pdf' })
+    ).toEqual({
+      message: 'PDF "Contrato_01.pdf" salvo com sucesso.',
+      tone: 'success',
+    });
+    expect(
+      formatPdfExportFeedback({ ok: true, fallbackToPrintDialog: true })
+    ).toEqual({
+      message: 'No navegador, escolha "Salvar como PDF" na janela de impressão.',
+      tone: 'info',
+    });
+
+    const exportPdfMock = vi.fn().mockResolvedValue({
+      ok: true,
+      savedPath: 'C:\\Users\\demo\\Documents\\Romaneio_2026-12-20.pdf',
+    });
+    const fakeAttrs = new Map<string, string>();
+    const fakeBody = {
+      getAttribute: (k: string) => fakeAttrs.get(k) ?? null,
+      setAttribute: (k: string, v: string) => {
+        fakeAttrs.set(k, v);
+      },
+      removeAttribute: (k: string) => {
+        fakeAttrs.delete(k);
+      },
+    };
+    const fakeWindow = {
+      ldDesktop: { isDesktop: true, exportPdf: exportPdfMock },
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+    };
+    const fakeDoc = {
+      title: 'Original',
+      body: fakeBody,
+    };
+
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    (globalThis as { window?: unknown }).window = fakeWindow;
+    (globalThis as { document?: unknown }).document = fakeDoc;
+
+    try {
+      const liveRes = await exportCurrentViewAsPdf('Relatorio: Mensal/2026', 'a4-landscape');
+      expect(liveRes.ok).toBe(true);
+      expect(exportPdfMock).toHaveBeenCalledWith({
+        fileName: 'Relatorio_ Mensal_2026.pdf',
+        pageMode: 'a4-landscape',
+      });
+      expect(fakeDoc.title).toBe('Original');
+      expect(fakeBody.getAttribute('data-ld-print-mode')).toBeNull();
+
+      const htmlRes = await exportHtmlDocumentAsPdf(
+        '<html><head><title>Romaneio</title></head><body><h1>Carga</h1></body></html>',
+        'Romaneio_2026-12-20',
+        'a4-portrait'
+      );
+      expect(htmlRes.ok).toBe(true);
+      const lastCall = exportPdfMock.mock.calls[1]?.[0] as {
+        fileName: string;
+        pageMode: string;
+        html: string;
+      };
+      expect(lastCall.fileName).toBe('Romaneio_2026-12-20.pdf');
+      expect(lastCall.pageMode).toBe('a4-portrait');
+      expect(lastCall.html).toContain("script-src 'none'");
+      expect(lastCall.html).toContain('@page { size: A4 portrait;');
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+      (globalThis as { document?: unknown }).document = prevDoc;
+    }
   });
 });

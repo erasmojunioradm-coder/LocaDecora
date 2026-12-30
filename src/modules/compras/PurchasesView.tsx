@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  FileDown,
   FileText,
   MessageCircle,
   PackagePlus,
@@ -13,7 +14,11 @@ import {
 import { UiButton, UiCard, UiTabs, requestConfirmDelete } from '../../shared/ui';
 import { formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, multiplyCents, parseBRLToCents } from '../../shared/utils/money';
-import { printHtmlDocument } from '../../shared/utils/printDocument';
+import {
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -94,6 +99,7 @@ export const PurchasesView: React.FC<{
   const [observacoes, setObservacoes] = useState('');
   const [selectedProductId, setSelectedProductId] = useState('');
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const suggestions = useMemo(
     () => computeRestockSuggestions({ catalog, lostDemands, maintenanceOrders }),
@@ -445,10 +451,34 @@ export const PurchasesView: React.FC<{
                 <strong className="text-[0.82rem] text-[#0E1A3B]">
                   Prévia HTML/PDF — {previewOrder.numero}
                 </strong>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <UiButton
                     size="sm"
                     variant="gold"
+                    disabled={exportingPdf}
+                    onClick={() => {
+                      if (exportingPdf) return;
+                      setExportingPdf(true);
+                      void exportHtmlDocumentAsPdf(
+                        previewHtml,
+                        `Pedido_Compra_${previewOrder.numero}`,
+                        'a4-portrait'
+                      )
+                        .then((result) => {
+                          const feedback = formatPdfExportFeedback(result);
+                          if (feedback) {
+                            onNotify(feedback.message, feedback.tone);
+                          }
+                        })
+                        .finally(() => setExportingPdf(false));
+                    }}
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+                  </UiButton>
+                  <UiButton
+                    size="sm"
+                    variant="outline"
                     onClick={() => {
                       const ok = printHtmlDocument(
                         previewHtml,
@@ -463,8 +493,8 @@ export const PurchasesView: React.FC<{
                       );
                     }}
                   >
-                    <Printer className="w-3.5 h-3.5" />
-                    Imprimir / PDF
+                    <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                    Imprimir
                   </UiButton>
                   <UiButton
                     size="sm"

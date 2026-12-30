@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Mail, MessageCircle, Printer, X } from 'lucide-react';
+import { Check, Copy, FileDown, Mail, MessageCircle, Printer, X } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
 import { buildPixBrCodeResult } from '../../shared/utils/pix';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import type { RentalRules } from '../acesso/types';
 import { useAccessStore } from '../acesso/accessStore';
@@ -176,6 +180,7 @@ export const QuotePdfPreviewModal: React.FC<{
   const customers = useCustomersStore((s) => s.customers);
   const [ecoPrint, setEcoPrint] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -226,6 +231,23 @@ export const QuotePdfPreviewModal: React.FC<{
       onNotify(`Proposta ${quote.numero} completa copiada para enviar ao cliente!`, 'success');
     } else {
       onNotify('Não foi possível copiar automaticamente. Permita o acesso à área de transferência.', 'warning');
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      const result = await exportCurrentViewAsPdf(
+        `Orcamento_${quote.numero}_${quote.clienteNome}`,
+        'a4-portrait'
+      );
+      const feedback = formatPdfExportFeedback(result);
+      if (feedback) {
+        onNotify(feedback.message, feedback.tone);
+      }
+    } finally {
+      setExportingPdf(false);
     }
   };
 
@@ -285,7 +307,7 @@ export const QuotePdfPreviewModal: React.FC<{
             </UiButton>
             <UiButton
               size="sm"
-              variant="gold"
+              variant="outline"
               onClick={() =>
                 printCurrentViewWithTitle(
                   `Orcamento_${quote.numero}_${quote.clienteNome}`,
@@ -293,8 +315,17 @@ export const QuotePdfPreviewModal: React.FC<{
                 )
               }
             >
-              <Printer className="w-3.5 h-3.5" />
-              Imprimir / PDF
+              <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+              Imprimir
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="gold"
+              disabled={exportingPdf}
+              onClick={() => void handleDownloadPdf()}
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
             </UiButton>
             <button
               type="button"

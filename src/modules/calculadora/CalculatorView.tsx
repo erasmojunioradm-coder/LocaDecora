@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardCopy,
   Download,
+  FileDown,
   MessageCircle,
   Printer,
   RotateCcw,
@@ -24,6 +25,11 @@ import {
 import { generateId } from '../../shared/utils/codes';
 import { addDaysLocal, formatDateBR, todayLocal } from '../../shared/utils/dates';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useMaxDiscountPercent } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
@@ -111,6 +117,7 @@ export const CalculatorView: React.FC<{
   const [selectedCustomerId, setSelectedCustomerId] = useState(customers[0]?.id ?? '');
   const [overridesQty, setOverridesQty] = useState<Record<string, number>>({});
   const [overridesProductId, setOverridesProductId] = useState<Record<string, string>>({});
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const activeCatalogOptions = useMemo(
     () =>
@@ -318,9 +325,33 @@ export const CalculatorView: React.FC<{
             <Download className="w-3.5 h-3.5" />
             CSV
           </UiButton>
-          <UiButton variant="secondary" size="sm" onClick={() => window.print()}>
-            <Printer className="w-3.5 h-3.5" />
+          <UiButton
+            variant="outline"
+            size="sm"
+            onClick={() => printCurrentViewWithTitle(`Calculo_Evento_${simTitulo}`, 'a4-portrait')}
+          >
+            <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
             Imprimir
+          </UiButton>
+          <UiButton
+            variant="gold"
+            size="sm"
+            disabled={exportingPdf}
+            onClick={() => {
+              if (exportingPdf) return;
+              setExportingPdf(true);
+              void exportCurrentViewAsPdf(`Calculo_Evento_${simTitulo}`, 'a4-portrait')
+                .then((result) => {
+                  const feedback = formatPdfExportFeedback(result);
+                  if (feedback) {
+                    onNotify(feedback.message, feedback.tone);
+                  }
+                })
+                .finally(() => setExportingPdf(false));
+            }}
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
           </UiButton>
           <UiButton size="sm" onClick={() => handleCreateQuoteFromResult()}>
             <ArrowRightCircle className="w-3.5 h-3.5" />

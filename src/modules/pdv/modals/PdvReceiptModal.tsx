@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { MessageCircle, Printer } from 'lucide-react';
+import { FileDown, MessageCircle, Printer } from 'lucide-react';
 import { UiButton, UiInput, UiModal } from '../../../shared/ui';
 import { resolveCompanyDisplayName } from '../../../config/brand.config';
 import { formatBRL } from '../../../shared/utils/money';
 import { getSafeCompanyLogoUrl } from '../../../shared/utils/companyLogo';
-import { printCurrentViewWithTitle } from '../../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../../shared/utils/printDocument';
 import type { CompanyInfo } from '../../acesso/types';
 import type { Customer } from '../../clientes/types';
 import {
@@ -35,6 +39,7 @@ export const PdvReceiptModal: React.FC<PdvReceiptModalProps> = ({
   onNotify,
 }) => {
   const [receiptPhone, setReceiptPhone] = useState('');
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     if (!sale) {
@@ -206,7 +211,7 @@ export const PdvReceiptModal: React.FC<PdvReceiptModalProps> = ({
                 Enviar por WhatsApp
               </UiButton>
               <UiButton
-                variant="secondary"
+                variant="outline"
                 onClick={() =>
                   printCurrentViewWithTitle(
                     `Cupom_${sale.numero}_${sale.clienteNome}`,
@@ -214,10 +219,32 @@ export const PdvReceiptModal: React.FC<PdvReceiptModalProps> = ({
                   )
                 }
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
                 Imprimir ({printFormat === 'a4' ? 'A4' : '80mm'})
               </UiButton>
-              <UiButton variant="gold" onClick={onClose}>Concluir</UiButton>
+              <UiButton
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportCurrentViewAsPdf(
+                    `Cupom_${sale.numero}_${sale.clienteNome}`,
+                    printFormat === 'a4' ? 'a4-portrait' : 'thermal-80mm'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+              <UiButton variant="secondary" onClick={onClose}>Concluir</UiButton>
             </div>
           </div>
         </div>

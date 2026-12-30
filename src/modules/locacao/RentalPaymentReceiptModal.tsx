@@ -1,11 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { MessageCircle, Printer, Receipt } from 'lucide-react';
+import { FileDown, MessageCircle, Printer, Receipt } from 'lucide-react';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton, UiModal } from '../../shared/ui';
 import { getSafeCompanyLogoUrl } from '../../shared/utils/companyLogo';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
@@ -78,12 +82,18 @@ export const RentalPaymentReceiptModal: React.FC<{
   open: boolean;
   rental: RentalContract | null;
   onClose: () => void;
-}> = ({ open, rental, onClose }) => {
+  onNotify?: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
+}> = ({ open, rental, onClose, onNotify }) => {
   const company = useAccessStore((s) => s.company);
   const printHeader = useAccessStore((s) => s.printHeader);
   const printFooter = useAccessStore((s) => s.printFooter);
   const customers = useCustomersStore((s) => s.customers);
   const [printFormat, setPrintFormat] = useState<'80mm' | 'a4'>('80mm');
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfFeedback, setPdfFeedback] = useState<{
+    message: string;
+    tone: 'info' | 'success' | 'warning';
+  } | null>(null);
 
   const companyName = resolveCompanyDisplayName(company.nomeFantasia);
   const logoUrl = getSafeCompanyLogoUrl(company.logoDataUrl);
@@ -256,6 +266,20 @@ export const RentalPaymentReceiptModal: React.FC<{
           </div>
         </div>
 
+        {pdfFeedback && !onNotify && (
+          <p
+            className={`text-[0.74rem] font-medium px-3 py-1.5 rounded-lg border ld-no-print ${
+              pdfFeedback.tone === 'success'
+                ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                : pdfFeedback.tone === 'warning'
+                ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                : 'bg-[#EEF4FF] border-[#C7D7FE] text-[#1E3A8A]'
+            }`}
+          >
+            {pdfFeedback.message}
+          </p>
+        )}
+
         <div className="flex flex-wrap justify-end gap-2 pt-1 ld-no-print">
           <a
             href={whatsAppUrl}
@@ -267,7 +291,7 @@ export const RentalPaymentReceiptModal: React.FC<{
             WhatsApp
           </a>
           <UiButton
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={() =>
               printCurrentViewWithTitle(
@@ -276,10 +300,38 @@ export const RentalPaymentReceiptModal: React.FC<{
               )
             }
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
             Imprimir ({printFormat === 'a4' ? 'A4' : '80mm'})
           </UiButton>
-          <UiButton variant="gold" size="sm" onClick={onClose}>
+          <UiButton
+            variant="gold"
+            size="sm"
+            disabled={exportingPdf}
+            onClick={() => {
+              if (exportingPdf) return;
+              setExportingPdf(true);
+              setPdfFeedback(null);
+              void exportCurrentViewAsPdf(
+                `Recibo_${rental.numero}_${rental.clienteNome}`,
+                printFormat === 'a4' ? 'a4-portrait' : 'thermal-80mm'
+              )
+                .then((result) => {
+                  const feedback = formatPdfExportFeedback(result);
+                  if (feedback) {
+                    if (onNotify) {
+                      onNotify(feedback.message, feedback.tone);
+                    } else {
+                      setPdfFeedback(feedback);
+                    }
+                  }
+                })
+                .finally(() => setExportingPdf(false));
+            }}
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+          </UiButton>
+          <UiButton variant="secondary" size="sm" onClick={onClose}>
             Fechar
           </UiButton>
         </div>

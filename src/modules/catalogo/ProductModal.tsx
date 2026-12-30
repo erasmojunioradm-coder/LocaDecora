@@ -4,6 +4,7 @@ import {
   Check,
   ClipboardPaste,
   Copy,
+  FileDown,
   ImagePlus,
   Plus,
   Printer,
@@ -26,7 +27,11 @@ import {
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { formatBRL, parseBRLToCents } from '../../shared/utils/money';
 import { generateId } from '../../shared/utils/codes';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useSensitivePermission } from '../acesso/permissions';
 import { suggestNextProductCode, useCatalogStore } from './catalogStore';
@@ -150,6 +155,7 @@ export const ProductModal: React.FC<{
   // Quantity discount inline form
   const [discMin, setDiscMin] = useState(50);
   const [discPct, setDiscPct] = useState(5);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   // Inline quick creation for Category & Subcategory
   const [addingCategory, setAddingCategory] = useState(false);
@@ -478,6 +484,23 @@ export const ProductModal: React.FC<{
       'a4-portrait'
     );
     onNotify(`Prévia de ${currentUnits.length} etiqueta(s) preparada em grade A4.`, 'info');
+  };
+
+  const handleDownloadLabelsPdf = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      const result = await exportCurrentViewAsPdf(
+        `Etiquetas_${draft.codigo || 'produto'}`,
+        'a4-portrait'
+      );
+      const feedback = formatPdfExportFeedback(result);
+      if (feedback) {
+        onNotify(feedback.message, feedback.tone);
+      }
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const currentUnits = editingItem
@@ -1280,10 +1303,21 @@ export const ProductModal: React.FC<{
                     Gerar etiquetas
                   </UiButton>
                   {currentUnits.length > 0 && (
-                    <UiButton size="sm" variant="secondary" onClick={handlePrintLabels}>
-                      <Printer className="w-3.5 h-3.5" />
-                      Imprimir
-                    </UiButton>
+                    <>
+                      <UiButton size="sm" variant="outline" onClick={handlePrintLabels}>
+                        <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                        Imprimir
+                      </UiButton>
+                      <UiButton
+                        size="sm"
+                        variant="gold"
+                        disabled={exportingPdf}
+                        onClick={() => void handleDownloadLabelsPdf()}
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+                      </UiButton>
+                    </>
                   )}
                 </div>
               </div>

@@ -250,3 +250,93 @@ export function triggerFileDownload(
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export interface ReportShareInput {
+  title: string;
+  categoryGroup: string;
+  oneLineSummary: string;
+  attentionCallout: string;
+  kpis: Array<{ label: string; value: string; deltaLabel?: string }>;
+  columns: string[];
+  rows: Array<Array<string | number>>;
+  whatsappText?: string;
+}
+
+export function buildReportShareText(
+  report: ReportShareInput,
+  companyName: string,
+  periodLabel: string
+): string {
+  const lines: string[] = [
+    `*${companyName} — ${report.title}*`,
+    `Período: ${periodLabel}`,
+    '',
+  ];
+
+  if (report.kpis.length > 0) {
+    lines.push('*Indicadores principais:*');
+    for (const kpi of report.kpis) {
+      const extra = kpi.deltaLabel ? ` (${kpi.deltaLabel})` : '';
+      lines.push(`• ${kpi.label}: *${kpi.value}*${extra}`);
+    }
+    lines.push('');
+  }
+
+  if (report.attentionCallout.trim()) {
+    lines.push(`*Destaque:* ${report.attentionCallout}`);
+    lines.push('');
+  }
+
+  if (report.rows.length > 0) {
+    lines.push('*Resumo detalhado:*');
+    const previewRows = report.rows.slice(0, 10);
+    for (const row of previewRows) {
+      const parts = row
+        .map((cell, idx) => {
+          const val = String(cell ?? '').trim();
+          if (!val) return '';
+          return idx === 0 ? `*${val}*` : `${report.columns[idx] ? `${report.columns[idx]}: ` : ''}${val}`;
+        })
+        .filter(Boolean);
+      if (parts.length > 0) lines.push(`• ${parts.join(' · ')}`);
+    }
+    if (report.rows.length > previewRows.length) {
+      lines.push(`_(+${report.rows.length - previewRows.length} linha(s) adicional(is) no relatório completo)_`);
+    }
+  }
+
+  return lines.join('\n').trim();
+}
+
+export async function copyTextWithFallback(text: string): Promise<boolean> {
+  if (!text) return false;
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback para Electron / iframes com permissão de clipboard restrita
+    }
+  }
+
+  if (typeof document === 'undefined') return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}

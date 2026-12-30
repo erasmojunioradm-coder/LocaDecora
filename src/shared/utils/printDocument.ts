@@ -207,3 +207,125 @@ export function downloadHtmlDocument(html: string, filename: string): void {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export interface PdfExportResult {
+  ok: boolean;
+  savedPath?: string;
+  canceled?: boolean;
+  fallbackToPrintDialog?: boolean;
+  error?: string;
+}
+
+function buildPdfFileName(title: string): string {
+  const clean = sanitizeDocumentTitle(title) || 'documento';
+  return clean.toLowerCase().endsWith('.pdf') ? clean : `${clean}.pdf`;
+}
+
+/**
+ * Formata uma mensagem amigável de retorno para notificar o usuário após tentar baixar um PDF.
+ * Retorna `null` quando o usuário apenas cancelou a janela de salvar.
+ */
+export function formatPdfExportFeedback(
+  result: PdfExportResult
+): { message: string; tone: 'info' | 'success' | 'warning' } | null {
+  if (result.canceled) return null;
+  if (result.ok && result.fallbackToPrintDialog) {
+    return {
+      message: 'No navegador, escolha "Salvar como PDF" na janela de impressão.',
+      tone: 'info',
+    };
+  }
+  if (result.ok) {
+    const fileLabel = result.savedPath?.split(/[\\/]/).pop() || 'documento.pdf';
+    return {
+      message: `PDF "${fileLabel}" salvo com sucesso.`,
+      tone: 'success',
+    };
+  }
+  return {
+    message: result.error || 'Não foi possível gerar o PDF.',
+    tone: 'warning',
+  };
+}
+
+/**
+ * Gera e salva um PDF imprimível da tela/modal atual.
+ * No aplicativo desktop (Electron), salva o PDF vetorial diretamente via caixa nativa.
+ * No navegador, abre a visualização de impressão para escolher "Salvar como PDF".
+ */
+export async function exportCurrentViewAsPdf(
+  title: string,
+  mode: AppPrintPageMode = 'a4-portrait'
+): Promise<PdfExportResult> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { ok: false, error: 'Ambiente indisponível para gerar PDF.' };
+  }
+
+  const desktopExport = window.ldDesktop?.exportPdf;
+  if (typeof desktopExport === 'function') {
+    const previousTitle = document.title;
+    const previousMode = document.body.getAttribute('data-ld-print-mode');
+    const cleanTitle = sanitizeDocumentTitle(title);
+
+    if (cleanTitle) {
+      document.title = cleanTitle;
+    }
+    document.body.setAttribute('data-ld-print-mode', mode);
+
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 60));
+      return await desktopExport({
+        fileName: buildPdfFileName(title),
+        pageMode: mode,
+      });
+    } catch {
+      return { ok: false, error: 'Não foi possível gerar o arquivo PDF.' };
+    } finally {
+      document.title = previousTitle;
+      if (previousMode === null) {
+        document.body.removeAttribute('data-ld-print-mode');
+      } else {
+        document.body.setAttribute('data-ld-print-mode', previousMode);
+      }
+    }
+  }
+
+  printCurrentViewWithTitle(title, mode);
+  return { ok: true, fallbackToPrintDialog: true };
+}
+
+/**
+ * Gera e salva um PDF imprimível a partir de um documento HTML autocontido.
+ * No aplicativo desktop (Electron), renderiza em janela isolada sem scripts e salva o PDF.
+ * No navegador, abre o diálogo de impressão para escolher "Salvar como PDF".
+ */
+export async function exportHtmlDocumentAsPdf(
+  html: string,
+  title = 'Documento',
+  pageMode: AppPrintPageMode = 'a4-portrait'
+): Promise<PdfExportResult> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { ok: false, error: 'Ambiente indisponível para gerar PDF.' };
+  }
+
+  const desktopExport = window.ldDesktop?.exportPdf;
+  if (typeof desktopExport === 'function') {
+    try {
+      const enhancedHtml = enhanceStandaloneHtmlForPrint(html, pageMode);
+      return await desktopExport({
+        fileName: buildPdfFileName(title),
+        pageMode,
+        html: enhancedHtml,
+      });
+    } catch {
+      return { ok: false, error: 'Não foi possível gerar o arquivo PDF.' };
+    }
+  }
+
+  const ok = printHtmlDocument(html, title, pageMode);
+  if (!ok) {
+    return { ok: false, error: 'Use "Baixar HTML" para imprimir ou salvar externamente.' };
+  }
+  return { ok: true, fallbackToPrintDialog: true };
+}
+

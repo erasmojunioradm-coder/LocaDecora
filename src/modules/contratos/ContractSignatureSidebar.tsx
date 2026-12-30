@@ -182,7 +182,7 @@ export const ContractSignatureSidebar: React.FC<ContractSignatureSidebarProps> =
                       : 'Anexar foto ou PDF assinado em papel'}
                   </p>
                   <p className="text-[0.68rem] text-[#526082]">
-                    Dica: primeiro clique em &quot;Imprimir / PDF A4&quot;, colha a assinatura e anexe o arquivo aqui.
+                    Dica: primeiro clique em &quot;Baixar PDF&quot; ou &quot;Imprimir A4&quot;, colha a assinatura e anexe o arquivo aqui.
                   </p>
                   <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#163BB8] text-white text-[0.75rem] font-semibold cursor-pointer hover:bg-[#102D94]">
                     <FileUp className="w-3.5 h-3.5" />

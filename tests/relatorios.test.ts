@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCsvContent,
   buildMinimalXlsxBytes,
+  buildReportShareText,
 } from '../src/modules/relatorios/exportHelpers';
 import {
   buildReportOutput,
@@ -126,5 +127,28 @@ describe('Módulo de Relatórios (Prompt 19)', () => {
     const decoded = new TextDecoder().decode(xlsx);
     expect(decoded).toContain('xl/worksheets/sheet1.xml');
     expect(decoded).toContain('Vaso Dourado');
+  });
+
+  it('gera texto compartilhável completo com indicadores, destaque e linhas', () => {
+    const text = buildReportShareText(
+      {
+        title: 'Locações e Contratos',
+        categoryGroup: 'Comercial',
+        oneLineSummary: 'Resumo do período',
+        attentionCallout: '2 devoluções em atraso.',
+        kpis: [{ label: 'Locações no período', value: '3', deltaLabel: '+100% vs ant.' }],
+        columns: ['Contrato', 'Cliente', 'Status', 'Total'],
+        rows: [['LOC-2026-0142', 'Lucas & Camila', 'Locado', 'R$ 2.100,00']],
+      },
+      'LocaDecora Er. Jr',
+      'Mês atual (12/2026)'
+    );
+
+    expect(text).toContain('LocaDecora Er. Jr — Locações e Contratos');
+    expect(text).toContain('Mês atual (12/2026)');
+    expect(text).toContain('Locações no período: *3*');
+    expect(text).toContain('2 devoluções em atraso.');
+    expect(text).toContain('LOC-2026-0142');
+    expect(text).toContain('Locado');
   });
 });

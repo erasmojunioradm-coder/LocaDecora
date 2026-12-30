@@ -73,6 +73,11 @@ contextBridge.exposeInMainWorld('ldDesktop', {
     languageCode?: string;
     templateParams?: string[];
   }) => ipcRenderer.invoke('ld:whatsapp:send', payload),
+  exportPdf: (payload: {
+    fileName: string;
+    pageMode?: 'a4-portrait' | 'a4-landscape' | 'thermal-80mm';
+    html?: string;
+  }) => ipcRenderer.invoke('ld:print:savePdf', payload),
   onMainProcessError: (
     handler: (payload: { source: string; message: string; stack?: string }) => void
   ) => {

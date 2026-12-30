@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileDown,
   Grid3X3,
   Lock,
   Plus,
@@ -23,7 +24,12 @@ import {
   requestConfirmDelete,
 } from '../../shared/ui';
 import { resolveCompanyDisplayName } from '../../config/brand.config';
-import { downloadHtmlDocument, printHtmlDocument } from '../../shared/utils/printDocument';
+import {
+  downloadHtmlDocument,
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
@@ -91,6 +97,7 @@ export const SalonLayoutView: React.FC<{
   const [zoom, setZoom] = useState(1);
   const [newModalOpen, setNewModalOpen] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [confirmDeleteLayoutId, setConfirmDeleteLayoutId] = useState<string | null>(null);
 
   const [newNome, setNewNome] = useState('');
@@ -913,7 +920,7 @@ export const SalonLayoutView: React.FC<{
                 Baixar ficha HTML
               </UiButton>
               <UiButton
-                variant="gold"
+                variant="outline"
                 onClick={() => {
                   const ok = printHtmlDocument(
                     previewHtml,
@@ -928,8 +935,31 @@ export const SalonLayoutView: React.FC<{
                   );
                 }}
               >
-                <Printer className="w-3.5 h-3.5" />
-                Imprimir / PDF
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir
+              </UiButton>
+              <UiButton
+                variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportHtmlDocumentAsPdf(
+                    previewHtml,
+                    `Planta2D_${activeLayout.nome}`,
+                    'a4-landscape'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
               </UiButton>
             </div>
           </div>

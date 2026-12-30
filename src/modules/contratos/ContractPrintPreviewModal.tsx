@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Copy,
+  FileDown,
   Lock,
   Mail,
   MessageCircle,
@@ -12,7 +13,11 @@ import {
 import { resolveCompanyDisplayName } from '../../config/brand.config';
 import { UiButton, UiStatusTag } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
-import { printCurrentViewWithTitle } from '../../shared/utils/printDocument';
+import {
+  exportCurrentViewAsPdf,
+  formatPdfExportFeedback,
+  printCurrentViewWithTitle,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCustomersStore } from '../clientes/customersStore';
 import type { RentalContract } from '../locacao/types';
@@ -58,6 +63,7 @@ export const ContractPrintPreviewModal: React.FC<{
   const signOnScreen = useContractsStore((s) => s.signOnScreen);
   const attachSignedExternalFile = useContractsStore((s) => s.attachSignedExternalFile);
   const updateContractDirect = useContractsStore((s) => s.updateContractDirect);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const simulateExternalTamper = useContractsStore((s) => s.simulateExternalTamper);
   const restoreOriginalSeal = useContractsStore((s) => s.restoreOriginalSeal);
   const checkIntegrity = useContractsStore((s) => s.checkIntegrity);
@@ -299,6 +305,28 @@ export const ContractPrintPreviewModal: React.FC<{
     );
   };
 
+  const handleDownloadPdf = async () => {
+    if (exportingPdf) return;
+    const active = doc ?? (isCanceled ? null : ensureGenerated());
+    if (!active) {
+      onNotify('Locação cancelada sem contrato gerado para salvar em PDF.', 'warning');
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const result = await exportCurrentViewAsPdf(
+        `Contrato_${active.numero}_${active.clienteNome}`,
+        'a4-portrait'
+      );
+      const feedback = formatPdfExportFeedback(result);
+      if (feedback) {
+        onNotify(feedback.message, feedback.tone);
+      }
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const stMeta = doc ? CONTRACT_STATUS_META[doc.status] : CONTRACT_STATUS_META.rascunho;
 
   return (
@@ -354,9 +382,18 @@ export const ContractPrintPreviewModal: React.FC<{
               <Mail className="w-3.5 h-3.5" />
               E-mail
             </UiButton>
-            <UiButton size="sm" variant="gold" onClick={handlePrint}>
-              <Printer className="w-3.5 h-3.5" />
-              Imprimir / PDF A4
+            <UiButton size="sm" variant="outline" onClick={handlePrint}>
+              <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+              Imprimir A4
+            </UiButton>
+            <UiButton
+              size="sm"
+              variant="gold"
+              disabled={exportingPdf}
+              onClick={() => void handleDownloadPdf()}
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
             </UiButton>
             <button
               type="button"

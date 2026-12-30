@@ -4,6 +4,7 @@ import {
   ClipboardCopy,
   Download,
   ExternalLink,
+  FileDown,
   MessageCircle,
   Monitor,
   Plus,
@@ -23,7 +24,11 @@ import {
 } from '../../shared/ui';
 import { formatDateBR } from '../../shared/utils/dates';
 import { formatBRL } from '../../shared/utils/money';
-import { printHtmlDocument } from '../../shared/utils/printDocument';
+import {
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import { useAccessStore } from '../acesso/accessStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { normalizeBrPhoneForWa } from '../whatsapp/whatsappProvider';
@@ -72,6 +77,7 @@ export const ChecklistsView: React.FC<{
 
   // Portal do cliente
   const [previewDevice, setPreviewDevice] = useState<'mobile' | 'desktop'>('desktop');
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [portalOptions, setPortalOptions] = useState<PortalBuildOptions>({
     incluirValores: true,
     incluirReposicao: false,
@@ -566,9 +572,32 @@ export const ChecklistsView: React.FC<{
               </UiButton>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <UiButton
                 variant="gold"
+                disabled={exportingPdf}
+                onClick={() => {
+                  if (exportingPdf) return;
+                  setExportingPdf(true);
+                  void exportHtmlDocumentAsPdf(
+                    portalHtml,
+                    'Portal_do_Cliente',
+                    'a4-portrait'
+                  )
+                    .then((result) => {
+                      const feedback = formatPdfExportFeedback(result);
+                      if (feedback) {
+                        onNotify(feedback.message, feedback.tone);
+                      }
+                    })
+                    .finally(() => setExportingPdf(false));
+                }}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+              <UiButton
+                variant="outline"
                 onClick={() => {
                   const ok = printHtmlDocument(
                     portalHtml,
@@ -583,8 +612,8 @@ export const ChecklistsView: React.FC<{
                   );
                 }}
               >
-                <Printer className="w-3.5 h-3.5" />
-                Imprimir / PDF
+                <Printer className="w-3.5 h-3.5 text-[#163BB8]" />
+                Imprimir
               </UiButton>
               <UiButton onClick={handleDownloadPortal}>
                 <Download className="w-3.5 h-3.5" />
