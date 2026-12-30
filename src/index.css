@@ -662,5 +662,69 @@ body,
   .ld-app-shell:has(.ld-print-overlay) .ld-no-print {
     display: none !important;
   }
+
+  /* Layout dedicado e sem cortes para impressão de Relatórios e Decisões */
+  .ld-report-print-root {
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    gap: 10px !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .ld-report-print-root .ld-report-print-card {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .ld-report-print-root .ld-report-print-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    overflow: visible !important;
+  }
+  .ld-report-print-root .ld-report-print-chart,
+  .ld-report-print-root .ld-report-print-table-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .ld-report-print-root .ld-report-print-table-card {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .ld-report-print-root .ld-report-print-table {
+    width: 100% !important;
+    table-layout: auto !important;
+    font-size: 9.5px !important;
+    line-height: 1.3 !important;
+  }
+  .ld-report-print-root .ld-report-print-table th,
+  .ld-report-print-root .ld-report-print-table td {
+    white-space: normal !important;
+    word-break: break-word !important;
+    padding: 5px 6px !important;
+    vertical-align: top !important;
+  }
+  .ld-report-print-root .ld-report-print-kpis {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .ld-report-print-root .ld-report-print-nowrap-off {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .ld-report-print-root .ld-report-print-footer {
+    margin-top: 8px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
 

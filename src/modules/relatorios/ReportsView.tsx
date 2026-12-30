@@ -246,10 +246,29 @@ export const ReportsView: React.FC<{
 
   const totalPages = Math.max(1, Math.ceil(report.rows.length / ROWS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
-  const visibleRows = report.rows.slice(
-    (safePage - 1) * ROWS_PER_PAGE,
-    safePage * ROWS_PER_PAGE
-  );
+  const pageStartIdx = (safePage - 1) * ROWS_PER_PAGE;
+  const pageEndIdx = safePage * ROWS_PER_PAGE;
+
+  const hasOnlyIntegerChartValues = useMemo(() => {
+    for (const row of report.chartData) {
+      for (const bar of report.chartBars) {
+        const val = Number(row[bar.key] ?? 0);
+        if (!Number.isInteger(val)) return false;
+      }
+    }
+    return true;
+  }, [report.chartData, report.chartBars]);
+
+  const maxPrintChartValue = useMemo(() => {
+    let maxVal = 0;
+    for (const row of report.chartData) {
+      for (const bar of report.chartBars) {
+        const val = Math.abs(Number(row[bar.key] ?? 0));
+        if (val > maxVal) maxVal = val;
+      }
+    }
+    return maxVal || 1;
+  }, [report.chartData, report.chartBars]);
 
   const handleSelectReport = (id: ReportCategoryId) => {
     setSelectedId(id);
@@ -338,7 +357,7 @@ export const ReportsView: React.FC<{
       : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]';
 
   return (
-    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] ld-print-expand">
+    <div className="w-full h-full flex flex-col gap-3 p-4 overflow-hidden bg-[#F1F5FC] ld-print-expand ld-report-print-root">
       {/* Cabeçalho institucional exclusivo de impressão */}
       <div className="ld-print-only border-b-2 border-[#163BB8] pb-2 mb-1">
         <div className="flex items-center justify-between gap-4">
@@ -519,7 +538,7 @@ export const ReportsView: React.FC<{
 
         {/* Coluna direita: resumo 1 linha + atenção + KPIs + gráfico + tabela paginada */}
         <div className="col-span-9 min-h-0 flex flex-col gap-3 overflow-hidden ld-print-col-full ld-print-expand">
-          <UiCard className="p-3.5 shrink-0 flex flex-col gap-2.5">
+          <UiCard className="p-3.5 shrink-0 flex flex-col gap-2.5 ld-report-print-card">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -527,10 +546,10 @@ export const ReportsView: React.FC<{
                     {report.categoryGroup}
                   </span>
                 </div>
-                <h2 className="text-[1.02rem] font-bold text-[#0E1A3B] truncate">
+                <h2 className="text-[1.02rem] font-bold text-[#0E1A3B] truncate ld-report-print-nowrap-off">
                   {report.title}
                 </h2>
-                <p className="text-[0.78rem] text-[#2E3D66] truncate">
+                <p className="text-[0.78rem] text-[#2E3D66] truncate ld-report-print-nowrap-off">
                   {report.oneLineSummary}
                 </p>
               </div>
@@ -549,7 +568,7 @@ export const ReportsView: React.FC<{
           </UiCard>
 
           {/* 4 KPIs principais */}
-          <div className="grid grid-cols-4 gap-3 shrink-0">
+          <div className="grid grid-cols-4 gap-3 shrink-0 ld-report-print-kpis">
             {report.kpis.map((kpi) => {
               const deltaColor =
                 kpi.deltaNum === undefined
@@ -558,14 +577,14 @@ export const ReportsView: React.FC<{
                   ? 'text-[#15803D]'
                   : 'text-[#DC2626]';
               return (
-                <UiCard key={kpi.label} className="p-3 flex flex-col justify-between">
-                  <p className="text-[0.72rem] font-medium text-[#526082] truncate">
+                <UiCard key={kpi.label} className="p-3 flex flex-col justify-between ld-report-print-card">
+                  <p className="text-[0.72rem] font-medium text-[#526082] truncate ld-report-print-nowrap-off">
                     {kpi.label}
                   </p>
-                  <p className="text-[1.18rem] font-extrabold text-[#0E1A3B] ld-tabular mt-1 truncate">
+                  <p className="text-[1.18rem] font-extrabold text-[#0E1A3B] ld-tabular mt-1 truncate ld-report-print-nowrap-off">
                     {kpi.value}
                   </p>
-                  <p className={`text-[0.7rem] font-semibold mt-0.5 truncate ${deltaColor}`}>
+                  <p className={`text-[0.7rem] font-semibold mt-0.5 truncate ld-report-print-nowrap-off ${deltaColor}`}>
                     {kpi.deltaLabel}
                   </p>
                 </UiCard>
@@ -573,13 +592,30 @@ export const ReportsView: React.FC<{
             })}
           </div>
 
-          {/* Gráfico adaptativo + Tabela paginada (zero scroll) */}
-          <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden ld-print-expand">
-            <UiCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden ld-print-expand">
-              <h3 className="text-[0.82rem] font-bold text-[#0E1A3B] mb-2 shrink-0 truncate">
-                {report.chartTitle}
-              </h3>
-              <div className="flex-1 min-h-0 w-full">
+          {/* Gráfico adaptativo + Tabela paginada (empilhado e sem cortes na impressão) */}
+          <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden ld-print-expand ld-report-print-stack">
+            <UiCard className="col-span-5 min-h-0 flex flex-col p-3.5 overflow-hidden ld-print-expand ld-report-print-card ld-report-print-chart">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
+                <h3 className="text-[0.82rem] font-bold text-[#0E1A3B] truncate ld-report-print-nowrap-off">
+                  {report.chartTitle}
+                </h3>
+                {report.chartBars.length > 1 && (
+                  <div className="ld-print-only-flex items-center gap-3 text-[0.68rem] text-[#526082]">
+                    {report.chartBars.map((bar) => (
+                      <span key={bar.key} className="inline-flex items-center gap-1">
+                        <span
+                          className="w-2.5 h-2.5 rounded-sm inline-block"
+                          style={{ backgroundColor: bar.color }}
+                        />
+                        {bar.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Gráfico interativo na tela */}
+              <div className="flex-1 min-h-0 w-full ld-no-print">
                 {report.chartData.length === 0 ? (
                   <div className="w-full h-full flex items-center justify-center text-[0.78rem] text-[#7C88A8]">
                     Sem dados gráficos neste período.
@@ -590,7 +626,12 @@ export const ReportsView: React.FC<{
                       <AreaChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
                         <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <YAxis
+                          allowDecimals={!hasOnlyIntegerChartValues}
+                          tick={{ fontSize: 12, fill: '#526082' }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
                         <Tooltip
                           contentStyle={{
                             borderRadius: '10px',
@@ -615,7 +656,12 @@ export const ReportsView: React.FC<{
                       <BarChart data={report.chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#DCE3F2" vertical={false} />
                         <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 12, fill: '#526082' }} axisLine={false} tickLine={false} />
+                        <YAxis
+                          allowDecimals={!hasOnlyIntegerChartValues}
+                          tick={{ fontSize: 12, fill: '#526082' }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
                         <Tooltip
                           contentStyle={{
                             borderRadius: '10px',
@@ -637,9 +683,53 @@ export const ReportsView: React.FC<{
                   </ResponsiveContainer>
                 )}
               </div>
+
+              {/* Gráfico compacto e exato exclusivo para impressão (nunca vaza nem corta rodapé) */}
+              <div className="ld-print-only w-full">
+                {report.chartData.length === 0 ? (
+                  <p className="text-[0.74rem] text-[#7C88A8] py-3 text-center">
+                    Sem dados gráficos neste período.
+                  </p>
+                ) : (
+                  <div className="space-y-2 pt-1">
+                    {report.chartData.slice(0, 12).map((row, rIdx) => {
+                      const label = String(row[xKey] ?? '');
+                      return (
+                        <div key={`${label}-${rIdx}`} className="grid grid-cols-[140px_1fr] items-center gap-3">
+                          <span className="text-[0.7rem] font-semibold text-[#0E1A3B] leading-tight">
+                            {label}
+                          </span>
+                          <div className="space-y-1">
+                            {report.chartBars.map((bar) => {
+                              const rawVal = Number(row[bar.key] ?? 0);
+                              const pct = Math.max(
+                                rawVal === 0 ? 0 : 2,
+                                Math.min(100, (Math.abs(rawVal) / maxPrintChartValue) * 100)
+                              );
+                              return (
+                                <div key={bar.key} className="flex items-center gap-2">
+                                  <div className="flex-1 h-3 rounded bg-[#F1F5FC] overflow-hidden">
+                                    <div
+                                      className="h-full rounded"
+                                      style={{ width: `${pct}%`, backgroundColor: bar.color }}
+                                    />
+                                  </div>
+                                  <span className="text-[0.68rem] font-bold text-[#0E1A3B] ld-tabular w-16 text-right shrink-0">
+                                    {hasOnlyIntegerChartValues ? String(rawVal) : rawVal.toLocaleString('pt-BR')}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </UiCard>
 
-            <UiCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden ld-print-expand">
+            <UiCard className="col-span-7 min-h-0 flex flex-col p-3.5 overflow-hidden ld-print-expand ld-report-print-card ld-report-print-table-card">
               <div className="flex items-center justify-between mb-2 shrink-0">
                 <h3 className="text-[0.82rem] font-bold text-[#0E1A3B]">
                   Detalhamento analítico
@@ -650,7 +740,7 @@ export const ReportsView: React.FC<{
               </div>
 
               <div className="flex-1 min-h-0 overflow-x-auto ld-print-expand">
-                <table className="w-full text-left border-collapse">
+                <table className="w-full text-left border-collapse ld-report-print-table">
                   <thead>
                     <tr className="border-b border-[#DCE3F2] text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
                       {report.columns.map((col) => (
@@ -661,20 +751,26 @@ export const ReportsView: React.FC<{
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5FC] text-[0.76rem] text-[#0E1A3B]">
-                    {visibleRows.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-[#F5F8FE]">
-                        {row.map((cell, cIdx) => (
-                          <td
-                            key={cIdx}
-                            className={`py-2.5 pr-3 whitespace-nowrap ${
-                              cIdx === 0 ? 'font-semibold' : ''
-                            } ld-tabular`}
-                          >
-                            {cell}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
+                    {report.rows.map((row, idx) => {
+                      const onCurrentPage = idx >= pageStartIdx && idx < pageEndIdx;
+                      return (
+                        <tr
+                          key={idx}
+                          className={`hover:bg-[#F5F8FE] ${onCurrentPage ? '' : 'hidden print:table-row'}`}
+                        >
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className={`py-2.5 pr-3 whitespace-nowrap ${
+                                cIdx === 0 ? 'font-semibold' : ''
+                              } ld-tabular`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -693,7 +789,7 @@ export const ReportsView: React.FC<{
       </div>
 
       {printFooter.trim() && (
-        <p className="ld-print-only text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2 text-center whitespace-pre-line">
+        <p className="ld-print-only ld-report-print-footer text-[0.68rem] text-[#526082] border-t border-[#DCE3F2] pt-2 text-center whitespace-pre-line">
           {printFooter}
         </p>
       )}

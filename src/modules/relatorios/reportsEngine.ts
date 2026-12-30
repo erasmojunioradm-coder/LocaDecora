@@ -6,9 +6,11 @@ import type { Customer } from '../clientes/types';
 import type { LostDemandEntry, MaintenanceOrder } from '../estoque/types';
 import { normalizeLocalDate } from '../financeiro/financeCalculations';
 import type { CommissionPayout, ComputedPayable, ComputedReceivable, DreMonthlyReport } from '../financeiro/types';
+import { RENTAL_STATUS_META } from '../locacao/defaults';
 import type { RentalAddendum } from '../locacao/advanced/types';
 import type { RentalContract } from '../locacao/types';
 import type { DailyStepRecord, RentalOperationCardState } from '../operacao/types';
+import { QUOTE_STATUS_META } from '../orcamentos/quotesStore';
 import type { QuoteRecord } from '../orcamentos/types';
 import type { CashRegisterSession, PdvSale } from '../pdv/types';
 
@@ -250,7 +252,7 @@ export function buildReportOutput(
         r.eventoTipo,
         `${formatDateBR(r.dataRetirada)} → ${formatDateBR(r.dataDevolucaoPrevista)}`,
         r.equipeResponsavel || 'Balcão',
-        r.status,
+        RENTAL_STATUS_META[r.status]?.label ?? r.status,
         formatBRL(r.totalCents),
       ]),
     };
@@ -644,7 +646,7 @@ export function buildReportOutput(
         q.numero,
         q.clienteNome,
         q.atendente,
-        q.status,
+        QUOTE_STATUS_META[q.status]?.label ?? q.status,
         q.motivoRecusa || (q.rentalConvertidaNumero ? `Virou ${q.rentalConvertidaNumero}` : '-'),
         formatBRL(q.totalCents),
       ]),

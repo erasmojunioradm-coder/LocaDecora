@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
+  Check,
   ClipboardPaste,
   Copy,
   ImagePlus,
@@ -11,6 +12,7 @@ import {
   Star,
   Trash2,
   UploadCloud,
+  X,
 } from 'lucide-react';
 import {
   requestConfirmDelete,
@@ -108,6 +110,7 @@ export const ProductModal: React.FC<{
   const categories = useCatalogStore((s) => s.categories);
   const items = useCatalogStore((s) => s.items);
   const saveItem = useCatalogStore((s) => s.saveItem);
+  const saveCategory = useCatalogStore((s) => s.saveCategory);
   const duplicateItem = useCatalogStore((s) => s.duplicateItem);
   const adjustStock = useCatalogStore((s) => s.adjustStock);
   const generateUnitsForProduct = useCatalogStore((s) => s.generateUnitsForProduct);
@@ -148,6 +151,12 @@ export const ProductModal: React.FC<{
   const [discMin, setDiscMin] = useState(50);
   const [discPct, setDiscPct] = useState(5);
 
+  // Inline quick creation for Category & Subcategory
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [addingSubcategory, setAddingSubcategory] = useState(false);
+  const [newSubcategoryName, setNewSubcategoryName] = useState('');
+
   // Units generation & stock adjust
   const [unitsToGen, setUnitsToGen] = useState(5);
   const [adjustDelta, setAdjustDelta] = useState(0);
@@ -168,6 +177,10 @@ export const ProductModal: React.FC<{
       return;
     }
     setTab('Geral');
+    setAddingCategory(false);
+    setNewCategoryName('');
+    setAddingSubcategory(false);
+    setNewSubcategoryName('');
     if (editingItem) {
       setDraft({ ...editingItem });
       setLocacaoText(centsToInput(editingItem.valorLocacaoCents));
@@ -215,6 +228,66 @@ export const ProductModal: React.FC<{
     () => categories.filter((c) => c.paiId === draft.categoriaId),
     [categories, draft.categoriaId]
   );
+
+  const normalizeCategoryName = (value: string) =>
+    value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const handleQuickCreateCategory = () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    const existing = rootCategories.find(
+      (c) => normalizeCategoryName(c.nome) === normalizeCategoryName(trimmed)
+    );
+    if (existing) {
+      setDraft({
+        ...draft,
+        categoriaId: existing.id,
+        subcategoriaId: null,
+        folgaHigienizacaoHoras: existing.folgaHigienizacaoHoras,
+        toleranciaQuebraPercent: existing.toleranciaQuebraPercent,
+      });
+      onNotify(`Categoria "${existing.nome}" já existe e foi selecionada.`, 'info');
+    } else {
+      const created = saveCategory({
+        nome: trimmed,
+        paiId: null,
+        icone: 'sparkles',
+        cor: '#163BB8',
+        folgaHigienizacaoHoras: draft.folgaHigienizacaoHoras ?? 12,
+        toleranciaQuebraPercent: draft.toleranciaQuebraPercent ?? 1,
+      });
+      setDraft({ ...draft, categoriaId: created.id, subcategoriaId: null });
+      onNotify(`Categoria "${created.nome}" criada e selecionada!`, 'success');
+    }
+    setAddingCategory(false);
+    setNewCategoryName('');
+  };
+
+  const handleQuickCreateSubcategory = () => {
+    const trimmed = newSubcategoryName.trim();
+    if (!trimmed) return;
+    const existing = subCategories.find(
+      (c) => normalizeCategoryName(c.nome) === normalizeCategoryName(trimmed)
+    );
+    if (existing) {
+      setDraft({ ...draft, subcategoriaId: existing.id });
+      onNotify(`Subcategoria "${existing.nome}" já existe e foi selecionada.`, 'info');
+    } else {
+      const parent = categories.find((c) => c.id === draft.categoriaId);
+      const created = saveCategory({
+        nome: trimmed,
+        paiId: draft.categoriaId,
+        icone: parent?.icone ?? 'sparkles',
+        cor: parent?.cor ?? '#163BB8',
+        folgaHigienizacaoHoras: parent?.folgaHigienizacaoHoras ?? 12,
+        toleranciaQuebraPercent: parent?.toleranciaQuebraPercent ?? 1,
+      });
+      setDraft({ ...draft, subcategoriaId: created.id });
+      onNotify(`Subcategoria "${created.nome}" criada e selecionada!`, 'success');
+    }
+    setAddingSubcategory(false);
+    setNewSubcategoryName('');
+  };
 
   const otherProducts = useMemo(
     () =>
@@ -470,31 +543,167 @@ export const ProductModal: React.FC<{
                 }))}
               />
 
-              <UiSelect
-                label="Categoria"
-                value={draft.categoriaId}
-                onChange={(e) => {
-                  const cat = categories.find((c) => c.id === e.target.value);
-                  setDraft({
-                    ...draft,
-                    categoriaId: e.target.value,
-                    subcategoriaId: null,
-                    folgaHigienizacaoHoras: cat?.folgaHigienizacaoHoras ?? draft.folgaHigienizacaoHoras,
-                    toleranciaQuebraPercent: cat?.toleranciaQuebraPercent ?? draft.toleranciaQuebraPercent,
-                  });
-                }}
-                options={rootCategories.map((c) => ({ value: c.id, label: c.nome }))}
-              />
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[0.76rem] font-semibold text-[#2E3D66]">Categoria</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingCategory((prev) => !prev);
+                      setNewCategoryName('');
+                    }}
+                    className="inline-flex items-center gap-0.5 text-[0.7rem] font-semibold text-[#163BB8] hover:underline cursor-pointer"
+                    title="Criar nova categoria"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Nova
+                  </button>
+                </div>
+                {addingCategory ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleQuickCreateCategory();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setAddingCategory(false);
+                          setNewCategoryName('');
+                        }
+                      }}
+                      placeholder="Nome da categoria..."
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-[#163BB8] bg-white px-2.5 text-[0.8rem] text-[#0E1A3B] outline-none ring-2 ring-[#163BB8]/15"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Salvar nova categoria"
+                      onClick={handleQuickCreateCategory}
+                      className="h-9 w-9 rounded-lg bg-[#163BB8] text-white flex items-center justify-center hover:bg-[#123099] cursor-pointer shrink-0"
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Cancelar nova categoria"
+                      onClick={() => {
+                        setAddingCategory(false);
+                        setNewCategoryName('');
+                      }}
+                      className="h-9 w-9 rounded-lg border border-[#CED8EC] bg-white text-[#526082] flex items-center justify-center hover:bg-[#F1F5FC] cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <UiSelect
+                    value={draft.categoriaId}
+                    onChange={(e) => {
+                      if (e.target.value === '__nova_categoria__') {
+                        setAddingCategory(true);
+                        setNewCategoryName('');
+                        return;
+                      }
+                      const cat = categories.find((c) => c.id === e.target.value);
+                      setAddingSubcategory(false);
+                      setNewSubcategoryName('');
+                      setDraft({
+                        ...draft,
+                        categoriaId: e.target.value,
+                        subcategoriaId: null,
+                        folgaHigienizacaoHoras: cat?.folgaHigienizacaoHoras ?? draft.folgaHigienizacaoHoras,
+                        toleranciaQuebraPercent: cat?.toleranciaQuebraPercent ?? draft.toleranciaQuebraPercent,
+                      });
+                    }}
+                    options={[
+                      ...rootCategories.map((c) => ({ value: c.id, label: c.nome })),
+                      { value: '__nova_categoria__', label: '+ Nova categoria...' },
+                    ]}
+                  />
+                )}
+              </div>
 
-              <UiSelect
-                label="Subcategoria"
-                value={draft.subcategoriaId ?? ''}
-                onChange={(e) => setDraft({ ...draft, subcategoriaId: e.target.value || null })}
-                options={[
-                  { value: '', label: 'Sem subcategoria' },
-                  ...subCategories.map((c) => ({ value: c.id, label: c.nome })),
-                ]}
-              />
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[0.76rem] font-semibold text-[#2E3D66]">Subcategoria</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingSubcategory((prev) => !prev);
+                      setNewSubcategoryName('');
+                    }}
+                    className="inline-flex items-center gap-0.5 text-[0.7rem] font-semibold text-[#163BB8] hover:underline cursor-pointer"
+                    title="Criar nova subcategoria"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Nova
+                  </button>
+                </div>
+                {addingSubcategory ? (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={newSubcategoryName}
+                      onChange={(e) => setNewSubcategoryName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleQuickCreateSubcategory();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setAddingSubcategory(false);
+                          setNewSubcategoryName('');
+                        }
+                      }}
+                      placeholder="Nome da subcategoria..."
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-[#163BB8] bg-white px-2.5 text-[0.8rem] text-[#0E1A3B] outline-none ring-2 ring-[#163BB8]/15"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Salvar nova subcategoria"
+                      onClick={handleQuickCreateSubcategory}
+                      className="h-9 w-9 rounded-lg bg-[#163BB8] text-white flex items-center justify-center hover:bg-[#123099] cursor-pointer shrink-0"
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Cancelar nova subcategoria"
+                      onClick={() => {
+                        setAddingSubcategory(false);
+                        setNewSubcategoryName('');
+                      }}
+                      className="h-9 w-9 rounded-lg border border-[#CED8EC] bg-white text-[#526082] flex items-center justify-center hover:bg-[#F1F5FC] cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <UiSelect
+                    value={draft.subcategoriaId ?? ''}
+                    onChange={(e) => {
+                      if (e.target.value === '__nova_subcategoria__') {
+                        setAddingSubcategory(true);
+                        setNewSubcategoryName('');
+                        return;
+                      }
+                      setDraft({ ...draft, subcategoriaId: e.target.value || null });
+                    }}
+                    options={[
+                      { value: '', label: 'Sem subcategoria' },
+                      ...subCategories.map((c) => ({ value: c.id, label: c.nome })),
+                      { value: '__nova_subcategoria__', label: '+ Nova subcategoria...' },
+                    ]}
+                  />
+                )}
+              </div>
 
               <UiSelect
                 label="Status"
