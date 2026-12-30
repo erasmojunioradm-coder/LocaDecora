@@ -303,7 +303,7 @@ export const ContractA4Pages: React.FC<ContractA4PagesProps> = ({
                   })}
                 </ul>
                 {remainingCount > 0 && (
-                  <p className="text-[0.61rem] text-[#526082] italic mt-1">
+                  <p className="text-[0.62rem] text-[#526082] italic mt-1">
                     + {remainingCount} item(ns) adicional(is) vinculado(s) a este anexo.
                   </p>
                 )}

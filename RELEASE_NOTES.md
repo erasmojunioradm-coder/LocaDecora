@@ -1,14 +1,13 @@
-# Notas da Versão — LocaDecora Er. Jr v1.0.5
+# Notas da Versão — LocaDecora Er. Jr v1.0.6
 
-> **Versão atual v1.0.5:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
+> **Versão atual v1.0.6:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
 
-## Novidades da v1.0.5
-- **Encerramento limpo no computador:** o aplicativo agora fecha por completo ao encerrar a janela, sem ficar travado em segundo plano impedindo a reabertura.
-- **Janela de Novo produto protegida:** o formulário não fecha mais sozinho ao clicar acidentalmente fora ou pressionar **Esc**.
-- **Confirmação antes de excluir:** todas as ações de exclusão e remoção no sistema agora perguntam antes com os botões **Não, cancelar** e **Sim, excluir**.
-- **Pedidos locados em Locação (Contrato):** a aba **Na rua** passou a se chamar **Pedidos locados** (com status **Locado** e botão **Liberar saída (Locado)**).
-- **Etapas do dia mais limpas:** contador real no menu e na aba (some quando não há movimento), etapas vazias ocultas por padrão com botão **Mostrar roteiro completo (11)** e aviso de atraso apenas quando há pendência real.
-- **Alinhamento de versão, Dependabot e testes:** `package.json`, `.github/dependabot.yml`, `CHANGELOG.md`, `SECURITY.md` e testes automatizados sincronizados na versão `1.0.5`.
+## Novidades da v1.0.6
+- **Download direto de PDF no navegador:** o botão **Baixar PDF** agora gera e baixa o arquivo `.pdf` diretamente também quando usado no navegador (sem depender do aplicativo desktop ou de bloqueios do sistema), mantendo a exportação vetorial nativa no computador.
+- **Relatórios e Decisões imprimíveis sem cortes:** todos os relatórios (Executivo, Comercial, Financeiro, Estoque & Patrimônio e Operação) foram reorganizados para impressão e PDF em folha A4 com cabeçalho da empresa, logo, barras/gráficos visíveis, tabelas sem textos cortados e rodapé institucional.
+- **Contratos A4 organizados e fáceis de ler:** as páginas do contrato de locação receberam paginação equilibrada (quadro resumo inicial + cláusulas bem distribuídas sem cortes no meio da página), anexos A–D sem marcadores duplicados, bloco de assinaturas e selo SHA-256 com margens corrigidas.
+- **Padronização geral de impressos, recibos e etiquetas:** ajustes de alinhamento e quebra de linha na folha executiva de metas/inadimplência (com botões **Baixar PDF** e **Imprimir**), recibos térmicos 80mm e A4, etiquetas patrimoniais, romaneios, termos de devolução, agenda e resumo operacional.
+- **Alinhamento de versão e testes:** `package.json`, `CHANGELOG.md`, `SECURITY.md` e suíte automatizada sincronizados na versão `1.0.6`.
 
 ## O que está incluído
 - **Gestão local completa:** acervo e kits com disponibilidade por data, clientes, orçamentos, contratos com modelos de partida, agenda, checklists, financeiro, PDV, salão 2D, vitrine e assistente offline.
