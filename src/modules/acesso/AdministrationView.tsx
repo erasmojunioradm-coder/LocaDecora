@@ -549,7 +549,7 @@ export const AdministrationView: React.FC<{
       setPurgePreview(previewDemoCleanup());
       setShowPurgeConfirm(false);
       onNotify(
-        `Limpeza concluída com backup prévio! Removidos: ${res.clientesRemovidos} clientes, ${res.produtosRemovidos} produtos, ${res.locacoesRemovidas} locações, ${res.orcamentosRemovidos} orçamentos e ${res.financeiroRemovidos} lançamentos de exemplo. Dados reais foram preservados.`,
+        `Limpeza concluída com backup prévio! Removidos: ${res.clientesRemovidos} clientes, ${res.produtosRemovidos} produtos, ${res.locacoesRemovidas} locações, ${res.orcamentosRemovidos} orçamentos, ${res.financeiroRemovidos} lançamentos${(res.patrimonioRemovidos ?? 0) > 0 ? ` e ${res.patrimonioRemovidos} bem(ns) de patrimônio` : ''} de exemplo. Dados reais foram preservados.`,
         'success'
       );
     } catch (err) {
@@ -1164,7 +1164,7 @@ export const AdministrationView: React.FC<{
                 Ao clicar em <strong>"Limpar dados de demonstração"</strong>, um backup completo será gerado automaticamente e somente os registros comprovadamente de exemplo serão removidos.
               </p>
               <p className="text-[#526082]">
-                <strong className="text-[#0E1A3B]">O que é preservado com total segurança:</strong> seus orçamentos, vendas e caixa do PDV, lançamentos financeiros, compras, logística, checklists, fechamentos contábeis, histórico do WhatsApp, modelos de contrato, dados da empresa e usuário administrador atual.
+                <strong className="text-[#0E1A3B]">O que é preservado com total segurança:</strong> seus orçamentos, vendas e caixa do PDV, lançamentos financeiros, compras, logística, checklists, patrimônio real (bens internos), fechamentos contábeis, histórico do WhatsApp, modelos de contrato, dados da empresa e usuário administrador atual.
               </p>
             </div>
 

@@ -28,6 +28,8 @@ import { KitsView } from './modules/kits_galeria/KitsView';
 import { useKitsGalleryStore } from './modules/kits_galeria/kitsGalleryStore';
 import { GalleryView } from './modules/kits_galeria/GalleryView';
 import { StockView } from './modules/estoque/StockView';
+import { PatrimonyView, type PatrimonyTabId } from './modules/patrimonio/PatrimonyView';
+import { usePatrimonyAssetsStore } from './modules/patrimonio/internalAssetsStore';
 import { CustomersView } from './modules/clientes/CustomersView';
 import { useCustomersStore } from './modules/clientes/customersStore';
 import { RentalsView } from './modules/locacao/RentalsView';
@@ -337,6 +339,10 @@ const AuthenticatedAppShell: React.FC<{
   const [trainingRestoring, setTrainingRestoring] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
   const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
+  const [patrimonyTarget, setPatrimonyTarget] = useState<{ tab: PatrimonyTabId; seq: number }>({
+    tab: 'Resumo patrimonial',
+    seq: 0,
+  });
 
   const roles = useAccessStore((s) => s.roles);
   const inactivityMinutes = useAccessStore((s) => s.inactivityMinutes);
@@ -349,6 +355,7 @@ const AuthenticatedAppShell: React.FC<{
   const quotes = useQuotesStore((s) => s.quotes);
   const products = useCatalogStore((s) => s.items);
   const kits = useKitsGalleryStore((s) => s.kits);
+  const internalAssets = usePatrimonyAssetsStore((s) => s.assets);
 
   const readAlertIds = useAlertsStore((s) => s.readAlertIds);
   const markAlertRead = useAlertsStore((s) => s.markRead);
@@ -538,8 +545,9 @@ const AuthenticatedAppShell: React.FC<{
         quotes,
         products,
         kits,
+        internalAssets,
       }),
-    [globalQuery, allowedRoutes, customers, rentals, quotes, products, kits]
+    [globalQuery, allowedRoutes, customers, rentals, quotes, products, kits, internalAssets]
   );
 
   const groupedResults = useMemo(() => {
@@ -553,6 +561,14 @@ const AuthenticatedAppShell: React.FC<{
   }, [searchResults]);
 
   const handleOpenSearchResult = (res: GlobalSearchResultItem) => {
+    if (res.route === 'patrimonio') {
+      const targetTab: PatrimonyTabId = res.id.startsWith('bem-')
+        ? 'Bens internos'
+        : res.id.startsWith('unit-')
+          ? 'Etiquetas e peças'
+          : 'Resumo patrimonial';
+      setPatrimonyTarget((prev) => ({ tab: targetTab, seq: prev.seq + 1 }));
+    }
     handleSelectRoute(res.route);
     setGlobalSearchOpen(false);
     setGlobalQuery('');
@@ -724,6 +740,16 @@ const AuthenticatedAppShell: React.FC<{
               <StockView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
 
+            {activeRoute === 'patrimonio' && (
+              <PatrimonyView
+                key={`patrimonio-${patrimonyTarget.seq}`}
+                initialTab={patrimonyTarget.tab}
+                actorName={currentUser?.nome ?? 'Equipe'}
+                onOpenReports={() => handleSelectRoute('relatorios')}
+                onNotify={notify}
+              />
+            )}
+
             {activeRoute === 'produtos' && (
               <CatalogView actorName={currentUser?.nome ?? 'Equipe'} onNotify={notify} />
             )}
@@ -775,6 +801,7 @@ const AuthenticatedAppShell: React.FC<{
               activeRoute !== 'compras' &&
               activeRoute !== 'fidelizacao' &&
               activeRoute !== 'estoque' &&
+              activeRoute !== 'patrimonio' &&
               activeRoute !== 'produtos' &&
               activeRoute !== 'kits' &&
               activeRoute !== 'galeria' &&
@@ -808,7 +835,7 @@ const AuthenticatedAppShell: React.FC<{
       <UiModal
         open={globalSearchOpen}
         title="Buscar em tudo (Ctrl+K)"
-        subtitle="Encontre clientes, contratos, orçamentos, produtos, kits, peças e módulos permitidos."
+        subtitle="Encontre clientes, contratos, orçamentos, produtos, kits, etiquetas, bens internos e módulos."
         onClose={() => setGlobalSearchOpen(false)}
         maxWidthClass="max-w-2xl"
       >
@@ -834,7 +861,7 @@ const AuthenticatedAppShell: React.FC<{
                 handleOpenSearchResult(searchResults[selectedSearchIdx]);
               }
             }}
-            placeholder="Digite nome, telefone, CPF/CNPJ, contrato (LOC-...), orçamento ou código..."
+            placeholder="Digite nome, telefone, CPF/CNPJ, contrato (LOC-...), bem (BEM-...), etiqueta ou código..."
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.82rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
           />
         </div>

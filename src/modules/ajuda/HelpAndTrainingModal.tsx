@@ -215,7 +215,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
           </div>
         </div>
 
-        {/* ABA 1: 30 Artigos Offline */}
+        {/* ABA 1: Artigos Offline */}
         {tab === 'artigos' && (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -225,7 +225,7 @@ export const HelpAndTrainingModal: React.FC<HelpAndTrainingModalProps> = ({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar dúvida (ex.: trava, devolução, Pix, mês fechado, atalho)..."
+                  placeholder="Buscar dúvida (ex.: patrimônio, etiqueta, trava, devolução, Pix, atalho)..."
                   className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.78rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
                 />
               </div>

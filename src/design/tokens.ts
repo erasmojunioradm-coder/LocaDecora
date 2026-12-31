@@ -11,6 +11,7 @@ import {
   Heart,
   Home,
   Image,
+  Landmark,
   MessageCircle,
   Package,
   Percent,
@@ -44,6 +45,7 @@ export type NavRouteId =
   | 'checklists'
   | 'logistica'
   | 'estoque'
+  | 'patrimonio'
   | 'compras'
   | 'produtos'
   | 'kits'
@@ -256,6 +258,19 @@ export const NAV_ITEMS: NavItemDef[] = [
       { col1: 'Cadeira Tiffany Branca', col2: '160 un', col3: '72 un', col4: '88 un' },
       { col1: 'Mesa Redonda 1,80m', col2: '40 un', col3: '18 un', col4: '22 un' },
       { col1: 'Sousplat Dourado', col2: '240 un', col3: '90 un', col4: '150 un' },
+    ],
+  },
+  {
+    id: 'patrimonio',
+    label: 'Patrimônio',
+    icon: Landmark,
+    description: 'Valor patrimonial do acervo (custo e reposição), etiquetas por peça (QR / EAN-13), ROI e histórico de avarias.',
+    tabs: ['Resumo patrimonial', 'Etiquetas e peças', 'Avarias e baixas'],
+    columnsHint: ['Patrimônio', 'Produto', 'Custo / Reposição', 'Situação'],
+    sampleRows: [
+      { col1: 'CAD-001-01', col2: 'Cadeira Tiffany Branca', col3: 'R$ 145,00', col4: 'Disponível' },
+      { col1: 'MES-004-01', col2: 'Mesa Redonda 1,80m', col3: 'R$ 420,00', col4: 'Em locação' },
+      { col1: 'SOU-010-01', col2: 'Sousplat Dourado', col3: 'R$ 38,00', col4: 'Disponível' },
     ],
   },
   {

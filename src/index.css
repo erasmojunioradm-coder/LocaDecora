@@ -252,8 +252,8 @@ body,
     padding-bottom: 0.1rem;
   }
   .ld-compact-section {
-    padding-top: 0.3rem;
-    padding-bottom: 0.08rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
   }
   .ld-compact-logo-wrap {
     padding-top: 0.15rem;
@@ -491,7 +491,7 @@ body,
   margin: 3mm;
 }
 
-/* Crisp printing across views and modals without app chrome or background lists */
+/* Crisp eco-white printing across EVERY view, modal, report, receipt, label and contract */
 @media print {
   *,
   *::before,
@@ -500,6 +500,8 @@ body,
     print-color-adjust: exact !important;
     animation: none !important;
     transition: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
   }
 
   html {
@@ -518,7 +520,71 @@ body,
     min-height: 0 !important;
     overflow: visible !important;
     background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    color: #0F172A !important;
     display: block !important;
+  }
+
+  /* Regra global de economia de tinta: fundo 100% branco (#FFFFFF) em todos os blocos, cabeçalhos, cards e tabelas */
+  .ld-app-main *:not(svg):not(svg *):not(img):not(canvas):not(.ld-print-bar-fill):not(.ld-no-print):not(.ld-no-print *),
+  .ld-print-shell *:not(svg):not(svg *):not(img):not(canvas):not(.ld-print-bar-fill):not(.ld-no-print):not(.ld-no-print *) {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+  }
+
+  /* Preserva legibilidade de barras gráficas monocromáticas no modo impressão de Relatórios */
+  .ld-print-bar-track {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+  }
+  .ld-print-bar-fill {
+    background: #1E293B !important;
+    background-color: #1E293B !important;
+    background-image: none !important;
+  }
+
+  /* Elimina cortes verticais/horizontais e alturas fixas em textos, títulos, subtítulos e contêineres */
+  .ld-app-main .truncate,
+  .ld-print-shell .truncate,
+  .ld-app-main .ld-print-wrap,
+  .ld-print-shell .ld-print-wrap,
+  .ld-app-main .ld-report-print-nowrap-off,
+  .ld-print-shell .ld-report-print-nowrap-off {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    line-height: 1.4 !important;
+  }
+
+  .ld-app-main h1,
+  .ld-app-main h2,
+  .ld-app-main h3,
+  .ld-app-main h4,
+  .ld-app-main p,
+  .ld-print-shell h1,
+  .ld-print-shell h2,
+  .ld-print-shell h3,
+  .ld-print-shell h4,
+  .ld-print-shell p {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    height: auto !important;
+    max-height: none !important;
+    line-height: 1.4 !important;
+  }
+
+  .ld-app-main .sticky,
+  .ld-print-shell .sticky,
+  .ld-app-main thead,
+  .ld-print-shell thead {
+    position: static !important;
   }
 
   body[data-ld-print-mode='a4-landscape'] .ld-print-shell,
@@ -554,7 +620,7 @@ body,
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
-    background: transparent !important;
+    background: #FFFFFF !important;
     border: none !important;
     box-shadow: none !important;
     display: block !important;
@@ -564,7 +630,7 @@ body,
     position: static !important;
     inset: auto !important;
     padding: 0 !important;
-    background: transparent !important;
+    background: #FFFFFF !important;
     backdrop-filter: none !important;
     display: block !important;
   }
@@ -587,6 +653,7 @@ body,
   .ld-print-document {
     overflow: visible !important;
     padding: 0 !important;
+    background: #FFFFFF !important;
   }
   .ld-print-page {
     border: none !important;
@@ -597,12 +664,23 @@ body,
     margin: 0 !important;
     padding: 4mm 2mm !important;
     background: #FFFFFF !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
   }
   .ld-print-page:last-child {
     page-break-after: auto;
     break-after: auto;
   }
-  .ld-print-expand {
+  .ld-print-expand,
+  .ld-app-main .overflow-hidden,
+  .ld-app-main .overflow-auto,
+  .ld-app-main .overflow-x-auto,
+  .ld-app-main .overflow-y-auto,
+  .ld-print-shell .overflow-hidden,
+  .ld-print-shell .overflow-auto,
+  .ld-print-shell .overflow-x-auto,
+  .ld-print-shell .overflow-y-auto {
     height: auto !important;
     max-height: none !important;
     min-height: 0 !important;
@@ -644,15 +722,83 @@ body,
   .ld-print-only-grid {
     display: grid !important;
   }
+
+  /* Ajuste global de todas as tabelas imprimíveis ao A4 */
+  .ld-app-main table,
+  .ld-print-shell table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: 9.5px !important;
+    line-height: 1.35 !important;
+    background: #FFFFFF !important;
+  }
+  .ld-app-main thead,
+  .ld-print-shell thead {
+    display: table-header-group !important;
+  }
+  .ld-app-main tfoot,
+  .ld-print-shell tfoot {
+    display: table-row-group !important;
+  }
+  .ld-app-main th,
+  .ld-app-main td,
+  .ld-print-shell th,
+  .ld-print-shell td {
+    padding: 5px 6px !important;
+    vertical-align: top !important;
+    border-color: #CBD5E1 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    overflow: visible !important;
+  }
+  .ld-app-main tbody tr:nth-child(even),
+  .ld-app-main tbody tr:nth-child(odd),
+  .ld-print-shell tbody tr:nth-child(even),
+  .ld-print-shell tbody tr:nth-child(odd) {
+    background: #FFFFFF !important;
+  }
+
+  /* Sem quebra de linha em valores monetários, datas, códigos, quantidades e porcentagens */
+  .ld-app-main th.text-right,
+  .ld-app-main td.text-right,
+  .ld-print-shell th.text-right,
+  .ld-print-shell td.text-right,
+  .ld-app-main .ld-print-nowrap,
+  .ld-print-shell .ld-print-nowrap,
+  .ld-app-main .ld-tabular:not(.break-all):not(.ld-print-wrap),
+  .ld-print-shell .ld-tabular:not(.break-all):not(.ld-print-wrap),
+  .ld-app-main .tabular-nums:not(.break-all):not(.ld-print-wrap),
+  .ld-print-shell .tabular-nums:not(.break-all):not(.ld-print-wrap),
+  .ld-app-main .font-mono:not(.break-all):not(.ld-print-thermal):not(.ld-print-wrap),
+  .ld-print-shell .font-mono:not(.break-all):not(.ld-print-thermal):not(.ld-print-wrap) {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  .ld-app-main .break-all,
+  .ld-print-shell .break-all {
+    white-space: normal !important;
+    word-break: break-all !important;
+  }
+
   .ld-print-keep,
+  .ld-card,
+  .ld-report-print-card,
   tr,
-  section {
-    break-inside: avoid;
-    page-break-inside: avoid;
+  section,
+  article {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
   thead {
     display: table-header-group;
   }
+
   body[data-ld-print-mode='thermal-80mm'] .ld-print-shell > div {
     padding: 0 !important;
   }
@@ -675,15 +821,32 @@ body,
     gap: 4mm !important;
     overflow: visible !important;
   }
-  .ld-print-labels-grid > div {
-    break-inside: avoid;
-    page-break-inside: avoid;
+  .ld-print-labels-compact {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 3mm !important;
+    overflow: visible !important;
+  }
+  .ld-print-labels-thermal {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3mm !important;
+    overflow: visible !important;
+  }
+  .ld-print-labels-grid > div,
+  .ld-print-labels-compact > div,
+  .ld-print-labels-thermal > div {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
     background: #FFFFFF !important;
-    border: 1px dashed #64748B !important;
+    border: 1px dashed #94A3B8 !important;
     padding: 8px 10px !important;
     flex-wrap: wrap !important;
     align-items: flex-start !important;
     overflow: visible !important;
+  }
+  .ld-print-labels-compact > div {
+    padding: 6px 7px !important;
   }
   .ld-print-hide-modal-head {
     display: none !important;
@@ -716,8 +879,8 @@ body,
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
   .ld-report-print-root .ld-report-print-stack {
     display: flex !important;
@@ -752,6 +915,11 @@ body,
     padding: 5px 6px !important;
     vertical-align: top !important;
   }
+  .ld-report-print-root .ld-report-print-table th.ld-print-nowrap,
+  .ld-report-print-root .ld-report-print-table td.ld-print-nowrap {
+    white-space: nowrap !important;
+    word-break: normal !important;
+  }
   .ld-report-print-root .ld-report-print-kpis {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -768,16 +936,17 @@ body,
   }
   .ld-report-print-root .ld-report-print-footer {
     margin-top: 10px !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
 
-/* Regras equivalentes para geração direta de PDF no navegador (sem depender do diálogo de impressão) */
+/* Regras IDÊNTICAS para geração direta de PDF no navegador ("Baixar PDF") */
 html:has(body[data-ld-pdf-capture='1']) {
   font-size: 13.5px !important;
   height: auto !important;
   overflow: visible !important;
+  background: #FFFFFF !important;
 }
 
 body[data-ld-pdf-capture='1'],
@@ -790,6 +959,37 @@ body[data-ld-pdf-capture='1'] .ld-app-main {
   min-height: 0 !important;
   overflow: visible !important;
   background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #0F172A !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target *,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target *::before,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target *::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* Fundo 100% branco e bordas sutis em toda captura de PDF no navegador */
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target *:not(svg):not(svg *):not(img):not(canvas):not(.ld-print-bar-fill):not(.ld-no-print):not(.ld-no-print *) {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .ld-print-bar-track {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+}
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .ld-print-bar-fill {
+  background: #1E293B !important;
+  background-color: #1E293B !important;
+  background-image: none !important;
 }
 
 body[data-ld-pdf-capture='1'] .ld-no-print {
@@ -840,12 +1040,38 @@ body[data-ld-pdf-capture='1'][data-ld-print-mode='thermal-80mm'] .ld-print-shell
 }
 
 body[data-ld-pdf-capture='1'] .ld-print-expand,
-body[data-ld-pdf-capture='1'] .ld-print-document {
+body[data-ld-pdf-capture='1'] .ld-print-document,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .overflow-hidden,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .overflow-auto,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .overflow-x-auto,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .overflow-y-auto {
   height: auto !important;
   max-height: none !important;
   min-height: 0 !important;
   overflow: visible !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-print-document {
   padding: 0 !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .truncate,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target h1,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target h2,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target h3,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target h4,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target p {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  height: auto !important;
+  max-height: none !important;
+  line-height: 1.4 !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .sticky,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target thead {
+  position: static !important;
 }
 
 body[data-ld-pdf-capture='1'] .ld-print-page {
@@ -857,6 +1083,9 @@ body[data-ld-pdf-capture='1'] .ld-print-page {
   margin: 0 !important;
   padding: 16px 18px !important;
   background: #FFFFFF !important;
+  overflow: visible !important;
+  height: auto !important;
+  max-height: none !important;
 }
 
 body[data-ld-pdf-capture='1'] .ld-print-col-full {
@@ -898,6 +1127,58 @@ body[data-ld-pdf-capture='1'] .ld-print-grid {
   overflow: visible !important;
 }
 
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target table {
+  width: 100% !important;
+  max-width: 100% !important;
+  border-collapse: collapse !important;
+  table-layout: auto !important;
+  font-size: 9.5px !important;
+  line-height: 1.35 !important;
+  background: #FFFFFF !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target th,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target td {
+  padding: 5px 6px !important;
+  vertical-align: top !important;
+  border-color: #CBD5E1 !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  overflow: visible !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target tbody tr:nth-child(even),
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target tbody tr:nth-child(odd) {
+  background: #FFFFFF !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target thead {
+  display: table-header-group !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target tfoot {
+  display: table-row-group !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target th.text-right,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target td.text-right,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .ld-print-nowrap,
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .ld-tabular:not(.break-all):not(.ld-print-wrap),
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .tabular-nums:not(.break-all):not(.ld-print-wrap),
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .font-mono:not(.break-all):not(.ld-print-thermal):not(.ld-print-wrap) {
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-pdf-capture-target .break-all {
+  white-space: normal !important;
+  word-break: break-all !important;
+}
+
 body[data-ld-pdf-capture='1'] .ld-print-thermal {
   width: 100% !important;
   max-width: 100% !important;
@@ -919,13 +1200,33 @@ body[data-ld-pdf-capture='1'] .ld-print-labels-grid {
   overflow: visible !important;
 }
 
-body[data-ld-pdf-capture='1'] .ld-print-labels-grid > div {
+body[data-ld-pdf-capture='1'] .ld-print-labels-compact {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+  overflow: visible !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-print-labels-thermal {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overflow: visible !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-print-labels-grid > div,
+body[data-ld-pdf-capture='1'] .ld-print-labels-compact > div,
+body[data-ld-pdf-capture='1'] .ld-print-labels-thermal > div {
   background: #FFFFFF !important;
-  border: 1px dashed #64748B !important;
+  border: 1px dashed #94A3B8 !important;
   padding: 8px 10px !important;
   flex-wrap: wrap !important;
   align-items: flex-start !important;
   overflow: visible !important;
+}
+
+body[data-ld-pdf-capture='1'] .ld-print-labels-compact > div {
+  padding: 6px 7px !important;
 }
 
 body[data-ld-pdf-capture='1'] .ld-report-print-root {
@@ -989,6 +1290,12 @@ body[data-ld-pdf-capture='1'] .ld-report-print-root .ld-report-print-table td {
   vertical-align: top !important;
 }
 
+body[data-ld-pdf-capture='1'] .ld-report-print-root .ld-report-print-table th.ld-print-nowrap,
+body[data-ld-pdf-capture='1'] .ld-report-print-root .ld-report-print-table td.ld-print-nowrap {
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
 body[data-ld-pdf-capture='1'] .ld-report-print-root .ld-report-print-kpis {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -1008,5 +1315,6 @@ body[data-ld-pdf-capture='1'] .ld-report-print-root .ld-report-print-nowrap-off 
 body[data-ld-pdf-capture='1'] .ld-report-print-root .ld-report-print-footer {
   margin-top: 10px !important;
 }
+
 
 

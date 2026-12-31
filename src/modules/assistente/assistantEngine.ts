@@ -6,6 +6,7 @@ import type { Customer } from '../clientes/types';
 import type { PayableItem, ReceivableItem } from '../financeiro/types';
 import type { RentalContract } from '../locacao/types';
 import type { QuoteRecord } from '../orcamentos/types';
+import type { InternalPatrimonyAsset } from '../patrimonio/internalAssetsStore';
 import type {
   AbcCatalogSummary,
   AssistantActionItem,
@@ -43,6 +44,7 @@ export interface AssistantEngineInput {
   manualReceivables?: ReceivableItem[];
   payables?: PayableItem[];
   closedCompetencias?: string[];
+  internalAssets?: InternalPatrimonyAsset[];
 }
 
 function getMonthNumber(localDate: string): number {
@@ -458,6 +460,42 @@ export function answerOfflineQuestion(
           : ['Todas as devoluções previstas estão dentro do prazo.'],
       suggestedRoute: 'locacao',
       suggestedRouteLabel: 'Ver Locações',
+    };
+  }
+
+  if (
+    norm.includes('patrimon') ||
+    norm.includes('imobiliz') ||
+    norm.includes('deprec') ||
+    norm.includes('bem interno') ||
+    norm.includes('bens interno') ||
+    norm.includes('etiquet') ||
+    norm.includes('laudo') ||
+    norm.includes('seguro')
+  ) {
+    const rentalItems = input.products.filter((p) => !p.excluidoEm && p.tipo !== 'servico');
+    const totalAcervoRep = rentalItems.reduce(
+      (sum, p) => sum + Math.max(0, p.valorReposicaoCents) * Math.max(0, p.estoqueTotal),
+      0
+    );
+    const taggedCount = rentalItems.reduce((sum, p) => sum + p.unidades.length, 0);
+    const internalList = (input.internalAssets ?? []).filter(
+      (a) => a.status === 'ativo' || a.status === 'manutencao'
+    );
+    const totalInternalPurchase = internalList.reduce(
+      (sum, a) => sum + Math.max(0, a.valorCompraCents),
+      0
+    );
+    return {
+      question: q,
+      headline: `Acervo avaliado em ${formatBRL(totalAcervoRep)} (reposição) + ${internalList.length} bem(ns) interno(s) ativo(s)`,
+      details: [
+        `${taggedCount} etiqueta(s) QR/EAN-13 gerada(s) em ${rentalItems.length} item(ns) do catálogo.`,
+        `Bens de uso interno ativos/em manutenção: ${formatBRL(totalInternalPurchase)} em valor de aquisição.`,
+        'Consulte o Balanço Patrimonial, depreciação e Laudo Oficial em PDF no módulo Patrimônio.',
+      ],
+      suggestedRoute: 'patrimonio',
+      suggestedRouteLabel: 'Abrir Patrimônio',
     };
   }
 

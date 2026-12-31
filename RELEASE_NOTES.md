@@ -1,13 +1,15 @@
-# Notas da Versão — LocaDecora Er. Jr v1.0.6
+# Notas da Versão — LocaDecora Er. Jr v1.0.7
 
-> **Versão atual v1.0.6:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
+> **Versão atual v1.0.7:** atualização sincronizada do **LocaDecora Er. Jr**, gratuito e licenciado sob **MIT** (fornecido *"no estado em que está"*, sem garantia).
 
-## Novidades da v1.0.6
-- **Download direto de PDF no navegador:** o botão **Baixar PDF** agora gera e baixa o arquivo `.pdf` diretamente também quando usado no navegador (sem depender do aplicativo desktop ou de bloqueios do sistema), mantendo a exportação vetorial nativa no computador.
-- **Relatórios e Decisões imprimíveis sem cortes:** todos os relatórios (Executivo, Comercial, Financeiro, Estoque & Patrimônio e Operação) foram reorganizados para impressão e PDF em folha A4 com cabeçalho da empresa, logo, barras/gráficos visíveis, tabelas sem textos cortados e rodapé institucional.
-- **Contratos A4 organizados e fáceis de ler:** as páginas do contrato de locação receberam paginação equilibrada (quadro resumo inicial + cláusulas bem distribuídas sem cortes no meio da página), anexos A–D sem marcadores duplicados, bloco de assinaturas e selo SHA-256 com margens corrigidas.
-- **Padronização geral de impressos, recibos e etiquetas:** ajustes de alinhamento e quebra de linha na folha executiva de metas/inadimplência (com botões **Baixar PDF** e **Imprimir**), recibos térmicos 80mm e A4, etiquetas patrimoniais, romaneios, termos de devolução, agenda e resumo operacional.
-- **Alinhamento de versão e testes:** `package.json`, `CHANGELOG.md`, `SECURITY.md` e suíte automatizada sincronizados na versão `1.0.6`.
+## Novidades da v1.0.7
+- **Menu lateral mais organizado:** seções recolhíveis (acordeão inteligente) sem excesso de rolagem e títulos mais destacados para facilitar o dia a dia.
+- **Patrimônio totalmente integrado:** novos recursos de Patrimônio conectados à limpeza de demonstração, consulta rápida, busca, ajuda e assistente offline.
+- **Impressão e PDF 100% fundo branco:** todos os relatórios, contratos, comprovantes, recibos e etiquetas foram padronizados com economia de tinta, sem textos cortados, sem quebras em valores/datas e sem cortes de linha entre páginas.
+- **Vitrine Online e Orçamentos turbinados:** busca, filtros, ações em lote e checklist de qualidade no Editor; filtro por data do evento no catálogo; importação de pedidos do WhatsApp diretamente em **Orçamentos**; banner próprio, cores da marca, região atendida, depoimentos de clientes satisfeitos (anonimizados) e **Catálogo em PDF**.
+- **Correção no botão "Baixar PDF" e na limpeza de demonstração:** corrigido o travamento em **"Gerando..."** ao baixar o catálogo em PDF no navegador e revisada a limpeza de demonstração para zerar também dados residuais da Vitrine preservando suas personalizações e dados reais.
+- **Alinhamento de versão e testes:** `package.json`, `CHANGELOG.md`, `SECURITY.md` e suíte automatizada sincronizados na versão `1.0.7`.
+
 
 ## O que está incluído
 - **Gestão local completa:** acervo e kits com disponibilidade por data, clientes, orçamentos, contratos com modelos de partida, agenda, checklists, financeiro, PDV, salão 2D, vitrine e assistente offline.

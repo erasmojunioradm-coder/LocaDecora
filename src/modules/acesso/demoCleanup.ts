@@ -8,7 +8,7 @@
  *
  * Preserva integralmente:
  * - orçamentos, vendas/caixa do PDV, financeiro, compras, logística, checklists,
- *   fechamentos contábeis, fidelização, logs de cobrança e histórico de WhatsApp reais;
+ *   patrimônio real, fechamentos contábeis, fidelização, logs de cobrança e histórico de WhatsApp reais;
  * - modelos de contrato, dados da empresa, regras da locação e usuário administrador atual.
  */
 import { STORAGE_KEYS } from '../../config/storageKeys';
@@ -23,6 +23,7 @@ import { useQuotesStore } from '../orcamentos/quotesStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { useOperationStore } from '../operacao/operationStore';
 import { useStockStore } from '../estoque/stockStore';
+import { usePatrimonyAssetsStore } from '../patrimonio/internalAssetsStore';
 import { useWhatsAppStore } from '../whatsapp/whatsappStore';
 import { useLogisticsStore, LOGISTICS_STORAGE_KEY } from '../logistica/logisticsStore';
 import { useAgendaStore } from '../agenda/agendaStore';
@@ -115,6 +116,7 @@ export interface DemoCleanupPreview {
   calculadora?: number;
   vitrine?: number;
   estoque: number;
+  patrimonio?: number;
   operacao: number;
   whatsapp: number;
   agenda: number;
@@ -139,6 +141,7 @@ export interface PurgeResult {
   locaisEventoRemovidos?: number;
   veiculosRemovidos?: number;
   estoqueRemovidos: number;
+  patrimonioRemovidos?: number;
   whatsappRemovidos: number;
   agendaRemovidos: number;
   calculadoraRemovidos?: number;
@@ -298,6 +301,9 @@ function computeDemoPartitions() {
   );
   const realLocations = stockStore.locations.filter((l) => !isDemoByIdOrFlag(l, DEMO_LOCATION_IDS));
 
+  const patrimonyStore = usePatrimonyAssetsStore.getState();
+  const realInternalAssets = patrimonyStore.assets.filter((a) => a.demonstracao !== true);
+
   const logisticsStore = useLogisticsStore.getState();
   const realVehicles = logisticsStore.vehicles.filter(
     (v) => !isDemoByIdOrFlag(v, DEMO_LOGISTICS_VEHICLE_IDS)
@@ -437,7 +443,11 @@ function computeDemoPartitions() {
 
   const vitrineStore = useVitrineStore.getState();
   const isDemoVitrinePhone = vitrineStore.config.whatsappNumber === '5511900000000';
+  const isDemoVitrineUrl = vitrineStore.config.publishedUrl === 'https://sua-vitrine.example';
   const cleanedVitrineWhatsapp = isDemoVitrinePhone ? '' : vitrineStore.config.whatsappNumber;
+  const cleanedVitrinePublishedUrl = isDemoVitrineUrl ? '' : vitrineStore.config.publishedUrl;
+  const cleanedVitrinePublishedAt = isDemoVitrineUrl ? null : vitrineStore.config.lastPublishedAt;
+  const cleanedVitrinePublishedHash = isDemoVitrineUrl ? null : vitrineStore.config.lastPublishedHash;
   const nextVitrineProductOverrides: typeof vitrineStore.productOverrides = {};
   let removedVitrineOverridesCount = 0;
   for (const [id, ov] of Object.entries(vitrineStore.productOverrides)) {
@@ -514,6 +524,8 @@ function computeDemoPartitions() {
     nextCollectionLogs,
     removedCollectionLogsCount,
     stockStore,
+    patrimonyStore,
+    realInternalAssets,
     realAllocations,
     realOnStreet,
     realMovements,
@@ -555,7 +567,11 @@ function computeDemoPartitions() {
     realCalculatorSaved,
     vitrineStore,
     isDemoVitrinePhone,
+    isDemoVitrineUrl,
     cleanedVitrineWhatsapp,
+    cleanedVitrinePublishedUrl,
+    cleanedVitrinePublishedAt,
+    cleanedVitrinePublishedHash,
     nextVitrineProductOverrides,
     nextVitrineKitOverrides,
     nextVitrineHiddenCats,
@@ -608,6 +624,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     (p.stockStore.replenishments.length - p.realReplenishments.length) +
     (p.stockStore.thirdPartyItems.length - p.realThirdPartyItems.length);
   const locaisEstoque = p.stockStore.locations.length - p.realLocations.length;
+  const patrimonio = p.patrimonyStore.assets.length - p.realInternalAssets.length;
   const veiculos = p.logisticsStore.vehicles.length - p.realVehicles.length;
   const operacao = p.removedOpCards + p.sanitizedOpCardRefs;
   const etapasOperacao = p.demoDailyStepsCount;
@@ -629,7 +646,10 @@ export function previewDemoCleanup(): DemoCleanupPreview {
   const assistente = p.isDemoWeeklyTarget ? 1 : 0;
   const calculadora = p.calculatorStore.saved.length - p.realCalculatorSaved.length;
   const vitrine =
-    (p.isDemoVitrinePhone ? 1 : 0) + p.removedVitrineOverridesCount + p.removedVitrineHiddenCount;
+    (p.isDemoVitrinePhone ? 1 : 0) +
+    (p.isDemoVitrineUrl ? 1 : 0) +
+    p.removedVitrineOverridesCount +
+    p.removedVitrineHiddenCount;
   const usuarios = p.removableUsersCount;
   const lixeira = p.accessStore.trashItems.length - p.realTrash.length;
 
@@ -651,6 +671,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     { label: 'Meta padrão fictícia / logs de cobrança demo', count: metasFinanceiras },
     { label: 'Registros de estoque de exemplo', count: estoque },
     { label: 'Locais de depósito de exemplo', count: locaisEstoque },
+    { label: 'Bens internos de exemplo (Patrimônio)', count: patrimonio },
     { label: 'Veículos de frota de exemplo', count: veiculos },
     { label: 'Cartões de operação de locações demo', count: operacao },
     { label: 'Etapas de rotina com dados de exemplo a resetar', count: etapasOperacao },
@@ -686,6 +707,7 @@ export function previewDemoCleanup(): DemoCleanupPreview {
     saldosIniciaisDemo,
     metasFinanceiras,
     estoque,
+    patrimonio,
     locaisEstoque,
     veiculos,
     operacao,
@@ -758,6 +780,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
     locaisEventoRemovidos: preview.locaisEvento,
     veiculosRemovidos: preview.veiculos,
     estoqueRemovidos: preview.estoque,
+    patrimonioRemovidos: preview.patrimonio,
     whatsappRemovidos: preview.whatsapp,
     agendaRemovidos: preview.agenda,
     calculadoraRemovidos: preview.calculadora,
@@ -871,6 +894,14 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useStockStore.setState(nextStock);
   writeStorageJson(STORAGE_KEYS.estoque, nextStock);
 
+  // 9b. Patrimônio — remove apenas bens internos marcados explicitamente como demonstracao: true
+  const nextPatrimony = {
+    assets: p.realInternalAssets,
+    seq: p.patrimonyStore.seq,
+  };
+  usePatrimonyAssetsStore.setState(nextPatrimony);
+  writeStorageJson(STORAGE_KEYS.patrimonio, nextPatrimony);
+
   // 10. Operação — limpa etapas diárias com responsáveis/horários fictícios e cartões vinculados a locações demo
   const nextOp = {
     dailySteps: p.cleanedDailySteps,
@@ -966,11 +997,14 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useCalculatorStore.setState(nextCalculator);
   writeStorageJson(CALCULATOR_STORAGE_KEY, nextCalculator);
 
-  // 13h. Vitrine — limpa telefone fictício padrão e overrides de produtos/kits/categorias removidos
+  // 13h. Vitrine — limpa telefone/URL fictícios padrão e overrides de produtos/kits/categorias removidos
   const nextVitrine = {
     config: {
       ...p.vitrineStore.config,
       whatsappNumber: p.cleanedVitrineWhatsapp,
+      publishedUrl: p.cleanedVitrinePublishedUrl,
+      lastPublishedAt: p.cleanedVitrinePublishedAt,
+      lastPublishedHash: p.cleanedVitrinePublishedHash,
     },
     productOverrides: p.nextVitrineProductOverrides,
     kitOverrides: p.nextVitrineKitOverrides,
@@ -978,6 +1012,18 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   };
   useVitrineStore.setState(nextVitrine);
   writeStorageJson(STORAGE_KEYS.vitrine, nextVitrine);
+  try {
+    localStorage.removeItem(STORAGE_KEYS.vitrineCart);
+  } catch {
+    // Sem acesso ao localStorage em modo restrito
+  }
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(STORAGE_KEYS.vitrineOriginIg);
+    }
+  } catch {
+    // Sem acesso ao sessionStorage em modo restrito
+  }
 
   // 14. Usuários de Acesso e Lixeira (mantém usuários reais + administrador atual como permanente)
   const cleanedUsers = p.activeUser
@@ -991,7 +1037,7 @@ export async function purgeAllDemoData(): Promise<PurgeResult> {
   useAccessStore.getState().logAudit(
     'Administração',
     'Limpeza de demonstração',
-    `Backup ${backupRes.record.id}. Removidos: ${result.clientesRemovidos} clientes, ${result.produtosRemovidos} produtos, ${result.locacoesRemovidas} locações, ${result.kitsRemovidos} kits, ${result.orcamentosRemovidos} orçamentos, ${result.financeiroRemovidos} lançamentos financeiros, ${preview.fornecedores ?? 0} fornecedores, ${preview.veiculos ?? 0} veículos e ${preview.locaisEvento ?? 0} locais de eventos de exemplo.`
+    `Backup ${backupRes.record.id}. Removidos: ${result.clientesRemovidos} clientes, ${result.produtosRemovidos} produtos, ${result.locacoesRemovidas} locações, ${result.kitsRemovidos} kits, ${result.orcamentosRemovidos} orçamentos, ${result.financeiroRemovidos} lançamentos financeiros, ${result.patrimonioRemovidos ?? 0} bens de patrimônio, ${preview.fidelizacao ?? 0} registros de fidelização/NPS, ${preview.vitrine ?? 0} itens/ajustes da vitrine, ${preview.fornecedores ?? 0} fornecedores, ${preview.veiculos ?? 0} veículos e ${preview.locaisEvento ?? 0} locais de eventos de exemplo.`
   );
   useAccessStore.getState().persistNow();
 

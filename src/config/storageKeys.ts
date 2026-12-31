@@ -40,6 +40,7 @@ export const STORAGE_KEYS = {
   logistica: `${STORAGE_PREFIX}logistica_v1`,
   operacao: `${STORAGE_PREFIX}operacao_v1`,
   orcamentos: `${STORAGE_PREFIX}orcamentos_v1`,
+  patrimonio: `${STORAGE_PREFIX}patrimonio_v1`,
   pdv: `${STORAGE_PREFIX}pdv_v1`,
   precificacao: `${STORAGE_PREFIX}precificacao_v1`,
   salao2d: `${STORAGE_PREFIX}salao_2d_v1`,

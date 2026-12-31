@@ -288,21 +288,21 @@ export function buildAccountantSummaryHtml(
   const rowsDaily = summary.dailyRevenues
     .map(
       (d) =>
-        `<tr><td>${escapeHtml(d.date)}</td><td>${d.titulosCount}</td><td>${escapeHtml(formatBRL(d.locacoesCents))}</td><td>${escapeHtml(formatBRL(d.pdvCents))}</td><td>${escapeHtml(formatBRL(d.outrosCents))}</td><td><strong>${escapeHtml(formatBRL(d.totalCents))}</strong></td></tr>`
+        `<tr><td class="nowrap">${escapeHtml(d.date)}</td><td class="num">${d.titulosCount}</td><td class="num">${escapeHtml(formatBRL(d.locacoesCents))}</td><td class="num">${escapeHtml(formatBRL(d.pdvCents))}</td><td class="num">${escapeHtml(formatBRL(d.outrosCents))}</td><td class="num"><strong>${escapeHtml(formatBRL(d.totalCents))}</strong></td></tr>`
     )
     .join('');
 
   const rowsMethods = summary.paymentMethods
     .map(
       (m) =>
-        `<tr><td>${escapeHtml(m.methodLabel)}</td><td>${m.titulosCount}</td><td><strong>${escapeHtml(formatBRL(m.totalCents))}</strong></td></tr>`
+        `<tr><td>${escapeHtml(m.methodLabel)}</td><td class="num">${m.titulosCount}</td><td class="num"><strong>${escapeHtml(formatBRL(m.totalCents))}</strong></td></tr>`
     )
     .join('');
 
   const rowsExpenses = summary.expensesByAccount
     .map(
       (e) =>
-        `<tr><td>${escapeHtml(e.accountCode)}</td><td>${escapeHtml(e.accountName)}</td><td>${escapeHtml(e.centroCusto)}</td><td>${escapeHtml(formatBRL(e.totalPrevistoCents))}</td></tr>`
+        `<tr><td class="nowrap">${escapeHtml(e.accountCode)}</td><td>${escapeHtml(e.accountName)}</td><td>${escapeHtml(e.centroCusto)}</td><td class="num">${escapeHtml(formatBRL(e.totalPrevistoCents))}</td></tr>`
     )
     .join('');
 
@@ -312,17 +312,25 @@ export function buildAccountantSummaryHtml(
 <meta charset="UTF-8" />
 <title>Resumo Contábil — ${escapeHtml(summary.monthPrefix)}</title>
 <style>
-  body { font-family: Arial, sans-serif; color: #0E1A3B; padding: 24px; font-size: 12px; }
-  h1 { font-size: 18px; margin: 0 0 4px; color: #163BB8; }
-  h2 { font-size: 13px; margin: 16px 0 6px; border-bottom: 1px solid #DCE3F2; padding-bottom: 4px; }
-  .meta { color: #526082; margin-bottom: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-  .box { border: 1px solid #DCE3F2; border-radius: 8px; padding: 8px 10px; background: #F5F8FE; }
-  .box .lbl { font-size: 10px; color: #526082; text-transform: uppercase; }
-  .box .val { font-size: 14px; font-weight: bold; margin-top: 2px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-  th, td { border: 1px solid #DCE3F2; padding: 5px 7px; text-align: left; }
-  th { background: #F1F5FC; font-size: 11px; }
+  @page { size: A4 portrait; margin: 10mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-family: Inter, Arial, sans-serif; background: #FFFFFF; color: #0F172A; padding: 20px; margin: 0; font-size: 11.5px; line-height: 1.4; }
+  h1 { font-size: 18px; line-height: 1.28; margin: 0 0 4px; color: #0F172A; }
+  h2 { font-size: 12.5px; margin: 14px 0 6px; border-bottom: 1px solid #CBD5E1; padding-bottom: 4px; color: #0F172A; break-after: avoid; page-break-after: avoid; }
+  .meta { color: #334155; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
+  .box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
+  .box .lbl { font-size: 10px; color: #334155; text-transform: uppercase; }
+  .box .val { font-size: 13.5px; font-weight: bold; margin-top: 2px; color: #0F172A; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; background: #FFFFFF; font-size: 11px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; background: #FFFFFF; }
+  th, td { border: 1px solid #CBD5E1; padding: 5px 6px; text-align: left; background: #FFFFFF; color: #0F172A; vertical-align: top; word-break: break-word; }
+  th { font-size: 10px; text-transform: uppercase; color: #334155; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .nowrap { white-space: nowrap; }
+  @media print { body { padding: 0; background: #FFFFFF !important; } }
 </style>
 </head>
 <body>
@@ -336,30 +344,32 @@ export function buildAccountantSummaryHtml(
   </div>
   <h2>DRE Simplificado do Período</h2>
   <table>
-    <tr><th>Linha</th><th>Valor</th></tr>
-    <tr><td>Receita de Locações</td><td>${escapeHtml(formatBRL(summary.dre.receitaLocacoesCents))}</td></tr>
-    <tr><td>Receita PDV</td><td>${escapeHtml(formatBRL(summary.dre.receitaPdvCents))}</td></tr>
-    <tr><td>Outras Receitas</td><td>${escapeHtml(formatBRL(summary.dre.receitaOutrosCents))}</td></tr>
-    <tr><td>Deduções / Estornos</td><td>${escapeHtml(formatBRL(summary.dre.deducoesEstornosCents))}</td></tr>
-    <tr><td>Custos Operacionais</td><td>${escapeHtml(formatBRL(summary.dre.custosOperacionaisCents))}</td></tr>
-    <tr><td>Despesas Administrativas</td><td>${escapeHtml(formatBRL(summary.dre.despesasAdministrativasCents))}</td></tr>
-    <tr><td>Comissões</td><td>${escapeHtml(formatBRL(summary.dre.comissoesCents))}</td></tr>
-    <tr><td><strong>Resultado Líquido (${summary.dre.margemPercent}%)</strong></td><td><strong>${escapeHtml(formatBRL(summary.dre.resultadoLiquidoCents))}</strong></td></tr>
+    <thead><tr><th>Linha</th><th class="num">Valor</th></tr></thead>
+    <tbody>
+      <tr><td>Receita de Locações</td><td class="num">${escapeHtml(formatBRL(summary.dre.receitaLocacoesCents))}</td></tr>
+      <tr><td>Receita PDV</td><td class="num">${escapeHtml(formatBRL(summary.dre.receitaPdvCents))}</td></tr>
+      <tr><td>Outras Receitas</td><td class="num">${escapeHtml(formatBRL(summary.dre.receitaOutrosCents))}</td></tr>
+      <tr><td>Deduções / Estornos</td><td class="num">${escapeHtml(formatBRL(summary.dre.deducoesEstornosCents))}</td></tr>
+      <tr><td>Custos Operacionais</td><td class="num">${escapeHtml(formatBRL(summary.dre.custosOperacionaisCents))}</td></tr>
+      <tr><td>Despesas Administrativas</td><td class="num">${escapeHtml(formatBRL(summary.dre.despesasAdministrativasCents))}</td></tr>
+      <tr><td>Comissões</td><td class="num">${escapeHtml(formatBRL(summary.dre.comissoesCents))}</td></tr>
+      <tr><td><strong>Resultado Líquido (${summary.dre.margemPercent}%)</strong></td><td class="num"><strong>${escapeHtml(formatBRL(summary.dre.resultadoLiquidoCents))}</strong></td></tr>
+    </tbody>
   </table>
   <h2>Recebimentos por Forma de Pagamento</h2>
   <table>
-    <tr><th>Forma de pagamento</th><th>Títulos</th><th>Total</th></tr>
-    ${rowsMethods || '<tr><td colspan="3">Nenhum recebimento no período.</td></tr>'}
+    <thead><tr><th>Forma de pagamento</th><th class="num">Títulos</th><th class="num">Total</th></tr></thead>
+    <tbody>${rowsMethods || '<tr><td colspan="3">Nenhum recebimento no período.</td></tr>'}</tbody>
   </table>
   <h2>Faturamento por Dia</h2>
   <table>
-    <tr><th>Data</th><th>Títulos</th><th>Locações</th><th>PDV</th><th>Outros</th><th>Total Dia</th></tr>
-    ${rowsDaily || '<tr><td colspan="6">Nenhum lançamento pago no período.</td></tr>'}
+    <thead><tr><th class="nowrap">Data</th><th class="num">Títulos</th><th class="num">Locações</th><th class="num">PDV</th><th class="num">Outros</th><th class="num">Total Dia</th></tr></thead>
+    <tbody>${rowsDaily || '<tr><td colspan="6">Nenhum lançamento pago no período.</td></tr>'}</tbody>
   </table>
   <h2>Despesas por Plano de Contas</h2>
   <table>
-    <tr><th>Código</th><th>Conta Contábil</th><th>Centro de Custo</th><th>Total</th></tr>
-    ${rowsExpenses || '<tr><td colspan="4">Nenhuma despesa no período.</td></tr>'}
+    <thead><tr><th class="nowrap">Código</th><th>Conta Contábil</th><th>Centro de Custo</th><th class="num">Total</th></tr></thead>
+    <tbody>${rowsExpenses || '<tr><td colspan="4">Nenhuma despesa no período.</td></tr>'}</tbody>
   </table>
 </body>
 </html>`;

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Copy,
+  Download,
   FileText,
   Plus,
   XCircle,
@@ -25,7 +26,9 @@ import { useAccessStore } from '../acesso/accessStore';
 import { computeSuggestedReturnDate, useSensitivePermission } from '../acesso/permissions';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useCustomersStore } from '../clientes/customersStore';
+import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { validateRentalDates } from '../locacao/rentalsStore';
+import { parseVitrineOrderCode } from '../vitrine/vitrineEngine';
 import { QuotePdfPreviewModal } from './QuotePdfPreviewModal';
 import { isQuoteExpired, QUOTE_STATUS_META, useQuotesStore } from './quotesStore';
 import type { QuoteRecord } from './types';
@@ -45,13 +48,17 @@ export const QuotesView: React.FC<{
   const convertQuoteToRental = useQuotesStore((s) => s.convertQuoteToRental);
 
   const customers = useCustomersStore((s) => s.customers);
+  const quickCreateCustomer = useCustomersStore((s) => s.quickCreateCustomer);
   const catalog = useCatalogStore((s) => s.items).filter((i) => !i.excluidoEm && i.tipo !== 'servico');
+  const kits = useKitsGalleryStore((s) => s.kits);
   const rentalRules = useAccessStore((s) => s.rentalRules);
 
   const [tab, setTab] = useState('Todos');
   const [pdfQuote, setPdfQuote] = useState<QuoteRecord | null>(null);
   const [conflictModal, setConflictModal] = useState<{ quote: QuoteRecord; error: string } | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
 
   const canAlterReturnDate = useSensitivePermission('alterarDevolucaoSugerida');
 
@@ -90,6 +97,94 @@ export const QuotesView: React.FC<{
     if (tab === 'Aprovados') return quotes.filter((q) => q.status === 'aprovado' || q.status === 'convertido');
     return quotes;
   }, [quotes, tab]);
+
+  const parsedImport = useMemo(() => parseVitrineOrderCode(importText), [importText]);
+
+  const handleApplyVitrineImport = () => {
+    if (!parsedImport) {
+      onNotify('Cole um código VIT-PED:... ou a mensagem enviada pela Vitrine.', 'warning');
+      return;
+    }
+
+    // Resolve ou cria cliente rapidamente
+    const phoneDigits = parsedImport.whatsapp.replace(/\D/g, '');
+    const lowerName = parsedImport.nome.trim().toLowerCase();
+    let matchedCustomer = customers.find(
+      (c) =>
+        (phoneDigits.length >= 8 && c.telefone.replace(/\D/g, '').includes(phoneDigits)) ||
+        (lowerName && c.nome.trim().toLowerCase() === lowerName)
+    );
+    if (!matchedCustomer && parsedImport.nome.trim()) {
+      matchedCustomer = quickCreateCustomer(
+        parsedImport.nome.trim(),
+        parsedImport.whatsapp.trim() || '(00) 00000-0000'
+      );
+    }
+    if (matchedCustomer) {
+      setClienteId(matchedCustomer.id);
+    }
+
+    if (parsedImport.cidadeBairro) {
+      setLocalEvento(parsedImport.cidadeBairro);
+    }
+    const nextEvento = parsedImport.dataEvento || dataEvento;
+    const nextRetirada = parsedImport.dataRetirada || parsedImport.dataEvento || dataRetirada;
+    if (parsedImport.dataEvento) setDataEvento(parsedImport.dataEvento);
+    if (nextRetirada) setDataRetirada(nextRetirada);
+    const suggestedDev = computeSuggestedReturnDate(nextRetirada, nextEvento, rentalRules);
+    if (suggestedDev) setDataDevolucao(suggestedDev);
+
+    // Mapeia itens da Vitrine para o catálogo real (produtos ou componentes de kit)
+    const nextRows: Array<{ id: string; productId: string; quantidade: number }> = [];
+    for (const item of parsedImport.items) {
+      if (item.kind === 'kit') {
+        const kit = kits.find(
+          (k) =>
+            k.id === item.id ||
+            k.nome.trim().toLowerCase() === item.nome.trim().toLowerCase()
+        );
+        if (kit) {
+          for (const kItem of kit.itens) {
+            if (catalog.some((p) => p.id === kItem.productId)) {
+              nextRows.push({
+                id: generateId(),
+                productId: kItem.productId,
+                quantidade: Math.max(1, kItem.quantidade * item.quantidade),
+              });
+            }
+          }
+          continue;
+        }
+      }
+      const prod = catalog.find(
+        (p) =>
+          (item.id && p.id === item.id) ||
+          p.nome.trim().toLowerCase() === item.nome.trim().toLowerCase() ||
+          p.nome.trim().toLowerCase().includes(item.nome.trim().toLowerCase())
+      );
+      if (prod) {
+        nextRows.push({
+          id: generateId(),
+          productId: prod.id,
+          quantidade: Math.max(1, item.quantidade),
+        });
+      }
+    }
+
+    if (nextRows.length > 0) {
+      setQuoteItems(nextRows);
+    }
+    setEventoTipo(parsedImport.fromInstagram ? 'Pedido via Instagram' : 'Pedido Vitrine Online');
+    setImportOpen(false);
+    setImportText('');
+    setTab('Novo orçamento');
+    onNotify(
+      nextRows.length > 0
+        ? `Pedido importado com ${nextRows.length} item(ns)! Revise e salve o orçamento.`
+        : 'Dados do cliente e datas importados. Confira os itens do catálogo.',
+      nextRows.length > 0 ? 'success' : 'info'
+    );
+  };
 
   const handleCreate = () => {
     const cli = customers.find((c) => c.id === clienteId) ?? customers[0];
@@ -177,6 +272,17 @@ export const QuotesView: React.FC<{
             <p className="text-[0.62rem] text-[#526082] uppercase font-bold">Conversão</p>
             <p className="text-[0.86rem] font-extrabold text-[#15803D] ld-tabular">{kpis.convRate}%</p>
           </UiCard>
+          <UiButton
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setImportText('');
+              setImportOpen(true);
+            }}
+          >
+            <Download className="w-3.5 h-3.5" />
+            Importar da Vitrine
+          </UiButton>
           <UiButton size="sm" variant="gold" onClick={() => setTab('Novo orçamento')}>
             <Plus className="w-3.5 h-3.5" />
             Novo orçamento
@@ -462,6 +568,77 @@ export const QuotesView: React.FC<{
             </div>
           </div>
         )}
+      </UiModal>
+      <UiModal
+        open={importOpen}
+        title="Importar pedido da Vitrine Online"
+        subtitle="Cole o código VIT-PED:... ou a mensagem completa recebida pelo WhatsApp."
+        onClose={() => setImportOpen(false)}
+        maxWidthClass="max-w-[36rem]"
+      >
+        <div className="space-y-3 text-[0.78rem]">
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold text-[#2E3D66]">
+              Código ou mensagem do WhatsApp
+            </span>
+            <textarea
+              rows={5}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder="Cole aqui o texto recebido no WhatsApp ou o código VIT-PED:..."
+              className="w-full rounded-xl border border-[#CED8EC] bg-[#F5F8FE] px-3 py-2 text-[0.78rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
+            />
+          </label>
+
+          {importText.trim() && (
+            <div
+              className={`p-3 rounded-xl border ${
+                parsedImport
+                  ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                  : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+              }`}
+            >
+              {parsedImport ? (
+                <div className="space-y-1">
+                  <p className="font-bold">
+                    Pedido reconhecido: {parsedImport.items.length} item(ns)
+                  </p>
+                  <p className="text-[0.73rem]">
+                    Cliente: {parsedImport.nome || '(não informado)'} · WhatsApp:{' '}
+                    {parsedImport.whatsapp || '(não informado)'}
+                    {parsedImport.dataEvento ? ` · Evento: ${parsedImport.dataEvento}` : ''}
+                  </p>
+                  <ul className="list-disc pl-4 text-[0.72rem]">
+                    {parsedImport.items.slice(0, 6).map((it, idx) => (
+                      <li key={idx}>
+                        {it.quantidade}x {it.nome}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p>
+                  Não foi possível identificar itens neste texto. Cole o código{' '}
+                  <strong>VIT-PED:...</strong> ou a mensagem completa enviada pela Vitrine.
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <UiButton variant="secondary" size="sm" onClick={() => setImportOpen(false)}>
+              Cancelar
+            </UiButton>
+            <UiButton
+              variant="gold"
+              size="sm"
+              disabled={!parsedImport}
+              onClick={handleApplyVitrineImport}
+            >
+              Preencher orçamento
+            </UiButton>
+          </div>
+        </div>
       </UiModal>
     </div>
   );

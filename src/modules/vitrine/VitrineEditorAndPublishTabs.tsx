@@ -10,12 +10,16 @@ import {
   Eye,
   EyeOff,
   FileArchive,
+  FileDown,
   Globe,
   Instagram,
   Plus,
+  Printer,
   QrCode,
+  Search,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import {
   UiButton,
@@ -26,6 +30,11 @@ import {
   requestConfirmDelete,
 } from '../../shared/ui';
 import { formatBRL } from '../../shared/utils/money';
+import {
+  exportHtmlDocumentAsPdf,
+  formatPdfExportFeedback,
+  printHtmlDocument,
+} from '../../shared/utils/printDocument';
 import type { CatalogCategory, CatalogItem } from '../catalogo/types';
 import type { ThemeKit } from '../kits_galeria/types';
 import { triggerFileDownload } from '../relatorios/exportHelpers';
@@ -39,12 +48,63 @@ import type {
 import {
   buildInstagramCaption,
   buildOpenGraphSvg1200x630,
+  buildVitrineCatalogPdfHtml,
   buildVitrineZipArchive,
+  computeVitrineQualityReport,
   formatPublicPrice,
 } from './vitrineEngine';
 import { useVitrineStore, VITRINE_MEDIA_ASSETS } from './vitrineStore';
 
 const ITEMS_PER_PAGE = 5;
+
+type ProductEditorFilter =
+  | 'todos'
+  | 'visiveis'
+  | 'ocultos'
+  | 'destaque'
+  | 'novidade'
+  | 'sem_foto'
+  | 'sem_descricao'
+  | 'sem_medidas'
+  | 'preco_zerado';
+
+function compressBannerImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (!dataUrl.startsWith('data:image/')) {
+        reject(new Error('Selecione uma imagem válida (JPG, PNG ou WebP).'));
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const maxW = 1440;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch {
+          resolve(dataUrl);
+        }
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const PRICE_MODE_OPTIONS: Array<{ value: VitrinePriceMode; label: string }> = [
   { value: 'exibir', label: 'Mostrar valor' },
@@ -67,6 +127,7 @@ export const VitrineEditorTab: React.FC<{
     hiddenCategoryIds,
     updateConfig,
     setProductOverride,
+    setProductsBatchOverride,
     setKitOverride,
     toggleCategoryVisibility,
     addFaq,
@@ -75,6 +136,9 @@ export const VitrineEditorTab: React.FC<{
 
   const [subMode, setSubMode] = useState<'produtos' | 'kits' | 'textos' | 'faq'>('produtos');
   const [page, setPage] = useState(1);
+  const [productQuery, setProductQuery] = useState('');
+  const [productCategoryFilter, setProductCategoryFilter] = useState('todas');
+  const [productStatusFilter, setProductStatusFilter] = useState<ProductEditorFilter>('todos');
   const [newFaqQ, setNewFaqQ] = useState('');
   const [newFaqA, setNewFaqA] = useState('');
 
@@ -83,14 +147,58 @@ export const VitrineEditorTab: React.FC<{
     [products]
   );
 
+  const qualityReport = useMemo(
+    () => computeVitrineQualityReport(products, productOverrides, hiddenCategoryIds),
+    [products, productOverrides, hiddenCategoryIds]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = productQuery.trim().toLowerCase();
+    return activeProducts.filter((p) => {
+      if (productCategoryFilter !== 'todas' && p.categoriaId !== productCategoryFilter) {
+        return false;
+      }
+      if (
+        q &&
+        !p.nome.toLowerCase().includes(q) &&
+        !p.codigo.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      const ov = productOverrides[p.id];
+      const isVisible = ov ? ov.visible : true;
+      const priceMode = ov?.priceMode ?? (p.sobConsulta ? 'sob_consulta' : 'exibir');
+      switch (productStatusFilter) {
+        case 'visiveis':
+          return isVisible;
+        case 'ocultos':
+          return !isVisible;
+        case 'destaque':
+          return Boolean(ov?.featured);
+        case 'novidade':
+          return Boolean(ov?.novidade);
+        case 'sem_foto':
+          return !p.fotos || p.fotos.length === 0;
+        case 'sem_descricao':
+          return !p.descricao?.trim();
+        case 'sem_medidas':
+          return !p.medidas?.trim();
+        case 'preco_zerado':
+          return priceMode !== 'sob_consulta' && (p.valorLocacaoCents ?? 0) <= 0;
+        default:
+          return true;
+      }
+    });
+  }, [activeProducts, productCategoryFilter, productQuery, productStatusFilter, productOverrides]);
+
   const rootCats = useMemo(() => categories.filter((c) => !c.paiId), [categories]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil((subMode === 'kits' ? kits.length : activeProducts.length) / ITEMS_PER_PAGE)
+    Math.ceil((subMode === 'kits' ? kits.length : filteredProducts.length) / ITEMS_PER_PAGE)
   );
   const safePage = Math.min(page, totalPages);
-  const visibleProds = activeProducts.slice(
+  const visibleProds = filteredProducts.slice(
     (safePage - 1) * ITEMS_PER_PAGE,
     safePage * ITEMS_PER_PAGE
   );
@@ -161,14 +269,158 @@ export const VitrineEditorTab: React.FC<{
       <UiCard className="col-span-9 min-h-0 flex flex-col p-4 overflow-hidden">
         {subMode === 'produtos' && (
           <>
-            <div className="flex items-center justify-between mb-2 shrink-0">
-              <div>
-                <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
-                  Curadoria de produtos e valores
-                </h2>
-                <p className="text-[0.74rem] text-[#526082]">
-                  Defina o que aparece no site e se exibe valor fixo, “A partir de” ou “Sob consulta”.
-                </p>
+            <div className="flex flex-col gap-2 mb-2 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[0.98rem] font-bold text-[#0E1A3B]">
+                    Curadoria de produtos e valores
+                  </h2>
+                  <p className="text-[0.74rem] text-[#526082]">
+                    Busque, filtre e aplique ações em lote. Defina valor fixo, “A partir de” ou “Sob consulta”.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <UiButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const ids = filteredProducts
+                        .filter((p) => !p.fotos || p.fotos.length === 0)
+                        .map((p) => p.id);
+                      if (ids.length === 0) {
+                        onNotify('Nenhum item sem foto nos resultados filtrados.', 'info');
+                        return;
+                      }
+                      setProductsBatchOverride(ids, { visible: false });
+                      logAudit('Vitrine', 'Ocultou itens sem foto em lote', `${ids.length} produto(s) por ${actorName}`);
+                      onNotify(`${ids.length} produto(s) sem foto ocultado(s) da vitrine.`, 'success');
+                    }}
+                  >
+                    Ocultar sem foto
+                  </UiButton>
+                  <UiButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const ids = filteredProducts.map((p) => p.id);
+                      if (ids.length === 0) return;
+                      setProductsBatchOverride(ids, { priceMode: 'sob_consulta' });
+                      onNotify(`${ids.length} produto(s) filtrado(s) marcados como Sob consulta.`, 'success');
+                    }}
+                  >
+                    Sob consulta (lote)
+                  </UiButton>
+                  <UiButton
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const ids = filteredProducts.map((p) => p.id);
+                      if (ids.length === 0) return;
+                      setProductsBatchOverride(ids, { visible: true });
+                      onNotify(`${ids.length} produto(s) filtrado(s) marcados como Visível.`, 'success');
+                    }}
+                  >
+                    Exibir lote
+                  </UiButton>
+                </div>
+              </div>
+
+              {/* Checklist de qualidade antes de publicar */}
+              <div
+                className={`px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[0.72rem] ${
+                  qualityReport.totalIssues > 0
+                    ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                    : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                }`}
+              >
+                <span className="font-semibold">
+                  {qualityReport.totalIssues > 0
+                    ? `Checklist de qualidade (${qualityReport.checkedCount} visíveis):`
+                    : `Checklist 100% ok nos ${qualityReport.checkedCount} produtos visíveis na vitrine.`}
+                </span>
+                {qualityReport.totalIssues > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {qualityReport.missingPhoto > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { setProductStatusFilter('sem_foto'); setPage(1); }}
+                        className="px-2 py-0.5 rounded-md bg-white border border-[#F59E0B] text-[#92400E] font-semibold cursor-pointer"
+                      >
+                        {qualityReport.missingPhoto} sem foto
+                      </button>
+                    )}
+                    {qualityReport.missingDescription > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { setProductStatusFilter('sem_descricao'); setPage(1); }}
+                        className="px-2 py-0.5 rounded-md bg-white border border-[#F59E0B] text-[#92400E] font-semibold cursor-pointer"
+                      >
+                        {qualityReport.missingDescription} sem descrição
+                      </button>
+                    )}
+                    {qualityReport.missingMeasurements > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { setProductStatusFilter('sem_medidas'); setPage(1); }}
+                        className="px-2 py-0.5 rounded-md bg-white border border-[#F59E0B] text-[#92400E] font-semibold cursor-pointer"
+                      >
+                        {qualityReport.missingMeasurements} sem medidas
+                      </button>
+                    )}
+                    {qualityReport.zeroPrice > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { setProductStatusFilter('preco_zerado'); setPage(1); }}
+                        className="px-2 py-0.5 rounded-md bg-white border border-[#F59E0B] text-[#92400E] font-semibold cursor-pointer"
+                      >
+                        {qualityReport.zeroPrice} preço zerado
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Barra de busca e filtros */}
+              <div className="grid grid-cols-12 gap-2">
+                <div className="col-span-5 relative">
+                  <Search className="w-3.5 h-3.5 text-[#7C88A8] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={productQuery}
+                    onChange={(e) => { setProductQuery(e.target.value); setPage(1); }}
+                    placeholder="Buscar produto por nome ou código..."
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.78rem] text-[#0E1A3B] focus:bg-white focus:border-[#163BB8] focus:outline-none"
+                  />
+                </div>
+                <div className="col-span-3">
+                  <UiSelect
+                    aria-label="Filtrar por categoria"
+                    value={productCategoryFilter}
+                    onChange={(e) => { setProductCategoryFilter(e.target.value); setPage(1); }}
+                    options={[
+                      { value: 'todas', label: 'Todas as categorias' },
+                      ...rootCats.map((c) => ({ value: c.id, label: c.nome })),
+                    ]}
+                  />
+                </div>
+                <div className="col-span-4">
+                  <UiSelect
+                    aria-label="Filtrar por situação na vitrine"
+                    value={productStatusFilter}
+                    onChange={(e) => { setProductStatusFilter(e.target.value as ProductEditorFilter); setPage(1); }}
+                    options={[
+                      { value: 'todos', label: `Todos (${activeProducts.length})` },
+                      { value: 'visiveis', label: 'Somente visíveis' },
+                      { value: 'ocultos', label: 'Somente ocultos' },
+                      { value: 'destaque', label: 'Em destaque' },
+                      { value: 'novidade', label: 'Novidades' },
+                      { value: 'sem_foto', label: 'Sem foto' },
+                      { value: 'sem_descricao', label: 'Sem descrição' },
+                      { value: 'sem_medidas', label: 'Sem medidas' },
+                      { value: 'preco_zerado', label: 'Preço zerado' },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 
@@ -185,62 +437,82 @@ export const VitrineEditorTab: React.FC<{
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5FC]">
-                  {visibleProds.map((p) => {
-                    const ov = productOverrides[p.id] ?? {
-                      visible: true,
-                      featured: false,
-                      novidade: false,
-                      priceMode: p.sobConsulta ? 'sob_consulta' : 'exibir',
-                      order: 99,
-                    };
-                    return (
-                      <tr key={p.id}>
-                        <td className="py-2.5 pr-3 font-semibold text-[#0E1A3B]">{p.nome}</td>
-                        <td className="py-2.5 pr-3 ld-tabular">{formatBRL(p.valorLocacaoCents)}</td>
-                        <td className="py-2.5 pr-3 w-40">
-                          <UiSelect
-                            aria-label={`Preço ${p.nome}`}
-                            value={ov.priceMode}
-                            onChange={(e) =>
-                              setProductOverride(p.id, {
-                                priceMode: e.target.value as VitrinePriceMode,
-                              })
-                            }
-                            options={PRICE_MODE_OPTIONS}
-                          />
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <input
-                            type="checkbox"
-                            checked={ov.featured}
-                            onChange={(e) => setProductOverride(p.id, { featured: e.target.checked })}
-                            className="accent-[#163BB8]"
-                          />
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <input
-                            type="checkbox"
-                            checked={ov.novidade}
-                            onChange={(e) => setProductOverride(p.id, { novidade: e.target.checked })}
-                            className="accent-[#163BB8]"
-                          />
-                        </td>
-                        <td className="py-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setProductOverride(p.id, { visible: !ov.visible })}
-                            className={`px-2.5 py-1 rounded-lg text-[0.72rem] font-semibold cursor-pointer ${
-                              ov.visible
-                                ? 'bg-[#DCFCE7] text-[#15803D]'
-                                : 'bg-[#F3F4F6] text-[#6B7280]'
-                            }`}
-                          >
-                            {ov.visible ? 'Visível' : 'Oculto'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {visibleProds.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-[#7C88A8]">
+                        Nenhum produto encontrado com esses filtros.
+                      </td>
+                    </tr>
+                  ) : (
+                    visibleProds.map((p) => {
+                      const ov = productOverrides[p.id] ?? {
+                        visible: true,
+                        featured: false,
+                        novidade: false,
+                        priceMode: p.sobConsulta ? 'sob_consulta' : 'exibir',
+                        order: 99,
+                      };
+                      const noPhoto = !p.fotos || p.fotos.length === 0;
+                      return (
+                        <tr key={p.id}>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-semibold text-[#0E1A3B]">{p.nome}</div>
+                            <div className="text-[0.68rem] text-[#526082] flex items-center gap-1.5">
+                              <span>{p.codigo}</span>
+                              {noPhoto && (
+                                <span className="text-[#B45309] font-semibold">· Sem foto</span>
+                              )}
+                              {!p.descricao?.trim() && (
+                                <span className="text-[#B45309]">· Sem descrição</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-2.5 pr-3 ld-tabular">{formatBRL(p.valorLocacaoCents)}</td>
+                          <td className="py-2.5 pr-3 w-40">
+                            <UiSelect
+                              aria-label={`Preço ${p.nome}`}
+                              value={ov.priceMode}
+                              onChange={(e) =>
+                                setProductOverride(p.id, {
+                                  priceMode: e.target.value as VitrinePriceMode,
+                                })
+                              }
+                              options={PRICE_MODE_OPTIONS}
+                            />
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <input
+                              type="checkbox"
+                              checked={ov.featured}
+                              onChange={(e) => setProductOverride(p.id, { featured: e.target.checked })}
+                              className="accent-[#163BB8]"
+                            />
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <input
+                              type="checkbox"
+                              checked={ov.novidade}
+                              onChange={(e) => setProductOverride(p.id, { novidade: e.target.checked })}
+                              className="accent-[#163BB8]"
+                            />
+                          </td>
+                          <td className="py-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setProductOverride(p.id, { visible: !ov.visible })}
+                              className={`px-2.5 py-1 rounded-lg text-[0.72rem] font-semibold cursor-pointer ${
+                                ov.visible
+                                  ? 'bg-[#DCFCE7] text-[#15803D]'
+                                  : 'bg-[#F3F4F6] text-[#6B7280]'
+                              }`}
+                            >
+                              {ov.visible ? 'Visível' : 'Oculto'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -249,7 +521,7 @@ export const VitrineEditorTab: React.FC<{
               <UiPagination
                 page={safePage}
                 totalPages={totalPages}
-                totalItems={activeProducts.length}
+                totalItems={filteredProducts.length}
                 onChange={setPage}
               />
             </div>
@@ -360,14 +632,25 @@ export const VitrineEditorTab: React.FC<{
                 onChange={(e) => updateConfig({ bannerTitle: e.target.value })}
               />
               <UiSelect
-                label="Foto do banner inicial"
-                value={config.bannerImageUrl}
-                onChange={(e) => updateConfig({ bannerImageUrl: e.target.value })}
+                label="Foto do banner inicial (ou envie imagem própria abaixo)"
+                value={
+                  Object.values(VITRINE_MEDIA_ASSETS).includes(config.bannerImageUrl as never)
+                    ? config.bannerImageUrl
+                    : '__custom__'
+                }
+                onChange={(e) => {
+                  if (e.target.value !== '__custom__') {
+                    updateConfig({ bannerImageUrl: e.target.value });
+                  }
+                }}
                 options={[
                   { value: VITRINE_MEDIA_ASSETS.heroBanner, label: 'Showroom Principal (16:9)' },
                   { value: VITRINE_MEDIA_ASSETS.themeGold, label: 'Mesa Dourada & Cristal' },
                   { value: VITRINE_MEDIA_ASSETS.themeBoho, label: 'Acervo Rústico & Boho' },
                   { value: VITRINE_MEDIA_ASSETS.galleryParty, label: 'Montagem Casamento Real' },
+                  ...(!Object.values(VITRINE_MEDIA_ASSETS).includes(config.bannerImageUrl as never)
+                    ? [{ value: '__custom__', label: 'Imagem própria enviada' }]
+                    : []),
                 ]}
               />
               <UiInput
@@ -380,7 +663,95 @@ export const VitrineEditorTab: React.FC<{
                 value={config.openingHours}
                 onChange={(e) => updateConfig({ openingHours: e.target.value })}
               />
+              <UiInput
+                label="Região / cidades atendidas"
+                placeholder="Ex.: Campinas, Valinhos, Vinhedo e região"
+                value={config.serviceArea ?? ''}
+                onChange={(e) => updateConfig({ serviceArea: e.target.value })}
+              />
+              <div className="flex flex-col gap-1">
+                <span className="text-[0.76rem] font-semibold text-[#2E3D66]">
+                  Enviar banner próprio (JPG, PNG ou WebP)
+                </span>
+                <label className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-[0.65rem] border border-dashed border-[#163BB8] bg-[#F5F8FE] hover:bg-[#E8EEFC] text-[0.78rem] font-semibold text-[#163BB8] cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Selecionar imagem do computador</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      void compressBannerImageFile(file)
+                        .then((dataUrl) => {
+                          updateConfig({ bannerImageUrl: dataUrl });
+                          onNotify('Banner próprio atualizado na prévia!', 'success');
+                        })
+                        .catch((err) => {
+                          onNotify(
+                            err instanceof Error ? err.message : 'Não foi possível carregar a imagem.',
+                            'warning'
+                          );
+                        });
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="flex items-end gap-3">
+                <label className="flex-1 flex flex-col gap-1">
+                  <span className="text-[0.76rem] font-semibold text-[#2E3D66]">
+                    Cor principal da marca
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={config.primaryColor}
+                      onChange={(e) => updateConfig({ primaryColor: e.target.value })}
+                      className="w-9 h-9 rounded-lg border border-[#CED8EC] cursor-pointer bg-white p-0.5"
+                    />
+                    <input
+                      type="text"
+                      value={config.primaryColor}
+                      onChange={(e) => updateConfig({ primaryColor: e.target.value })}
+                      className="flex-1 rounded-[0.65rem] border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.78rem]"
+                    />
+                  </div>
+                </label>
+                <label className="flex-1 flex flex-col gap-1">
+                  <span className="text-[0.76rem] font-semibold text-[#2E3D66]">
+                    Cor de destaque
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={config.goldColor}
+                      onChange={(e) => updateConfig({ goldColor: e.target.value })}
+                      className="w-9 h-9 rounded-lg border border-[#CED8EC] cursor-pointer bg-white p-0.5"
+                    />
+                    <input
+                      type="text"
+                      value={config.goldColor}
+                      onChange={(e) => updateConfig({ goldColor: e.target.value })}
+                      className="flex-1 rounded-[0.65rem] border border-[#CED8EC] bg-white px-2.5 py-1.5 text-[0.78rem]"
+                    />
+                  </div>
+                </label>
+              </div>
             </div>
+
+            <label className="inline-flex items-center gap-2 text-[0.76rem] text-[#0E1A3B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={config.showTestimonials !== false}
+                onChange={(e) => updateConfig({ showTestimonials: e.target.checked })}
+                className="accent-[#163BB8]"
+              />
+              <span>
+                Exibir avaliações reais aprovadas (notas 9 e 10 com comentário do módulo Fidelização & NPS, apenas primeiro nome)
+              </span>
+            </label>
 
             <label className="flex flex-col gap-1">
               <span className="text-[0.76rem] font-semibold text-[#2E3D66]">
@@ -659,10 +1030,51 @@ export const VitrinePublishTab: React.FC<{
 }> = ({ snapshot, actorName, logAudit, onNotify }) => {
   const { updateConfig, setPublishMethod, markPublished } = useVitrineStore();
   const [linkChecked, setLinkChecked] = useState<'idle' | 'ok'>('idle');
+  const [pdfCategory, setPdfCategory] = useState('todas');
+  const [pdfIncludeKits, setPdfIncludeKits] = useState(true);
+  const [pdfOnlyFeatured, setPdfOnlyFeatured] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const config: VitrineConfig = snapshot.config;
   const hasUnpublishedChanges = config.lastPublishedHash !== snapshot.contentHash;
   const activeUrl = (config.customDomain || config.publishedUrl || 'https://sua-vitrine.example').replace(/\/$/, '');
+
+  const buildPdfTitle = () => {
+    const cat = pdfCategory !== 'todas' ? snapshot.categories.find((c) => c.id === pdfCategory)?.nome : '';
+    return `Catalogo-${config.siteTitle}${cat ? `-${cat}` : pdfOnlyFeatured ? '-Destaques' : ''}`;
+  };
+
+  const handleDownloadCatalogPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const html = buildVitrineCatalogPdfHtml(snapshot, {
+        categoryId: pdfCategory,
+        includeKits: pdfIncludeKits,
+        onlyFeatured: pdfOnlyFeatured,
+      });
+      const res = await exportHtmlDocumentAsPdf(html, buildPdfTitle(), 'a4-portrait');
+      const feedback = formatPdfExportFeedback(res);
+      if (feedback) {
+        onNotify(feedback.message, feedback.tone);
+      }
+    } catch {
+      onNotify(
+        'Não foi possível baixar o catálogo em PDF agora. Use "Imprimir" e escolha "Salvar como PDF".',
+        'warning'
+      );
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handlePrintCatalog = () => {
+    const html = buildVitrineCatalogPdfHtml(snapshot, {
+      categoryId: pdfCategory,
+      includeKits: pdfIncludeKits,
+      onlyFeatured: pdfOnlyFeatured,
+    });
+    printHtmlDocument(html, buildPdfTitle(), 'a4-portrait');
+  };
 
   const handleDownloadZip = () => {
     const archive = buildVitrineZipArchive(snapshot);
@@ -852,6 +1264,61 @@ export const VitrinePublishTab: React.FC<{
             <FileArchive className="w-4 h-4" />
             Gerar e Baixar ZIP do Site Completo ({snapshot.products.length} produtos · {snapshot.kits.length} kits)
           </UiButton>
+
+          {/* Catálogo digital em PDF (fundo 100% branco) */}
+          <div className="p-3 rounded-xl bg-[#F5F8FE] border border-[#DCE3F2] space-y-2">
+            <p className="text-[0.76rem] font-bold text-[#0E1A3B]">
+              Catálogo em PDF (para WhatsApp ou impressão)
+            </p>
+            <UiSelect
+              aria-label="Categoria do catálogo em PDF"
+              value={pdfCategory}
+              onChange={(e) => setPdfCategory(e.target.value)}
+              options={[
+                { value: 'todas', label: 'Todo o catálogo' },
+                ...snapshot.categories.map((c) => ({ value: c.id, label: `${c.nome} (${c.count})` })),
+              ]}
+            />
+            <div className="flex flex-wrap items-center gap-3 text-[0.72rem] text-[#2E3D66]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pdfIncludeKits}
+                  onChange={(e) => setPdfIncludeKits(e.target.checked)}
+                  className="accent-[#163BB8]"
+                />
+                <span>Incluir kits</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pdfOnlyFeatured}
+                  onChange={(e) => setPdfOnlyFeatured(e.target.checked)}
+                  className="accent-[#163BB8]"
+                />
+                <span>Só destaques</span>
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <UiButton
+                size="sm"
+                variant="outline"
+                disabled={exportingPdf}
+                onClick={() => void handleDownloadCatalogPdf()}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Gerando...' : 'Baixar PDF'}
+              </UiButton>
+              <UiButton
+                size="sm"
+                variant="outline"
+                onClick={handlePrintCatalog}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir
+              </UiButton>
+            </div>
+          </div>
         </div>
 
         <div className="p-3 rounded-xl border border-[#DCE3F2] bg-white space-y-1 text-[0.74rem] text-[#2E3D66]">

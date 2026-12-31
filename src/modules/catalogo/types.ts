@@ -51,6 +51,14 @@ export interface ProductVariation {
   valorLocacaoCents?: Cents;
 }
 
+export interface ProductUnitHistoryEntry {
+  id: string;
+  data: string;
+  acao: string;
+  detalhe: string;
+  usuario: string;
+}
+
 export interface ProductUnit {
   id: string;
   numeroPatrimonio: string;
@@ -60,6 +68,9 @@ export interface ProductUnit {
   locacoesCount: number;
   avariasCount: number;
   receitaAcumuladaCents: Cents;
+  observacao?: string;
+  ultimaConferenciaEm?: string;
+  historico?: ProductUnitHistoryEntry[];
 }
 
 export interface ProductMovement {

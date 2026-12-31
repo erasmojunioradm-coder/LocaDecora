@@ -25,7 +25,9 @@ import {
   FINANCE_GOALS_STORAGE_KEY,
   useFinanceGoalsStore,
 } from '../src/modules/financeiro/financeGoalsStore';
+import { STORAGE_KEYS } from '../src/config/storageKeys';
 import { useFinanceStore } from '../src/modules/financeiro/financeStore';
+import { usePatrimonyAssetsStore } from '../src/modules/patrimonio/internalAssetsStore';
 import {
   LOGISTICS_STORAGE_KEY,
   useLogisticsStore,
@@ -573,5 +575,122 @@ describe('Tarefa 1 — Segurança da limpeza de dados de demonstração', () => 
     expect(hasOperationalActivity(freshSteps, 0)).toBe(false);
     expect(computeDailyProgress(freshSteps, '22:00', { overdueEnabled: false }).overdue).toBe(0);
     expect(freshSteps.every((s) => s.status === 'pendente' && s.responsavel === '')).toBe(true);
+  });
+
+  it('remove bens internos de demonstração do Patrimônio e preserva bens reais', async () => {
+    const demoAsset = usePatrimonyAssetsStore.getState().saveAsset({
+      nome: 'Notebook Exemplo Demo',
+      categoria: 'informatica',
+      numeroSerie: 'DEMO-01',
+      localizacao: 'Escritório',
+      responsavel: 'Demo',
+      dataCompra: '2026-01-01',
+      notaFiscal: '',
+      valorCompraCents: 300000,
+      vidaUtilMeses: 36,
+      saldoFinanciadoCents: 0,
+      garantiaAte: null,
+      seguroApolice: '',
+      seguroVencimento: null,
+      status: 'ativo',
+      valorVendaCents: 0,
+      observacao: '',
+      demonstracao: true,
+    });
+    const realAsset = usePatrimonyAssetsStore.getState().saveAsset({
+      nome: 'Empilhadeira Real Loja',
+      categoria: 'maquinas_ferramentas',
+      numeroSerie: 'REAL-EMP-1',
+      localizacao: 'Galpão',
+      responsavel: 'Dono',
+      dataCompra: '2026-01-10',
+      notaFiscal: 'NF-100',
+      valorCompraCents: 4500000,
+      vidaUtilMeses: 120,
+      saldoFinanciadoCents: 0,
+      garantiaAte: null,
+      seguroApolice: '',
+      seguroVencimento: null,
+      status: 'ativo',
+      valorVendaCents: 0,
+      observacao: '',
+    });
+
+    expect(previewDemoCleanup().patrimonio).toBe(1);
+    const res = await purgeAllDemoData();
+    expect(res.patrimonioRemovidos).toBe(1);
+
+    const remaining = usePatrimonyAssetsStore.getState().assets;
+    expect(remaining.some((a) => a.id === demoAsset.id)).toBe(false);
+    expect(remaining.some((a) => a.id === realAsset.id)).toBe(true);
+
+    const persisted = JSON.parse(memory.map.get(STORAGE_KEYS.patrimonio) || '{}');
+    expect(persisted.assets.some((a: { id: string }) => a.id === demoAsset.id)).toBe(false);
+    expect(persisted.assets.some((a: { id: string }) => a.id === realAsset.id)).toBe(true);
+  });
+
+  it('limpa URL placeholder e carrinho residual da Vitrine preservando marca, banner próprio e NPS real', async () => {
+    useVitrineStore.getState().updateConfig({
+      publishedUrl: 'https://sua-vitrine.example',
+      lastPublishedAt: '30/12 às 10:00',
+      lastPublishedHash: 'abc123',
+      bannerImageUrl: 'data:image/jpeg;base64,/9j/custombanner',
+      serviceArea: 'Campinas e região',
+      primaryColor: '#2244AA',
+      goldColor: '#CC9933',
+      showTestimonials: true,
+    });
+    memory.storage.setItem(STORAGE_KEYS.vitrineCart, JSON.stringify([{ id: 'demo-item' }]));
+
+    // Cria cliente demo e real + pesquisas NPS vinculadas
+    useCustomersStore.getState().resetDemoCustomers();
+    const demoCust = useCustomersStore.getState().customers.find((c) => c.demonstracao === true);
+    expect(demoCust).toBeTruthy();
+
+    useLoyaltyStore.setState({
+      surveys: [
+        {
+          id: 'nps-demo-linked',
+          rentalId: 'loc-demo-99',
+          rentalNumero: 'LOC-99',
+          clienteId: demoCust!.id,
+          clienteNome: demoCust!.nome,
+          clienteTelefone: demoCust!.telefone,
+          dataEnvio: '2026-12-10',
+          dataResposta: '2026-12-11',
+          nota: 10,
+          comentario: 'Pesquisa de cliente demo',
+        },
+        {
+          id: 'nps-real-keep',
+          rentalId: 'loc-real-keep',
+          rentalNumero: 'LOC-2027-77',
+          clienteId: 'cli-real-keep',
+          clienteNome: 'Cliente Verdadeiro',
+          clienteTelefone: '(11) 91111-2222',
+          dataEnvio: '2026-12-10',
+          dataResposta: '2026-12-12',
+          nota: 10,
+          comentario: 'Avaliação real impecável',
+        },
+      ],
+    });
+
+    await purgeAllDemoData();
+
+    const vitrineAfter = useVitrineStore.getState().config;
+    expect(vitrineAfter.publishedUrl).toBe('');
+    expect(vitrineAfter.lastPublishedAt).toBeNull();
+    expect(vitrineAfter.lastPublishedHash).toBeNull();
+    expect(vitrineAfter.bannerImageUrl).toBe('data:image/jpeg;base64,/9j/custombanner');
+    expect(vitrineAfter.serviceArea).toBe('Campinas e região');
+    expect(vitrineAfter.primaryColor).toBe('#2244AA');
+    expect(vitrineAfter.goldColor).toBe('#CC9933');
+    expect(vitrineAfter.showTestimonials).toBe(true);
+    expect(memory.map.has(STORAGE_KEYS.vitrineCart)).toBe(false);
+
+    const surveysAfter = useLoyaltyStore.getState().surveys;
+    expect(surveysAfter.some((s) => s.id === 'nps-demo-linked')).toBe(false);
+    expect(surveysAfter.some((s) => s.id === 'nps-real-keep')).toBe(true);
   });
 });

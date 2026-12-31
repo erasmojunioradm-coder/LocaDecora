@@ -81,6 +81,22 @@ const PERIOD_OPTIONS: Array<{ value: PeriodPreset; label: string }> = [
   { value: 'personalizado', label: 'Personalizado' },
 ];
 
+const COMPACT_PRINT_HEADER_RE =
+  /^(#|qtd|quant|c[oó]d|codigo|data|m[eê]s|per[ií]odo|valor|total|receita|custo|saldo|lucro|ticket|margem|taxa|%|status|parc|dias|ano|itens|loca[cç][oõ]es|vendas)/i;
+const COMPACT_PRINT_VALUE_RE =
+  /^(?:-?R\$\s*[\d.,]+|\d{2}\/\d{2}\/\d{2,4}|\d{4}-\d{2}-\d{2}|-?\d[\d.,]*\s*%?|[A-Z]{2,5}-\d[\w-]*|\d+\/\d+)$/;
+
+function isCompactPrintHeader(label: string): boolean {
+  return COMPACT_PRINT_HEADER_RE.test(label.trim());
+}
+
+function isCompactPrintCell(value: string | number): boolean {
+  const s = String(value ?? '').trim();
+  if (!s) return false;
+  if (s.length > 22) return false;
+  return COMPACT_PRINT_VALUE_RE.test(s);
+}
+
 export const ReportsView: React.FC<{
   actorName: string;
   onNotify: (msg: string, tone?: 'info' | 'success' | 'warning') => void;
@@ -797,9 +813,9 @@ export const ReportsView: React.FC<{
                               );
                               return (
                                 <div key={bar.key} className="flex items-center gap-2.5 min-w-0 w-full">
-                                  <div className="flex-1 min-w-0 h-3 rounded bg-[#F1F5FC] overflow-hidden">
+                                  <div className="flex-1 min-w-0 h-3 rounded bg-[#F1F5FC] overflow-hidden ld-print-bar-track">
                                     <div
-                                      className="h-full rounded"
+                                      className="h-full rounded ld-print-bar-fill"
                                       style={{ width: `${pct}%`, backgroundColor: bar.color }}
                                     />
                                   </div>
@@ -833,7 +849,12 @@ export const ReportsView: React.FC<{
                   <thead>
                     <tr className="border-b border-[#DCE3F2] text-[0.68rem] font-bold uppercase tracking-wider text-[#526082]">
                       {report.columns.map((col) => (
-                        <th key={col} className="py-2 pr-3 whitespace-nowrap">
+                        <th
+                          key={col}
+                          className={`py-2 pr-3 ${
+                            isCompactPrintHeader(col) ? 'whitespace-nowrap ld-print-nowrap' : 'whitespace-nowrap'
+                          }`}
+                        >
                           {col}
                         </th>
                       ))}
@@ -845,18 +866,21 @@ export const ReportsView: React.FC<{
                       return (
                         <tr
                           key={idx}
-                          className={`hover:bg-[#F5F8FE] ${onCurrentPage ? '' : 'hidden print:table-row'}`}
+                          className={`hover:bg-[#F5F8FE] ld-print-keep ${onCurrentPage ? '' : 'hidden print:table-row'}`}
                         >
-                          {row.map((cell, cIdx) => (
-                            <td
-                              key={cIdx}
-                              className={`py-2.5 pr-3 whitespace-nowrap ${
-                                cIdx === 0 ? 'font-semibold' : ''
-                              } ld-tabular`}
-                            >
-                              {cell}
-                            </td>
-                          ))}
+                          {row.map((cell, cIdx) => {
+                            const compact = isCompactPrintCell(cell);
+                            return (
+                              <td
+                                key={cIdx}
+                                className={`py-2.5 pr-3 ${
+                                  compact ? 'whitespace-nowrap ld-print-nowrap ld-tabular' : 'whitespace-nowrap ld-print-wrap'
+                                } ${cIdx === 0 ? 'font-semibold' : ''}`}
+                              >
+                                {cell}
+                              </td>
+                            );
+                          })}
                         </tr>
                       );
                     })}

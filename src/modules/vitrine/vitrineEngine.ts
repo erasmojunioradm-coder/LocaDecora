@@ -9,6 +9,7 @@ import { formatBRL, multiplyCents, type Cents } from '../../shared/utils/money';
 import type { RentalRules } from '../acesso/types';
 import type { CatalogCategory, CatalogItem } from '../catalogo/types';
 import type { MaintenanceOrder, ThirdPartyRentalStock } from '../estoque/types';
+import type { NpsSurveyEntry } from '../fidelizacao/types';
 import { computeKitEconomics } from '../kits_galeria/kitCalculations';
 import type { GalleryAlbum, GalleryPhoto, ThemeKit } from '../kits_galeria/types';
 import {
@@ -26,11 +27,15 @@ import type {
   PublicVitrineCategory,
   PublicVitrineKit,
   PublicVitrineProduct,
+  PublicVitrineTestimonial,
   VitrineBudgetRequest,
   VitrineCartItem,
   VitrineConfig,
   VitrineItemOverride,
+  VitrineOrderImportPayload,
   VitrinePriceMode,
+  VitrineQualityIssueItem,
+  VitrineQualityReport,
   VitrineSiteSnapshot,
 } from './types';
 import { VITRINE_MEDIA_ASSETS } from './vitrineStore';
@@ -273,6 +278,7 @@ export function buildVitrineSnapshot(input: {
   hiddenCategoryIds: string[];
   todayIso: string;
   nowTimeLabel: string;
+  npsSurveys?: NpsSurveyEntry[];
 }): VitrineSiteSnapshot {
   const hiddenSet = new Set(input.hiddenCategoryIds);
   const categoryMap = new Map(input.categories.map((c) => [c.id, c]));
@@ -418,11 +424,43 @@ export function buildVitrineSnapshot(input: {
     generatedAtLabel: `${formatDateBR(input.todayIso).slice(0, 5)} às ${input.nowTimeLabel}`,
   });
 
+  // Somente avaliações NPS promotoras (9–10) com comentário real e nome anonimizado (LGPD)
+  const testimonials: PublicVitrineTestimonial[] =
+    input.config.showTestimonials === false || !input.npsSurveys?.length
+      ? []
+      : input.npsSurveys
+          .filter(
+            (s) =>
+              typeof s.nota === 'number' &&
+              s.nota >= 9 &&
+              Boolean(s.comentario?.trim()) &&
+              Boolean(s.dataResposta)
+          )
+          .sort((a, b) => (b.dataResposta ?? '').localeCompare(a.dataResposta ?? ''))
+          .slice(0, 6)
+          .map((s) => {
+            const parts = (s.clienteNome || 'Cliente').trim().split(/\s+/).filter(Boolean);
+            const first = parts[0] || 'Cliente';
+            const lastInitial = parts.length > 1 ? ` ${parts[parts.length - 1][0].toUpperCase()}.` : '';
+            return {
+              id: s.id,
+              primeiroNome: `${first}${lastInitial}`,
+              nota: s.nota ?? 10,
+              comentario: s.comentario.trim().slice(0, 220),
+              dataLabel: s.dataResposta ? formatDateBR(s.dataResposta) : '',
+            };
+          });
+
   const hashPayload = JSON.stringify({
     title: input.config.siteTitle,
     products: publicProducts.map((p) => [p.id, p.valorLocacaoCents, p.priceMode, p.featured]),
     kits: publicKits.map((k) => [k.id, k.precoKitCents, k.priceMode]),
     availCount: Object.keys(availability.byProductDate).length,
+    testimonials: testimonials.map((t) => t.id),
+    primaryColor: input.config.primaryColor,
+    goldColor: input.config.goldColor,
+    serviceArea: input.config.serviceArea ?? '',
+    showTestimonials: input.config.showTestimonials !== false,
   });
 
   return {
@@ -432,7 +470,204 @@ export function buildVitrineSnapshot(input: {
     kits: publicKits,
     gallery: publicGallery,
     availability,
+    testimonials,
     contentHash: simpleHash(hashPayload),
+  };
+}
+
+/**
+ * Audita itens visíveis na vitrine antes da publicação (sem foto, sem descrição, sem medidas, preço zerado).
+ */
+export function computeVitrineQualityReport(
+  products: CatalogItem[],
+  productOverrides: Record<string, VitrineItemOverride>,
+  hiddenCategoryIds: string[]
+): VitrineQualityReport {
+  const hiddenSet = new Set(hiddenCategoryIds);
+  const items: VitrineQualityIssueItem[] = [];
+  let missingPhoto = 0;
+  let missingDescription = 0;
+  let missingMeasurements = 0;
+  let zeroPrice = 0;
+  let checkedCount = 0;
+
+  for (const p of products) {
+    if (p.excluidoEm || p.status === 'descontinuado' || p.status === 'inativo') continue;
+    if (hiddenSet.has(p.categoriaId)) continue;
+    const ov = productOverrides[p.id];
+    if (ov && !ov.visible) continue;
+    checkedCount += 1;
+
+    const priceMode = ov?.priceMode ?? (p.sobConsulta ? 'sob_consulta' : 'exibir');
+    const noPhoto = !p.fotos || p.fotos.length === 0;
+    const noDesc = !p.descricao?.trim();
+    const noMeas = !p.medidas?.trim();
+    const isZeroPrice = priceMode !== 'sob_consulta' && (p.valorLocacaoCents ?? 0) <= 0;
+
+    if (noPhoto) missingPhoto += 1;
+    if (noDesc) missingDescription += 1;
+    if (noMeas) missingMeasurements += 1;
+    if (isZeroPrice) zeroPrice += 1;
+
+    if (noPhoto || noDesc || noMeas || isZeroPrice) {
+      items.push({
+        productId: p.id,
+        codigo: p.codigo,
+        nome: p.nome,
+        missingPhoto: noPhoto,
+        missingDescription: noDesc,
+        missingMeasurements: noMeas,
+        zeroPrice: isZeroPrice,
+      });
+    }
+  }
+
+  return {
+    checkedCount,
+    missingPhoto,
+    missingDescription,
+    missingMeasurements,
+    zeroPrice,
+    totalIssues: missingPhoto + missingDescription + missingMeasurements + zeroPrice,
+    items,
+  };
+}
+
+function utf8ToBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const b64 =
+    typeof btoa === 'function'
+      ? btoa(binary)
+      : Buffer.from(bytes).toString('base64');
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToUtf8(b64url: string): string {
+  const padded = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (padded.length % 4)) % 4;
+  const b64 = padded + '='.repeat(padLen);
+  if (typeof atob === 'function') {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+  return Buffer.from(b64, 'base64').toString('utf8');
+}
+
+export function encodeVitrineOrderCode(payload: VitrineOrderImportPayload): string {
+  const compact = {
+    n: payload.nome.trim().slice(0, 80),
+    w: payload.whatsapp.trim().slice(0, 30),
+    de: payload.dataEvento || '',
+    dr: payload.dataRetirada || '',
+    c: payload.convidados.trim().slice(0, 12),
+    l: payload.cidadeBairro.trim().slice(0, 80),
+    o: payload.observacoes.trim().slice(0, 200),
+    ig: payload.fromInstagram ? 1 : 0,
+    i: payload.items.map((it) => [
+      it.kind === 'kit' ? 'k' : 'p',
+      it.id,
+      Math.max(1, Math.round(it.quantidade || 1)),
+      it.nome.slice(0, 60),
+    ]),
+  };
+  return `VIT-PED:${utf8ToBase64Url(JSON.stringify(compact))}`;
+}
+
+export function parseVitrineOrderCode(rawInput: string): VitrineOrderImportPayload | null {
+  const text = (rawInput || '').trim();
+  if (!text) return null;
+
+  // 1) Tenta decodificar o código estruturado VIT-PED:<base64url>
+  const match = text.match(/VIT-PED:([A-Za-z0-9\-_]+)/);
+  if (match?.[1]) {
+    try {
+      const json = base64UrlToUtf8(match[1]);
+      const data = JSON.parse(json) as {
+        n?: string;
+        w?: string;
+        de?: string;
+        dr?: string;
+        c?: string;
+        l?: string;
+        o?: string;
+        ig?: number;
+        i?: Array<[string, string, number, string?]>;
+      };
+      if (Array.isArray(data.i)) {
+        return {
+          nome: String(data.n ?? ''),
+          whatsapp: String(data.w ?? ''),
+          dataEvento: /^\d{4}-\d{2}-\d{2}$/.test(String(data.de ?? '')) ? String(data.de) : '',
+          dataRetirada: /^\d{4}-\d{2}-\d{2}$/.test(String(data.dr ?? '')) ? String(data.dr) : '',
+          convidados: String(data.c ?? ''),
+          cidadeBairro: String(data.l ?? ''),
+          observacoes: String(data.o ?? ''),
+          fromInstagram: data.ig === 1,
+          items: data.i
+            .filter((entry) => Array.isArray(entry) && entry.length >= 3)
+            .map((entry) => ({
+              kind: entry[0] === 'k' ? 'kit' : 'produto',
+              id: String(entry[1] ?? ''),
+              quantidade: Math.max(1, Number(entry[2]) || 1),
+              nome: String(entry[3] ?? ''),
+            })),
+        };
+      }
+    } catch {
+      // Cai para leitura em texto simples caso o código esteja incompleto
+    }
+  }
+
+  // 2) Fallback: lê mensagem de WhatsApp em texto simples enviada pela Vitrine
+  const parseFlexibleDate = (raw?: string): string => {
+    if (!raw) return '';
+    const iso = raw.match(/(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const br = raw.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    return br ? `${br[3]}-${br[2]}-${br[1]}` : '';
+  };
+  const items: VitrineOrderImportPayload['items'] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const itemMatch = line.match(/^\s*(?:\d+\.|[-•*])\s*(\d+)\s*x\s*(.+?)(?:\s+[—–-]\s+|$)/i);
+    if (itemMatch) {
+      const nomeItem = itemMatch[2].trim();
+      items.push({
+        kind: /^kit\b/i.test(nomeItem) ? 'kit' : 'produto',
+        id: '',
+        quantidade: Math.max(1, Number(itemMatch[1]) || 1),
+        nome: nomeItem,
+      });
+    }
+  }
+  if (items.length === 0) return null;
+
+  const getField = (labelPattern: string): string => {
+    const rx = new RegExp(`^\\s*(?:${labelPattern}):\\s*(.+)$`, 'im');
+    const val = text.match(rx)?.[1]?.trim() ?? '';
+    return val.startsWith('(') || val.toLowerCase() === 'a definir' || val.toLowerCase() === 'a combinar'
+      ? ''
+      : val;
+  };
+  const guestsLocalLine = text.match(/Convidados:\s*([^·\n]+)(?:·\s*Local:\s*(.+))?/i);
+
+  return {
+    nome: getField('Cliente|Nome'),
+    whatsapp: getField('WhatsApp|Telefone'),
+    dataEvento: parseFlexibleDate(getField('Data do evento|Evento')),
+    dataRetirada: parseFlexibleDate(getField('Retirada desejada|Retirada')),
+    convidados: guestsLocalLine?.[1]?.replace(/a informar/i, '').trim() ?? '',
+    cidadeBairro: guestsLocalLine?.[2]?.replace(/a informar/i, '').trim() ?? '',
+    observacoes: getField('Observa[çc][õo]es|Obs'),
+    fromInstagram: /origem:\s*instagram/i.test(text),
+    items,
   };
 }
 
@@ -450,6 +685,7 @@ export function buildWhatsAppOrderMessages(input: {
   needsSplit: boolean;
   estimatedTotalCents: Cents;
   hasConsultOnly: boolean;
+  importCode?: string;
 } {
   let estimatedTotalCents = 0;
   let hasConsultOnly = false;
@@ -488,6 +724,26 @@ export function buildWhatsAppOrderMessages(input: {
     'Itens do pedido:',
   ];
 
+  const importCode =
+    input.cart.length > 0
+      ? encodeVitrineOrderCode({
+          nome: input.form.nome,
+          whatsapp: input.form.whatsapp,
+          dataEvento: input.form.dataEvento,
+          dataRetirada: input.form.dataRetirada,
+          convidados: input.form.convidados,
+          cidadeBairro: input.form.cidadeBairro,
+          observacoes: input.form.observacoes,
+          fromInstagram: input.form.fromInstagram,
+          items: input.cart.map((c) => ({
+            kind: c.kind,
+            id: c.id,
+            nome: c.nome,
+            quantidade: c.quantidade,
+          })),
+        })
+      : undefined;
+
   const footerLines = [
     '',
     hasConsultOnly
@@ -495,6 +751,7 @@ export function buildWhatsAppOrderMessages(input: {
       : `Estimativa inicial: ${formatBRL(estimatedTotalCents)} (frete e montagem a confirmar)`,
     input.form.observacoes ? `Observações: ${input.form.observacoes}` : '',
     'Isto é um pedido de orçamento, sem pagamento. Aguardo confirmação!',
+    importCode ? `Código p/ orçamento: ${importCode}` : '',
   ].filter(Boolean);
 
   const fullText = [...headerLines, ...itemLines, ...footerLines].join('\n');
@@ -525,6 +782,7 @@ export function buildWhatsAppOrderMessages(input: {
     needsSplit: messages.length > 1,
     estimatedTotalCents,
     hasConsultOnly,
+    importCode,
   };
 }
 
@@ -811,10 +1069,24 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #CED8EC;bord
       <h2>Acervo em destaque</h2>
       <div class="grid">${productCardsHtml}</div>
     </section>
+    ${
+      snapshot.config.showTestimonials !== false && (snapshot.testimonials?.length ?? 0) > 0
+        ? `<section style="margin-top:24px">
+      <h2>Avaliações de clientes</h2>
+      <div class="grid">
+        ${snapshot.testimonials!
+          .map(
+            (t) => `<article class="card"><div class="card-body"><strong>${escapeHtml(t.primeiroNome)} · Nota ${t.nota}/10</strong><p class="muted" style="margin:6px 0 0">“${escapeHtml(t.comentario)}”</p></div></article>`
+          )
+          .join('')}
+      </div>
+    </section>`
+        : ''
+    }
     <section style="margin-top:24px">
       <h2>Como funciona em 3 passos</h2>
       <p class="muted">1. Escolha as peças e kits · 2. Informe a data e envie no WhatsApp · 3. Receba a confirmação da equipe.</p>
-      <p class="muted">${escapeHtml(snapshot.config.address)} · ${escapeHtml(snapshot.config.openingHours)}</p>
+      <p class="muted">${escapeHtml(snapshot.config.address)} · ${escapeHtml(snapshot.config.openingHours)}${snapshot.config.serviceArea?.trim() ? ` · Atendimento: ${escapeHtml(snapshot.config.serviceArea.trim())}` : ''}</p>
     </section>
   </main>
   ${bottomBarHtml}
@@ -1123,4 +1395,234 @@ export function buildVitrineZipArchive(snapshot: VitrineSiteSnapshot): {
     files.map((f) => ({ name: f.path, content: f.content }))
   );
   return { bytes, fileCount: files.length, files };
+}
+
+/**
+ * Gera catálogo digital imprimível em PDF (fundo 100% branco para economia de tinta, sem cortes).
+ */
+export function buildVitrineCatalogPdfHtml(
+  snapshot: VitrineSiteSnapshot,
+  options?: {
+    categoryId?: string;
+    includeKits?: boolean;
+    onlyFeatured?: boolean;
+  }
+): string {
+  const categoryId = options?.categoryId || 'todas';
+  const includeKits = options?.includeKits !== false;
+  const onlyFeatured = Boolean(options?.onlyFeatured);
+
+  const selectedCategory =
+    categoryId !== 'todas'
+      ? snapshot.categories.find((c) => c.id === categoryId)
+      : undefined;
+
+  const products = snapshot.products.filter((p) => {
+    if (selectedCategory && p.categoriaId !== selectedCategory.id) return false;
+    if (onlyFeatured && !p.featured) return false;
+    return true;
+  });
+  const kits = includeKits
+    ? snapshot.kits.filter((k) => (!onlyFeatured ? true : k.featured))
+    : [];
+
+  const titleSuffix = selectedCategory
+    ? selectedCategory.nome
+    : onlyFeatured
+      ? 'Peças em Destaque'
+      : 'Catálogo Completo';
+
+  const safeLogoUrl = getSafeCompanyLogoUrl(snapshot.config.logoDataUrl);
+  const logoHtml = safeLogoUrl
+    ? `<img src="${escapeHtml(safeLogoUrl)}" alt="${escapeHtml(snapshot.config.siteTitle)}" style="max-height:42px;max-width:160px;object-fit:contain;" />`
+    : `<div style="font-size:20px;font-weight:800;color:#0F172A;">${escapeHtml(snapshot.config.siteTitle)}</div>`;
+
+  const productCards = products
+    .map(
+      (p) => `
+      <div class="cat-card">
+        <div class="cat-img-wrap">
+          ${p.fotos[0]?.trim() ? `<img src="${escapeHtml(p.fotos[0].trim())}" alt="${escapeHtml(p.nome)}" />` : `<div class="cat-img-empty">Sem foto</div>`}
+        </div>
+        <div class="cat-body">
+          <div class="cat-eyebrow">${escapeHtml(p.categoriaNome)}</div>
+          <div class="cat-title">${escapeHtml(p.nome)}</div>
+          ${p.medidas && p.medidas !== 'Medidas sob consulta' ? `<div class="cat-meta">${escapeHtml(p.medidas)}</div>` : ''}
+          <div class="cat-price">${escapeHtml(formatPublicPrice(p.priceMode, p.valorLocacaoCents))}</div>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  const kitCards = kits
+    .map(
+      (k) => `
+      <div class="cat-card">
+        <div class="cat-img-wrap">
+          ${k.fotos[0]?.trim() ? `<img src="${escapeHtml(k.fotos[0].trim())}" alt="${escapeHtml(k.nome)}" />` : `<div class="cat-img-empty">Sem foto</div>`}
+        </div>
+        <div class="cat-body">
+          <div class="cat-eyebrow">Kit · ${escapeHtml(k.tema)}</div>
+          <div class="cat-title">${escapeHtml(k.nome)}</div>
+          <div class="cat-meta">${k.capacidadePessoas} convid. · ${k.itensNomes.length} item(ns)</div>
+          <div class="cat-price">${escapeHtml(formatPublicPrice(k.priceMode, k.precoKitCents))}</div>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  const testimonialsHtml =
+    snapshot.config.showTestimonials !== false && (snapshot.testimonials?.length ?? 0) > 0
+      ? `<section class="cat-section">
+          <h2>Avaliações de Clientes</h2>
+          <div class="cat-quotes">
+            ${snapshot.testimonials!
+              .slice(0, 3)
+              .map(
+                (t) => `<div class="cat-quote">
+                  <strong>${escapeHtml(t.primeiroNome)} · Nota ${t.nota}/10</strong>
+                  <p>“${escapeHtml(t.comentario)}”</p>
+                </div>`
+              )
+              .join('')}
+          </div>
+        </section>`
+      : '';
+
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(snapshot.config.siteTitle)} — ${escapeHtml(titleSuffix)}</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF !important;
+    color: #0F172A;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  .cat-wrap { padding: 4px; background: #FFFFFF !important; }
+  .cat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #CBD5E1;
+    background: #FFFFFF !important;
+    break-inside: avoid;
+  }
+  .cat-header-info { text-align: right; font-size: 11px; color: #334155; }
+  .cat-subtitle { margin: 4px 0 0; font-size: 12px; color: #334155; }
+  .cat-section { margin-bottom: 18px; }
+  .cat-section h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0F172A;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cat-card {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    background: #FFFFFF !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .cat-img-wrap {
+    width: 100%;
+    height: 112px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #FFFFFF !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+  }
+  .cat-img-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .cat-img-empty {
+    font-size: 10px;
+    color: #64748B;
+    text-align: center;
+  }
+  .cat-body { padding: 8px 10px; }
+  .cat-eyebrow { font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+  .cat-title { font-size: 11.5px; font-weight: 700; color: #0F172A; margin: 2px 0; }
+  .cat-meta { font-size: 9.5px; color: #475569; margin-bottom: 4px; }
+  .cat-price {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0F172A;
+    white-space: nowrap;
+  }
+  .cat-quotes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cat-quote {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 10.5px;
+    background: #FFFFFF !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .cat-quote p { margin: 4px 0 0; color: #334155; }
+  .cat-footer {
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 1px solid #CBD5E1;
+    font-size: 10.5px;
+    color: #334155;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    break-inside: avoid;
+  }
+</style>
+</head>
+<body>
+  <div class="cat-wrap">
+    <header class="cat-header">
+      <div>
+        ${logoHtml}
+        <p class="cat-subtitle"><strong>${escapeHtml(titleSuffix)}</strong> · ${escapeHtml(snapshot.config.tagline)}</p>
+      </div>
+      <div class="cat-header-info">
+        <div>WhatsApp: ${escapeHtml(snapshot.config.whatsappNumber || 'A consultar')}</div>
+        ${snapshot.config.instagramHandle ? `<div>Instagram: ${escapeHtml(snapshot.config.instagramHandle)}</div>` : ''}
+        <div>Atualizado em ${escapeHtml(snapshot.availability.generatedAtLabel)}</div>
+      </div>
+    </header>
+
+    ${products.length > 0 ? `<section class="cat-section"><h2>Peças do Acervo (${products.length})</h2><div class="cat-grid">${productCards}</div></section>` : ''}
+    ${kits.length > 0 ? `<section class="cat-section"><h2>Kits por Tema (${kits.length})</h2><div class="cat-grid">${kitCards}</div></section>` : ''}
+    ${products.length === 0 && kits.length === 0 ? `<p style="font-size:12px;color:#475569;">Nenhum item encontrado para o filtro selecionado.</p>` : ''}
+    ${testimonialsHtml}
+
+    <footer class="cat-footer">
+      <span>${escapeHtml(snapshot.config.address)} · ${escapeHtml(snapshot.config.openingHours)}${snapshot.config.serviceArea?.trim() ? ` · Atendimento: ${escapeHtml(snapshot.config.serviceArea.trim())}` : ''}</span>
+      <span>Valores e disponibilidade sujeitos à confirmação da equipe.</span>
+    </footer>
+  </div>
+</body>
+</html>`;
 }

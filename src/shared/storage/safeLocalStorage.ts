@@ -38,6 +38,7 @@ const STORAGE_MODULE_LABELS: Record<string, string> = {
   [STORAGE_KEYS.logistica]: 'Logística e Rotas',
   [STORAGE_KEYS.operacao]: 'Operação',
   [STORAGE_KEYS.orcamentos]: 'Orçamentos',
+  [STORAGE_KEYS.patrimonio]: 'Patrimônio (Bens Internos)',
   [STORAGE_KEYS.pdv]: 'PDV e Caixa',
   [STORAGE_KEYS.precificacao]: 'Precificação',
   [STORAGE_KEYS.salao2d]: 'Layout do Salão 2D',

@@ -58,6 +58,7 @@ export const VitrinePreviewFrame: React.FC<{
   const [fromInstagram, setFromInstagram] = useState(true);
   const [cart, setCart] = useState<VitrineCartItem[]>([]);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [onlyAvailableOnDate, setOnlyAvailableOnDate] = useState(false);
 
   const [form, setForm] = useState<VitrineBudgetRequest>({
     nome: '',
@@ -435,20 +436,59 @@ export const VitrinePreviewFrame: React.FC<{
                 </div>
               </section>
 
-              {/* Seletor rápido de data + Categorias */}
+              {/* Seletor rápido de data + filtro ao vivo + Categorias */}
               <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[#DCE3F2] rounded-xl p-3">
-                  <div className="flex items-center gap-2 text-[0.78rem] font-semibold text-[#0E1A3B]">
+                  <div className="flex flex-wrap items-center gap-2 text-[0.78rem] font-semibold text-[#0E1A3B]">
                     <CalendarDays className="w-4 h-4 text-[#163BB8]" />
-                    <span>Data da sua festa (ver disponibilidade):</span>
+                    <span>Data da sua festa:</span>
+                    <input
+                      type="date"
+                      aria-label="Data da festa na vitrine"
+                      value={form.dataEvento}
+                      onChange={(e) => setForm((f) => ({ ...f, dataEvento: e.target.value }))}
+                      className="px-3 py-1.5 min-h-[38px] rounded-lg border border-[#CED8EC] text-[0.78rem] text-[#0E1A3B] font-medium"
+                    />
+                    {form.dataEvento && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm((f) => ({ ...f, dataEvento: '' }));
+                          setOnlyAvailableOnDate(false);
+                        }}
+                        className="text-[0.72rem] font-semibold text-[#526082] hover:text-[#0E1A3B] cursor-pointer"
+                      >
+                        Limpar
+                      </button>
+                    )}
                   </div>
-                  <input
-                    type="date"
-                    aria-label="Data da festa na vitrine"
-                    value={form.dataEvento}
-                    onChange={(e) => setForm((f) => ({ ...f, dataEvento: e.target.value }))}
-                    className="px-3 py-1.5 min-h-[40px] rounded-lg border border-[#CED8EC] text-[0.8rem] text-[#0E1A3B]"
-                  />
+                  {form.dataEvento && (() => {
+                    let livre = 0;
+                    let poucas = 0;
+                    let indisp = 0;
+                    for (const prod of snapshot.products) {
+                      const st = lookupProductDateAvailability(snapshot.availability, prod.id, form.dataEvento);
+                      if (st === 'livre') livre += 1;
+                      else if (st === 'poucas_unidades') poucas += 1;
+                      else if (st === 'indisponivel') indisp += 1;
+                    }
+                    return (
+                      <div className="flex flex-wrap items-center gap-2.5 text-[0.72rem]">
+                        <span className="font-semibold text-[#15803D]">{livre} livre(s)</span>
+                        {poucas > 0 && <span className="font-semibold text-[#B45309]">{poucas} poucas un.</span>}
+                        {indisp > 0 && <span className="font-semibold text-[#B91C1C]">{indisp} indisponível(is)</span>}
+                        <label className="inline-flex items-center gap-1.5 font-semibold text-[#0E1A3B] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={onlyAvailableOnDate}
+                            onChange={(e) => setOnlyAvailableOnDate(e.target.checked)}
+                            className="accent-[#163BB8]"
+                          />
+                          <span>Mostrar só livres</span>
+                        </label>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -469,7 +509,9 @@ export const VitrinePreviewFrame: React.FC<{
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[1rem] font-bold text-[#0E1A3B]">
-                    Mais pedidos e novidades
+                    {form.dataEvento && onlyAvailableOnDate
+                      ? 'Peças livres para a data escolhida'
+                      : 'Mais pedidos e novidades'}
                   </h3>
                   {snapshot.categories[0] && (
                     <button
@@ -483,14 +525,74 @@ export const VitrinePreviewFrame: React.FC<{
                     </button>
                   )}
                 </div>
-                <div
-                  className={`grid gap-3 ${
-                    isMobile ? 'grid-cols-2' : 'grid-cols-3'
-                  }`}
-                >
-                  {snapshot.products.slice(0, 6).map(renderProductCard)}
-                </div>
+                {(() => {
+                  const homeProducts =
+                    form.dataEvento && onlyAvailableOnDate
+                      ? snapshot.products.filter((prod) => {
+                          const st = lookupProductDateAvailability(
+                            snapshot.availability,
+                            prod.id,
+                            form.dataEvento
+                          );
+                          return st === 'livre' || st === 'poucas_unidades';
+                        })
+                      : snapshot.products;
+                  if (homeProducts.length === 0) {
+                    return (
+                      <div className="p-6 rounded-2xl bg-white border border-[#DCE3F2] text-center text-[0.8rem] text-[#526082]">
+                        Nenhuma peça disponível nessa data. Desmarque “Mostrar só livres” ou consulte outra data pelo WhatsApp.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      className={`grid gap-3 ${
+                        isMobile ? 'grid-cols-2' : 'grid-cols-3'
+                      }`}
+                    >
+                      {homeProducts.slice(0, 6).map(renderProductCard)}
+                    </div>
+                  );
+                })()}
               </section>
+
+              {/* Depoimentos NPS reais aprovados */}
+              {snapshot.config.showTestimonials !== false &&
+                (snapshot.testimonials?.length ?? 0) > 0 && (
+                  <section className="space-y-2.5">
+                    <h3 className="text-[1rem] font-bold text-[#0E1A3B]">
+                      Quem alugou recomenda
+                    </h3>
+                    <div
+                      className={`grid gap-2.5 ${
+                        isMobile ? 'grid-cols-1' : 'grid-cols-3'
+                      }`}
+                    >
+                      {snapshot.testimonials!.slice(0, 3).map((t) => (
+                        <article
+                          key={t.id}
+                          className="bg-white border border-[#DCE3F2] rounded-2xl p-3.5 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[0.74rem]">
+                            <strong className="text-[#0E1A3B]">{t.primeiroNome}</strong>
+                            <span
+                              className="px-2 py-0.5 rounded-md font-bold text-[0.68rem]"
+                              style={{
+                                backgroundColor: '#FEF3C7',
+                                color: '#92400E',
+                              }}
+                            >
+                              Nota {t.nota}/10
+                            </span>
+                          </div>
+                          <p className="text-[0.76rem] text-[#2E3D66] leading-relaxed">
+                            “{t.comentario}”
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                )}
 
               {/* Como funciona + Rodapé institucional */}
               <section className="bg-white border border-[#DCE3F2] rounded-2xl p-4 space-y-2">
@@ -517,6 +619,9 @@ export const VitrinePreviewFrame: React.FC<{
                     <MapPin className="w-3.5 h-3.5" /> {snapshot.config.address}
                   </span>
                   <span>· {snapshot.config.openingHours}</span>
+                  {snapshot.config.serviceArea?.trim() && (
+                    <span>· Atendemos: {snapshot.config.serviceArea.trim()}</span>
+                  )}
                   {snapshot.config.instagramHandle && (
                     <span className="inline-flex items-center gap-1">
                       <Instagram className="w-3.5 h-3.5" /> {snapshot.config.instagramHandle}
@@ -1073,16 +1178,35 @@ export const VitrinePreviewFrame: React.FC<{
                         )}
                       </div>
 
-                      <a
-                        href={waOrder.primaryUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-[0.82rem] font-bold"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        Enviar pedido no WhatsApp
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {waOrder.importCode && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(waOrder.importCode!);
+                                onNotify('Código copiado! Cole em Orçamentos > Importar da Vitrine.', 'success');
+                              } catch {
+                                onNotify(waOrder.importCode!, 'info');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl border border-[#CED8EC] bg-white hover:bg-[#F1F5FC] text-[0.76rem] font-semibold text-[#163BB8] cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            Copiar código
+                          </button>
+                        )}
+                        <a
+                          href={waOrder.primaryUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-[0.82rem] font-bold"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          Enviar pedido no WhatsApp
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     </div>
                   </div>
                 </>

@@ -243,48 +243,49 @@ export function buildClientEventPortalHtml(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Resumo do Evento ${e(rental.numero)} — ${e(companyDisplayName)}</title>
   <style>
-    :root { --primary:#163BB8; --ink:#0E1A3B; --muted:#526082; --bg:#F1F5FC; --line:#DCE3F2; }
+    :root { --ink:#0F172A; --muted:#334155; --bg:#FFFFFF; --line:#CBD5E1; --line-soft:#E2E8F0; }
     * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
-    .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:linear-gradient(135deg,#071342,#3B1FA6); color:#fff; border-radius:16px; padding:22px; margin-bottom:16px; }
-    header .brand { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#DFBC72; font-weight:700; }
-    header .brand-logo { max-height:46px; max-width:180px; width:auto; height:auto; object-fit:contain; background:#fff; border-radius:8px; padding:4px 8px; display:block; margin-bottom:6px; }
-    header h1 { margin:6px 0 4px; font-size:22px; }
-    header p { margin:0; opacity:.88; font-size:13px; }
-    .timeline { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:16px; }
-    .step { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; }
-    .step span { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; display:block; }
-    .step strong { font-size:15px; display:block; margin-top:2px; color:var(--ink); }
-    .step small { color:var(--muted); font-size:12px; }
-    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; }
-    .card h2 { margin:0 0 12px; font-size:15px; color:var(--primary); }
-    .note { border-left:4px solid #DFBC72; }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
+    body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:#FFFFFF; color:var(--ink); line-height:1.45; }
+    .wrap { max-width:860px; margin:0 auto; padding:20px 16px 32px; background:#FFFFFF; }
+    header { background:#FFFFFF; color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:14px; overflow:visible; height:auto; }
+    header .brand { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+    header .brand-logo { max-height:46px; max-width:180px; width:auto; height:auto; object-fit:contain; background:#FFFFFF; border-radius:6px; padding:2px 0; display:block; margin-bottom:6px; }
+    header h1 { margin:4px 0 4px; font-size:21px; line-height:1.28; color:var(--ink); }
+    header p { margin:0; color:var(--muted); font-size:12.5px; line-height:1.4; }
+    .timeline { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-bottom:14px; }
+    .step { background:#FFFFFF; border:1px solid var(--line); border-radius:10px; padding:10px 12px; break-inside:avoid; page-break-inside:avoid; }
+    .step span { font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; display:block; }
+    .step strong { font-size:14px; display:block; margin-top:2px; color:var(--ink); white-space:nowrap; }
+    .step small { color:var(--muted); font-size:11.5px; }
+    .card { background:#FFFFFF; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow:visible; height:auto; }
+    .card h2 { margin:0 0 10px; font-size:14px; line-height:1.3; color:var(--ink); border-bottom:1px solid var(--line-soft); padding-bottom:6px; break-after:avoid; page-break-after:avoid; }
+    .note { border-left:3px solid #0F172A; }
+    table { width:100%; border-collapse:collapse; font-size:12px; background:#FFFFFF; }
     thead { display:table-header-group; }
-    tr { break-inside:avoid; page-break-inside:avoid; }
-    th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); word-break:break-word; }
-    th { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.04em; }
-    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+    tfoot { display:table-row-group; }
+    tr { break-inside:avoid; page-break-inside:avoid; background:#FFFFFF; }
+    th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line-soft); background:#FFFFFF; color:var(--ink); vertical-align:top; word-break:break-word; }
+    th { font-size:10.5px; text-transform:uppercase; color:var(--muted); letter-spacing:.04em; border-bottom:1px solid var(--line); }
+    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .muted { color:var(--muted); }
     .chk { display:flex; align-items:flex-start; gap:8px; cursor:pointer; }
-    .chk input { margin-top:3px; accent-color:var(--primary); }
-    .care-list { list-style:none; padding:0; margin:0; display:grid; gap:8px; font-size:13px; }
-    .fin-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
-    .fin-grid div { background:#F5F8FE; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
-    .fin-grid span { font-size:11px; color:var(--muted); display:block; }
-    .fin-grid strong { font-size:16px; font-variant-numeric:tabular-nums; }
-    .ok { color:#15803D; }
-    .warn { color:#B45309; }
-    .pix-box { margin-top:12px; padding:10px 12px; border-radius:10px; background:#E8EEFC; font-size:13px; }
-    .small { font-size:12.5px; color:#3E3C59; margin:0 0 8px; }
+    .chk input { margin-top:2px; accent-color:#0F172A; }
+    .care-list { list-style:none; padding:0; margin:0; display:grid; gap:6px; font-size:12.5px; }
+    .fin-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+    .fin-grid div { background:#FFFFFF; border:1px solid var(--line); border-radius:8px; padding:9px 11px; break-inside:avoid; page-break-inside:avoid; }
+    .fin-grid span { font-size:10.5px; color:var(--muted); display:block; }
+    .fin-grid strong { font-size:15px; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .ok, .warn { color:var(--ink); }
+    .pix-box { margin-top:10px; padding:9px 11px; border-radius:8px; background:#FFFFFF; border:1px solid var(--line); font-size:12.5px; word-break:break-word; }
+    .small { font-size:12px; color:var(--muted); margin:0 0 6px; line-height:1.45; }
     .small:last-child { margin-bottom:0; }
-    .sign-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:26px; font-size:12px; color:var(--muted); text-align:center; }
-    .sign-line { border-top:1px solid #7C88A8; padding-top:6px; }
+    .sign-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:24px; font-size:11.5px; color:var(--muted); text-align:center; break-inside:avoid; page-break-inside:avoid; }
+    .sign-line { border-top:1px solid #334155; padding-top:6px; }
     .actions { display:flex; gap:10px; justify-content:flex-end; margin-bottom:12px; }
-    button { background:var(--primary); color:#fff; border:none; border-radius:10px; padding:8px 14px; font-weight:600; font-size:13px; cursor:pointer; }
-    footer { text-align:center; font-size:12px; color:var(--muted); margin-top:18px; }
-    @media print { .actions { display:none; } body { background:#fff; } .wrap { padding:0; max-width:100%; } .card, header, .step { break-inside:avoid; page-break-inside:avoid; } }
+    button { background:#0F172A; color:#FFFFFF; border:none; border-radius:8px; padding:8px 14px; font-weight:600; font-size:13px; cursor:pointer; }
+    footer { text-align:center; font-size:11.5px; color:var(--muted); margin-top:14px; border-top:1px solid var(--line-soft); padding-top:8px; break-inside:avoid; page-break-inside:avoid; }
+    @page { size:A4 portrait; margin:10mm 12mm; }
+    @media print { .actions { display:none !important; } body { background:#FFFFFF !important; } .wrap { padding:0; max-width:100%; } header, .step, .sign-grid, footer { break-inside:avoid; page-break-inside:avoid; } }
     @media (max-width:520px) { .sign-grid { grid-template-columns:1fr; } }
   </style>
 </head>

@@ -10,6 +10,7 @@ import { todayLocal } from '../../shared/utils/dates';
 import { useAccessStore } from '../acesso/accessStore';
 import { useCatalogStore } from '../catalogo/catalogStore';
 import { useStockStore } from '../estoque/stockStore';
+import { useLoyaltyStore } from '../fidelizacao/loyaltyStore';
 import { useKitsGalleryStore } from '../kits_galeria/kitsGalleryStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import {
@@ -49,6 +50,7 @@ export const VitrineView: React.FC<{
   const { kits, albums, photos } = useKitsGalleryStore();
   const rentals = useRentalsStore((s) => s.rentals);
   const { maintenanceOrders, thirdPartyItems } = useStockStore();
+  const npsSurveys = useLoyaltyStore((s) => s.surveys);
   const { config, productOverrides, kitOverrides, hiddenCategoryIds } = useVitrineStore();
 
   const nowTimeLabel = useMemo(() => {
@@ -79,6 +81,7 @@ export const VitrineView: React.FC<{
         hiddenCategoryIds,
         todayIso,
         nowTimeLabel,
+        npsSurveys,
       }),
     [
       effectiveConfig,
@@ -96,6 +99,7 @@ export const VitrineView: React.FC<{
       hiddenCategoryIds,
       todayIso,
       nowTimeLabel,
+      npsSurveys,
     ]
   );
 

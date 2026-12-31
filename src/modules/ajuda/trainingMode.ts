@@ -35,6 +35,7 @@ import { useLogisticsStore } from '../logistica/logisticsStore';
 import { useOperationStore } from '../operacao/operationStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
 import { useAlertsStore } from '../painel/dashboardEngine';
+import { usePatrimonyAssetsStore } from '../patrimonio/internalAssetsStore';
 import { usePdvStore } from '../pdv/pdvStore';
 import { usePricingStore } from '../precificacao/pricingStore';
 import { useSalonStore } from '../salao2d/salonStore';
@@ -343,6 +344,7 @@ export async function enterTrainingMode(
     useContractsStore.getState().resetDemoContracts();
     useQuotesStore.getState().resetDemoQuotes();
     useStockStore.getState().resetDemoStock();
+    usePatrimonyAssetsStore.getState().resetPatrimonyAssets();
     useOperationStore.getState().resetDemoOperation();
     useFinanceStore.getState().resetDemoFinance();
     useFinanceGoalsStore.getState().resetDemoFinanceGoals();

@@ -19,6 +19,7 @@ import { CancelRentalModal } from './CancelRentalModal';
 import { RentalsListCard } from './RentalsListCard';
 import { ContractPrintPreviewModal } from '../contratos/ContractPrintPreviewModal';
 import { useContractsStore } from '../contratos/contractsStore';
+import { useCatalogStore } from '../catalogo/catalogStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { AdvancedRentalsPanel } from './advanced/AdvancedRentalsPanel';
 import type { RentalContract } from './types';
@@ -241,10 +242,15 @@ export const RentalsView: React.FC<{
           setOpMode(null);
           setOpTarget(null);
         }}
-        onCheckout={(recebedor, excecao) => {
+        onCheckout={(recebedor, excecao, scannedUnits) => {
           if (!opTarget) return false;
           try {
             performCheckout(opTarget.id, recebedor, excecao, actorName);
+            if (scannedUnits && scannedUnits.length > 0) {
+              useCatalogStore
+                .getState()
+                .applyRentalUnitsCheckout(scannedUnits, opTarget.numero, actorName);
+            }
             onNotify(`Saída liberada! ${opTarget.numero} agora está NA RUA.`, 'success');
             return true;
           } catch (err) {
@@ -261,6 +267,11 @@ export const RentalsView: React.FC<{
           if (!res.ok) {
             onNotify(res.error || 'Não foi possível concluir a devolução.', 'warning');
             return;
+          }
+          if (options?.scannedUnits && options.scannedUnits.length > 0) {
+            useCatalogStore
+              .getState()
+              .applyRentalUnitsReturn(options.scannedUnits, opTarget.numero, actorName);
           }
           onNotify(
             res.totalDamagesCents > 0

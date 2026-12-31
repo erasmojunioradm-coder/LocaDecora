@@ -8,12 +8,17 @@ import type { ThemeKit } from '../src/modules/kits_galeria/types';
 import { DEFAULT_RENTALS } from '../src/modules/locacao/defaults';
 import { generateQrMatrix, buildQrSvgMarkup } from '../src/modules/vitrine/qrSvg';
 import {
+  buildVitrineCatalogPdfHtml,
   buildVitrineSnapshot,
   buildVitrineZipArchive,
   buildWhatsAppOrderMessages,
+  computeVitrineQualityReport,
+  encodeVitrineOrderCode,
   lookupProductDateAvailability,
+  parseVitrineOrderCode,
 } from '../src/modules/vitrine/vitrineEngine';
-import { DEFAULT_VITRINE_CONFIG } from '../src/modules/vitrine/vitrineStore';
+import { DEFAULT_VITRINE_CONFIG, useVitrineStore } from '../src/modules/vitrine/vitrineStore';
+import type { NpsSurveyEntry } from '../src/modules/fidelizacao/types';
 
 describe('Módulo Vitrine Site — Catálogo Online (Prompt 20)', () => {
   const todayIso = '2026-12-19';
@@ -198,5 +203,317 @@ describe('Módulo Vitrine Site — Catálogo Online (Prompt 20)', () => {
     const productHtml =
       archive.files.find((f) => f.path.startsWith('produtos/') && f.path.endsWith('.html'))?.content ?? '';
     expect(productHtml).not.toContain('</script><script>');
+  });
+
+  it('audita qualidade dos produtos visíveis e atualiza lote de overrides no store', () => {
+    const base = DEFAULT_CATALOG_ITEMS[0];
+    const completo: CatalogItem = {
+      ...base,
+      id: 'q-ok',
+      codigo: 'OK-1',
+      fotos: [
+        {
+          id: 'ph-ok-1',
+          dataUrl: 'https://example.com/foto.jpg',
+          nomeArquivo: 'foto.jpg',
+          ordem: 0,
+          marcaDagua: false,
+        },
+      ],
+      descricao: 'Mesa laqueada em ótimo estado',
+      medidas: '180 x 80 cm',
+      valorLocacaoCents: 25000,
+      sobConsulta: false,
+      status: 'ativo',
+    };
+    const incompleto: CatalogItem = {
+      ...base,
+      id: 'q-bad',
+      codigo: 'BAD-1',
+      fotos: [],
+      descricao: '   ',
+      medidas: '',
+      valorLocacaoCents: 0,
+      sobConsulta: false,
+      status: 'ativo',
+    };
+    const oculto: CatalogItem = {
+      ...incompleto,
+      id: 'q-hidden',
+      codigo: 'HID-1',
+    };
+    const sobConsulta: CatalogItem = {
+      ...incompleto,
+      id: 'q-consult',
+      codigo: 'CON-1',
+      sobConsulta: true,
+    };
+
+    const report = computeVitrineQualityReport(
+      [completo, incompleto, oculto, sobConsulta],
+      {
+        'q-hidden': {
+          visible: false,
+          featured: false,
+          novidade: false,
+          priceMode: 'exibir',
+          order: 1,
+        },
+      },
+      []
+    );
+
+    expect(report.checkedCount).toBe(3);
+    expect(report.missingPhoto).toBe(2);
+    expect(report.missingDescription).toBe(2);
+    expect(report.missingMeasurements).toBe(2);
+    expect(report.zeroPrice).toBe(1);
+    expect(report.totalIssues).toBe(7);
+
+    useVitrineStore.getState().resetVitrineDefaults();
+    useVitrineStore.getState().setProductsBatchOverride(['q-bad', 'q-consult'], {
+      visible: false,
+      priceMode: 'sob_consulta',
+    });
+    const ov = useVitrineStore.getState().productOverrides;
+    expect(ov['q-bad']?.visible).toBe(false);
+    expect(ov['q-bad']?.priceMode).toBe('sob_consulta');
+    expect(ov['q-consult']?.visible).toBe(false);
+    useVitrineStore.getState().resetVitrineDefaults();
+  });
+
+  it('codifica e interpreta pedido VIT-PED com acentos e faz fallback para texto do WhatsApp', () => {
+    const encoded = encodeVitrineOrderCode({
+      nome: 'Ana Luísa Conceição',
+      whatsapp: '11999998888',
+      dataEvento: '2026-12-20',
+      dataRetirada: '2026-12-19',
+      convidados: '120',
+      cidadeBairro: 'Jardim América / São Paulo',
+      observacoes: 'Montagem às 09h — salão térreo',
+      fromInstagram: true,
+      items: [
+        { kind: 'produto', id: 'prod-1', nome: 'Mesa Imperial Dourada', quantidade: 2 },
+        { kind: 'kit', id: 'kit-1', nome: 'Kit Festa Boho', quantidade: 1 },
+      ],
+    });
+
+    expect(encoded.startsWith('VIT-PED:')).toBe(true);
+    const decoded = parseVitrineOrderCode(`Olá! Segue pedido\n${encoded}\nObrigado!`);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.nome).toBe('Ana Luísa Conceição');
+    expect(decoded?.dataEvento).toBe('2026-12-20');
+    expect(decoded?.dataRetirada).toBe('2026-12-19');
+    expect(decoded?.fromInstagram).toBe(true);
+    expect(decoded?.items).toEqual([
+      { kind: 'produto', id: 'prod-1', nome: 'Mesa Imperial Dourada', quantidade: 2 },
+      { kind: 'kit', id: 'kit-1', nome: 'Kit Festa Boho', quantidade: 1 },
+    ]);
+
+    const wa = buildWhatsAppOrderMessages({
+      config: DEFAULT_VITRINE_CONFIG,
+      cart: [
+        {
+          kind: 'produto',
+          id: 'prod-1',
+          slug: 'mesa-imperial',
+          nome: 'Mesa Imperial',
+          quantidade: 1,
+          priceMode: 'exibir',
+          unitCents: 30000,
+          fotoUrl: '',
+        },
+      ],
+      form: {
+        nome: 'Carlos Eduardo',
+        whatsapp: '11988887777',
+        dataEvento: '2026-12-25',
+        dataRetirada: '',
+        convidados: '50',
+        cidadeBairro: 'Pinheiros',
+        observacoes: '',
+        fromInstagram: true,
+      },
+      availability: {
+        generatedAtLabel: '19/12 às 12:00',
+        generatedIso: todayIso,
+        monthsAhead: 12,
+        disclaimer: 'Disponibilidade aproximada.',
+        byProductDate: {},
+        alwaysConsultIds: [],
+      },
+    });
+    expect(wa.importCode).toBeTruthy();
+    expect(wa.messages[wa.messages.length - 1]).toContain(`Código p/ orçamento: ${wa.importCode}`);
+    expect(wa.messages[0]).toContain('Origem: Instagram (vitrine)');
+
+    // Fallback para mensagem em texto puro do WhatsApp (sem VIT-PED)
+    const fallback = parseVitrineOrderCode(
+      [
+        'Olá! Gostaria de um orçamento:',
+        'Nome: Júlia Mendes',
+        'WhatsApp: 11977776666',
+        'Data do evento: 2026-11-15',
+        'Convidados: 80',
+        'Itens:',
+        '- 3x Cadeira Tiffany Dourada',
+        '- 1x Kit Mesa Posta',
+      ].join('\n')
+    );
+    expect(fallback).not.toBeNull();
+    expect(fallback?.nome).toBe('Júlia Mendes');
+    expect(fallback?.dataEvento).toBe('2026-11-15');
+    expect(fallback?.items.length).toBe(2);
+    expect(fallback?.items[0].quantidade).toBe(3);
+  });
+
+  it('anonimiza depoimentos NPS aprovados (nota >= 9) e respeita showTestimonials e serviceArea', () => {
+    const npsSurveys: NpsSurveyEntry[] = [
+      {
+        id: 'nps-1',
+        rentalId: 'r-1',
+        rentalNumero: 'LOC-001',
+        clienteId: 'c-1',
+        clienteNome: 'Fernanda Oliveira Santos',
+        clienteTelefone: '11966665555',
+        dataEnvio: '2026-12-10',
+        dataResposta: '2026-12-11',
+        nota: 10,
+        comentario: 'Móveis impecáveis e entrega pontual!',
+      },
+      {
+        id: 'nps-2',
+        rentalId: 'r-2',
+        rentalNumero: 'LOC-002',
+        clienteId: 'c-2',
+        clienteNome: 'Marcos Silva',
+        clienteTelefone: '11955554444',
+        dataEnvio: '2026-12-10',
+        dataResposta: '2026-12-11',
+        nota: 8,
+        comentario: 'Bom atendimento, mas poderia ser mais rápido.',
+      },
+      {
+        id: 'nps-3',
+        rentalId: 'r-3',
+        rentalNumero: 'LOC-003',
+        clienteId: 'c-3',
+        clienteNome: 'Beatriz Costa',
+        clienteTelefone: '11944443333',
+        dataEnvio: '2026-12-10',
+        dataResposta: '2026-12-11',
+        nota: 10,
+        comentario: '   ',
+      },
+    ];
+
+    const snapshot = buildVitrineSnapshot({
+      config: {
+        ...DEFAULT_VITRINE_CONFIG,
+        serviceArea: 'Atendemos Campinas e região',
+        showTestimonials: true,
+      },
+      categories: DEFAULT_CATEGORIES,
+      products: DEFAULT_CATALOG_ITEMS.slice(0, 2),
+      kits: DEFAULT_KITS.slice(0, 1),
+      albums: [],
+      photos: [],
+      rentals: [],
+      maintenanceOrders: [],
+      thirdPartyItems: [],
+      rentalRules: DEFAULT_RENTAL_RULES,
+      productOverrides: {},
+      kitOverrides: {},
+      hiddenCategoryIds: [],
+      todayIso,
+      nowTimeLabel: '16:00',
+      npsSurveys,
+    });
+
+    expect(snapshot.testimonials).toHaveLength(1);
+    expect(snapshot.testimonials?.[0].primeiroNome).toContain('Fernanda');
+    expect(snapshot.testimonials?.[0].primeiroNome).not.toContain('Oliveira');
+    expect(snapshot.testimonials?.[0].primeiroNome).not.toContain('Santos');
+
+    const archive = buildVitrineZipArchive(snapshot);
+    const indexHtml = archive.files.find((f) => f.path === 'index.html')?.content ?? '';
+    expect(indexHtml).toContain('Atendemos Campinas e região');
+    expect(indexHtml).toContain('Móveis impecáveis e entrega pontual!');
+    expect(indexHtml).not.toContain('Fernanda Oliveira Santos');
+    expect(indexHtml).not.toContain('11966665555');
+    expect(indexHtml).not.toContain('Marcos Silva');
+
+    const hiddenSnapshot = buildVitrineSnapshot({
+      config: { ...DEFAULT_VITRINE_CONFIG, showTestimonials: false },
+      categories: DEFAULT_CATEGORIES,
+      products: DEFAULT_CATALOG_ITEMS.slice(0, 2),
+      kits: [],
+      albums: [],
+      photos: [],
+      rentals: [],
+      maintenanceOrders: [],
+      thirdPartyItems: [],
+      rentalRules: DEFAULT_RENTAL_RULES,
+      productOverrides: {},
+      kitOverrides: {},
+      hiddenCategoryIds: [],
+      todayIso,
+      nowTimeLabel: '16:00',
+      npsSurveys,
+    });
+    expect(hiddenSnapshot.testimonials ?? []).toHaveLength(0);
+  });
+
+  it('gera Catálogo em PDF limpo (fundo branco, sem cortes) com filtros de categoria, kits e destaques', () => {
+    const prods = DEFAULT_CATALOG_ITEMS.slice(0, 4);
+    const catId = prods[0].categoriaId;
+    const snapshot = buildVitrineSnapshot({
+      config: { ...DEFAULT_VITRINE_CONFIG, serviceArea: 'Zona Sul SP' },
+      categories: DEFAULT_CATEGORIES,
+      products: prods,
+      kits: DEFAULT_KITS.slice(0, 2),
+      albums: [],
+      photos: [],
+      rentals: [],
+      maintenanceOrders: [],
+      thirdPartyItems: [],
+      rentalRules: DEFAULT_RENTAL_RULES,
+      productOverrides: {
+        [prods[0].id]: {
+          visible: true,
+          featured: true,
+          novidade: false,
+          priceMode: 'exibir',
+          order: 1,
+        },
+      },
+      kitOverrides: {},
+      hiddenCategoryIds: [],
+      todayIso,
+      nowTimeLabel: '10:00',
+    });
+
+    const fullHtml = buildVitrineCatalogPdfHtml(snapshot);
+    expect(fullHtml).toContain('#FFFFFF');
+    expect(fullHtml).toContain('break-inside: avoid');
+    expect(fullHtml).toContain('white-space: nowrap');
+    expect(fullHtml).toContain(prods[0].nome);
+
+    const filteredHtml = buildVitrineCatalogPdfHtml(snapshot, {
+      categoryId: catId,
+      includeKits: false,
+      onlyFeatured: true,
+    });
+    expect(filteredHtml).toContain(prods[0].nome);
+    expect(filteredHtml).not.toContain(`Kit · ${DEFAULT_KITS[0].tema}`);
+
+    const noPhotoSnapshot = {
+      ...snapshot,
+      products: [{ ...snapshot.products[0], fotos: [] }],
+      kits: [],
+    };
+    const noPhotoHtml = buildVitrineCatalogPdfHtml(noPhotoSnapshot);
+    expect(noPhotoHtml).not.toContain('src=""');
+    expect(noPhotoHtml).toContain('Sem foto');
   });
 });

@@ -412,35 +412,37 @@ export function buildExecutiveFinanceHtml(input: {
   <title>Metas &amp; Inadimplência — ${e(monthLabel)}</title>
   <style>
     * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#F1F5FC; color:#0E1A3B; font-size:13px; }
-    .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
-    header { background:#071654; color:#fff; padding:18px 22px; border-radius:14px; margin-bottom:14px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+    body { font-family:Inter,system-ui,sans-serif; margin:0; background:#FFFFFF; color:#0F172A; font-size:12.5px; line-height:1.4; }
+    .wrap { max-width:860px; margin:0 auto; padding:20px 16px 32px; background:#FFFFFF; }
+    header { background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; padding:16px 18px; border-radius:10px; margin-bottom:12px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; overflow:visible; height:auto; }
     .head-main { min-width:0; }
-    .head-logo { max-height:44px; max-width:130px; background:#fff; border-radius:8px; padding:4px 8px; object-fit:contain; shrink:0; }
-    header h1 { margin:4px 0; font-size:20px; line-height:1.25; }
-    header p { margin:4px 0 0; font-size:12.5px; color:#E2E8F0; }
-    .brand { font-size:11px; color:#DFBC72; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .header-note { margin-top:4px; font-size:11.5px; color:#F3DC9F; white-space:pre-line; }
-    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
-    .kpi { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:12px; }
-    .kpi small { color:#526082; display:block; font-size:11px; }
-    .kpi strong { font-size:16px; color:#0E1A3B; font-variant-numeric:tabular-nums; }
-    .card { background:#fff; border:1px solid #DCE3F2; border-radius:12px; padding:16px; margin-bottom:14px; }
-    h2 { margin:0 0 10px; font-size:14px; color:#163BB8; }
-    table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .head-logo { max-height:44px; max-width:130px; background:#FFFFFF; border-radius:6px; padding:2px 4px; object-fit:contain; flex-shrink:0; }
+    header h1 { margin:4px 0; font-size:20px; line-height:1.28; color:#0F172A; }
+    header p { margin:4px 0 0; font-size:12px; color:#334155; }
+    .brand { font-size:11px; color:#334155; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .header-note { margin-top:4px; font-size:11.5px; color:#334155; white-space:pre-line; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px; break-inside:avoid; page-break-inside:avoid; }
+    .kpi { background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:10px 12px; break-inside:avoid; page-break-inside:avoid; }
+    .kpi small { color:#334155; display:block; font-size:10.5px; text-transform:uppercase; }
+    .kpi strong { font-size:16px; color:#0F172A; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .card { background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow:visible; height:auto; }
+    h2 { margin:0 0 10px; font-size:14px; color:#0F172A; border-bottom:1px solid #E2E8F0; padding-bottom:6px; break-after:avoid; page-break-after:avoid; }
+    table { width:100%; border-collapse:collapse; font-size:12px; background:#FFFFFF; }
     thead { display:table-header-group; }
-    th, td { border-bottom:1px solid #DCE3F2; padding:7px 8px; text-align:left; word-break:break-word; }
-    th { font-size:11px; text-transform:uppercase; color:#526082; }
+    tfoot { display:table-row-group; }
+    tr { break-inside:avoid; page-break-inside:avoid; background:#FFFFFF; }
+    th, td { border-bottom:1px solid #E2E8F0; padding:7px 6px; text-align:left; background:#FFFFFF; color:#0F172A; vertical-align:top; word-break:break-word; }
+    th { font-size:10.5px; text-transform:uppercase; color:#334155; border-bottom:1px solid #CBD5E1; }
     .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .actions { text-align:right; margin-bottom:10px; }
-    button { background:#163BB8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
-    .doc-footer { margin-top:12px; padding-top:8px; border-top:1px solid #DCE3F2; text-align:center; font-size:11px; color:#526082; white-space:pre-line; }
-    @page { size:A4 portrait; margin:12mm; }
+    button { background:#0F172A; color:#FFFFFF; border:none; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; }
+    .doc-footer { margin-top:12px; padding-top:8px; border-top:1px solid #E2E8F0; text-align:center; font-size:11px; color:#334155; white-space:pre-line; break-inside:avoid; page-break-inside:avoid; }
+    @page { size:A4 portrait; margin:10mm 12mm; }
     @media print {
       .actions { display:none !important; }
-      body { background:#fff !important; }
+      body { background:#FFFFFF !important; }
       .wrap { max-width:100%; padding:0; }
-      tr, header, .grid, .card, .doc-footer { break-inside:avoid; page-break-inside:avoid; }
+      tr, header, .grid, .doc-footer { break-inside:avoid; page-break-inside:avoid; }
     }
   </style>
 </head>

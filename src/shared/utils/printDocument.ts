@@ -13,9 +13,123 @@ function sanitizeDocumentTitle(raw: string): string {
     .slice(0, 120);
 }
 
+const SHARED_STANDALONE_PRINT_RULES = `
+  html, body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    color: #0F172A !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .wrap {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+  .actions, .no-print, .ld-no-print {
+    display: none !important;
+  }
+  header, footer, section, article, main, div, p, span, h1, h2, h3, h4, h5, h6,
+  .card, .stop, .kpi, .step, .box, .grid, .timeline, .fin-grid, .pix-box, .svg-wrap, .badge, .meta, .totals,
+  table, thead, tbody, tfoot, tr, th, td {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  header, .card, .stop, .kpi, .step, .box, .fin-grid > div, .pix-box, .svg-wrap, .badge {
+    border: 1px solid #CBD5E1 !important;
+    color: #0F172A !important;
+  }
+  header *, .brand, .header-note, h1, h2, h3, h4, strong, th, td, p, span, small, li, footer, .muted, .small, .ok, .warn, .doc-footer, .sign, .sign-line {
+    color: #0F172A !important;
+  }
+  .brand, .header-note, small, .muted, .small, footer, .doc-footer, .sign, .sign-line, .meta {
+    color: #334155 !important;
+  }
+  h1, h2, h3, h4, p, span, li, td, th, footer {
+    line-height: 1.4 !important;
+  }
+  .brand-logo, .head-logo, img {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+  }
+  .svg-wrap svg, svg {
+    background: #FFFFFF !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: 10.5px !important;
+  }
+  thead {
+    display: table-header-group !important;
+  }
+  tfoot {
+    display: table-row-group !important;
+  }
+  th, td {
+    border-color: #CBD5E1 !important;
+    padding: 5px 6px !important;
+    vertical-align: top !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+  th {
+    border-bottom: 1.5px solid #CBD5E1 !important;
+    font-weight: 700 !important;
+  }
+  tbody tr {
+    background: #FFFFFF !important;
+  }
+  tbody tr:nth-child(even), tbody tr:nth-child(odd) {
+    background: #FFFFFF !important;
+  }
+  .num, td.num, th.num, .chk, .nowrap {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  tr, section, article, header, .card, .stop, .kpi, .step, .box, .totals, .sign-grid, .doc-footer, .svg-wrap {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  section.card {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  section.card > h2 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+`;
+
 /**
- * Injeta uma folha de estilo mínima de impressão em documentos HTML autocontidos
- * para preservar cores, margens A4 e evitar quebras ruins sem exigir JavaScript interno.
+ * Injeta uma folha de estilo padronizada de impressão/PDF em documentos HTML autocontidos:
+ * fundo 100% branco (economia de tinta), bordas sutis (#CBD5E1 / #E2E8F0),
+ * zero textos cortados, tabelas ajustadas ao A4, nowrap em números/valores/datas/códigos
+ * e quebra limpa entre linhas e blocos.
  */
 function enhanceStandaloneHtmlForPrint(html: string, pageMode: AppPrintPageMode): string {
   const pageRule =
@@ -30,14 +144,7 @@ function enhanceStandaloneHtmlForPrint(html: string, pageMode: AppPrintPageMode)
 <style data-ld-print-patch="1">
   ${pageRule}
   @media print {
-    html, body {
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      background: #FFFFFF !important;
-    }
-    .actions, .no-print { display: none !important; }
-    thead { display: table-header-group; }
-    tr, section, article, .card, .stop, .kpi, .step { break-inside: avoid; page-break-inside: avoid; }
+    ${SHARED_STANDALONE_PRINT_RULES}
   }
 </style>`;
 
@@ -253,16 +360,196 @@ function isNoPrintNode(node: Node): boolean {
   return Boolean(el && el.nodeType === 1 && el.classList?.contains('ld-no-print'));
 }
 
+const TRANSPARENT_PIXEL_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error(message)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+    }
+  }
+}
+
+async function waitForFontsSafely(doc: Document, timeoutMs = 1500): Promise<void> {
+  try {
+    if ('fonts' in doc && doc.fonts?.ready) {
+      await withTimeout(doc.fonts.ready, timeoutMs, 'timeout');
+    }
+  } catch {
+    // Segue sem travar se as fontes não confirmarem no prazo
+  }
+}
+
 async function waitAnimationFrames(win: Window, frames = 2): Promise<void> {
   for (let i = 0; i < frames; i += 1) {
     await new Promise<void>((resolve) => {
-      if (typeof win.requestAnimationFrame === 'function') {
-        win.requestAnimationFrame(() => resolve());
-      } else {
-        win.setTimeout(resolve, 16);
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(fallback);
+        resolve();
+      };
+      // Em iframes ocultos/fora da tela o rAF pode nunca disparar no Chromium
+      const fallback = window.setTimeout(finish, 120);
+      try {
+        if (typeof win.requestAnimationFrame === 'function') {
+          win.requestAnimationFrame(finish);
+        } else {
+          window.setTimeout(finish, 16);
+        }
+      } catch {
+        finish();
       }
     });
   }
+}
+
+async function prepareImagesForPdfCapture(doc: Document, baseHref: string): Promise<void> {
+  const imgs = Array.from(doc.querySelectorAll('img'));
+  if (imgs.length === 0) return;
+
+  const waitPromises: Promise<void>[] = [];
+
+  for (const img of imgs) {
+    const rawSrc = img.getAttribute('src')?.trim() ?? '';
+    if (!rawSrc) {
+      img.style.display = 'none';
+      img.removeAttribute('src');
+      continue;
+    }
+
+    if (
+      !rawSrc.startsWith('data:') &&
+      !rawSrc.startsWith('blob:') &&
+      !rawSrc.startsWith('http://') &&
+      !rawSrc.startsWith('https://') &&
+      !rawSrc.startsWith('//')
+    ) {
+      try {
+        const resolved = new URL(rawSrc, baseHref).href;
+        img.setAttribute('src', resolved);
+      } catch {
+        img.style.display = 'none';
+        img.removeAttribute('src');
+        continue;
+      }
+    }
+
+    if (!img.complete) {
+      waitPromises.push(
+        new Promise<void>((resolve) => {
+          const onDone = () => {
+            img.removeEventListener('load', onDone);
+            img.removeEventListener('error', onDone);
+            resolve();
+          };
+          img.addEventListener('load', onDone, { once: true });
+          img.addEventListener('error', onDone, { once: true });
+        })
+      );
+    }
+  }
+
+  if (waitPromises.length > 0) {
+    try {
+      await withTimeout(Promise.all(waitPromises), 2500, 'timeout');
+    } catch {
+      // Prossegue com as imagens já carregadas
+    }
+  }
+
+  for (const img of imgs) {
+    const src = img.getAttribute('src')?.trim() ?? '';
+    if (!src || !img.complete || img.naturalWidth === 0) {
+      img.style.display = 'none';
+      img.removeAttribute('src');
+      continue;
+    }
+
+    // Reamostra imagens de mesma origem em data URL leve para evitar re-fetch no html-to-image
+    if (!src.startsWith('data:')) {
+      try {
+        const maxDim = 640;
+        const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const targetW = Math.max(1, Math.round(img.naturalWidth * ratio));
+        const targetH = Math.max(1, Math.round(img.naturalHeight * ratio));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          img.setAttribute('src', canvas.toDataURL('image/jpeg', 0.8));
+        }
+      } catch {
+        // Se for cross-origin tainted, mantém src original e confia no imagePlaceholder
+      }
+    }
+  }
+}
+
+function findSafeSliceHeightPx(
+  canvas: HTMLCanvasElement,
+  yPx: number,
+  maxSliceHeightPx: number
+): number {
+  const remaining = canvas.height - yPx;
+  if (remaining <= maxSliceHeightPx) return remaining;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return maxSliceHeightPx;
+
+  const searchWindow = Math.min(220, Math.floor(maxSliceHeightPx * 0.18));
+  const startY = Math.max(1, maxSliceHeightPx - searchWindow);
+  const absStartY = yPx + startY;
+  const bandHeight = maxSliceHeightPx - startY;
+  if (bandHeight < 12) return maxSliceHeightPx;
+
+  try {
+    const img = ctx.getImageData(0, absStartY, canvas.width, bandHeight);
+    const data = img.data;
+    const width = canvas.width;
+    const stride = width * 4;
+
+    // Procura de baixo para cima uma faixa contínua de pixels brancos (entre linhas/cards)
+    let consecutiveWhiteRows = 0;
+    const minGapRows = 6;
+    for (let row = bandHeight - 1; row >= 0; row -= 1) {
+      let rowIsWhite = true;
+      const rowOffset = row * stride;
+      for (let x = 0; x < width; x += 2) {
+        const idx = rowOffset + x * 4;
+        if (data[idx] < 248 || data[idx + 1] < 248 || data[idx + 2] < 248) {
+          rowIsWhite = false;
+          break;
+        }
+      }
+      if (rowIsWhite) {
+        consecutiveWhiteRows += 1;
+        if (consecutiveWhiteRows >= minGapRows) {
+          return Math.max(1, startY + row + Math.floor(minGapRows / 2));
+        }
+      } else {
+        consecutiveWhiteRows = 0;
+      }
+    }
+  } catch {
+    // Fallback para corte exato caso getImageData não esteja disponível
+  }
+
+  return maxSliceHeightPx;
 }
 
 async function buildAndSavePdfFromCanvases(
@@ -337,7 +624,7 @@ async function buildAndSavePdfFromCanvases(
       }
       isFirstPdfPage = false;
 
-      const sliceHeightPx = Math.min(pageSliceHeightPx, canvas.height - yPx);
+      const sliceHeightPx = findSafeSliceHeightPx(canvas, yPx, pageSliceHeightPx);
       const sliceCanvas = document.createElement('canvas');
       sliceCanvas.width = canvas.width;
       sliceCanvas.height = sliceHeightPx;
@@ -408,9 +695,7 @@ async function generateBrowserPdfFromCurrentView(
   target.classList.add('ld-pdf-capture-target');
 
   try {
-    if ('fonts' in document && document.fonts?.ready) {
-      await document.fonts.ready;
-    }
+    await waitForFontsSafely(document, 1500);
     await waitAnimationFrames(window, 2);
 
     const { toCanvas } = await import('html-to-image');
@@ -420,13 +705,29 @@ async function generateBrowserPdfFromCurrentView(
     const captureNodes = explicitPages.length > 1 ? explicitPages : [target];
 
     const canvases: HTMLCanvasElement[] = [];
+    const baseCaptureWidth = getBrowserCaptureWidthPx(mode);
     for (const node of captureNodes) {
-      const canvas = await toCanvas(node, {
-        pixelRatio: 2,
-        backgroundColor: '#FFFFFF',
-        skipAutoScale: true,
-        filter: (child) => !isNoPrintNode(child),
-      });
+      const nodeWidth = Math.max(
+        baseCaptureWidth,
+        Math.ceil(Math.max(node.scrollWidth, node.getBoundingClientRect().width))
+      );
+      const nodeHeight = Math.ceil(
+        Math.max(node.scrollHeight, node.getBoundingClientRect().height) + 8
+      );
+      const canvas = await withTimeout(
+        toCanvas(node, {
+          pixelRatio: 2,
+          backgroundColor: '#FFFFFF',
+          width: nodeWidth,
+          height: nodeHeight,
+          skipAutoScale: true,
+          cacheBust: false,
+          imagePlaceholder: TRANSPARENT_PIXEL_DATA_URL,
+          filter: (child) => !isNoPrintNode(child),
+        }),
+        15_000,
+        'Tempo esgotado ao renderizar o PDF.'
+      );
       canvases.push(canvas);
     }
 
@@ -434,7 +735,11 @@ async function generateBrowserPdfFromCurrentView(
     await buildAndSavePdfFromCanvases(canvases, fileName, mode);
     return { ok: true, savedPath: fileName };
   } catch {
-    return { ok: false, error: 'Não foi possível gerar o PDF diretamente neste navegador.' };
+    return {
+      ok: false,
+      error:
+        'Não foi possível gerar o PDF diretamente neste navegador. Use "Imprimir" e escolha "Salvar como PDF".',
+    };
   } finally {
     target.classList.remove('ld-pdf-capture-target');
     document.title = previousTitle;
@@ -458,18 +763,9 @@ function enhanceStandaloneHtmlForBrowserCapture(
   const enhanced = enhanceStandaloneHtmlForPrint(html, pageMode);
   const browserCaptureStyle = `
 <style data-ld-browser-pdf-capture="1">
-  html, body {
-    background: #FFFFFF !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
+  ${SHARED_STANDALONE_PRINT_RULES}
   body {
     padding: 14px !important;
-  }
-  .actions, .no-print, .ld-no-print {
-    display: none !important;
   }
 </style>`;
 
@@ -492,12 +788,12 @@ async function generateBrowserPdfFromHtml(
   // Sem `allow-scripts`: bloqueia JS interno; `allow-same-origin` permite apenas leitura/captura local.
   iframe.setAttribute('sandbox', 'allow-same-origin');
   iframe.style.position = 'fixed';
-  iframe.style.left = '-12000px';
+  iframe.style.left = '-10000px';
   iframe.style.top = '0';
   iframe.style.width = `${captureWidthPx}px`;
   iframe.style.height = '1200px';
   iframe.style.border = '0';
-  iframe.style.opacity = '0';
+  iframe.style.opacity = '0.01';
   iframe.style.pointerEvents = 'none';
 
   try {
@@ -524,26 +820,35 @@ async function generateBrowserPdfFromHtml(
       return { ok: false, error: 'Documento HTML indisponível para gerar o PDF.' };
     }
 
-    if ('fonts' in doc && doc.fonts?.ready) {
-      await doc.fonts.ready;
-    }
+    await prepareImagesForPdfCapture(doc, window.location.href);
+    await waitForFontsSafely(doc, 1500);
     const contentHeight = Math.max(400, doc.documentElement.scrollHeight + 24);
     iframe.style.height = `${contentHeight}px`;
     await waitAnimationFrames(win, 2);
 
     const { toCanvas } = await import('html-to-image');
-    const canvas = await toCanvas(doc.body, {
-      pixelRatio: 2,
-      backgroundColor: '#FFFFFF',
-      width: captureWidthPx,
-      skipAutoScale: true,
-    });
+    const canvas = await withTimeout(
+      toCanvas(doc.body, {
+        pixelRatio: 1.5,
+        backgroundColor: '#FFFFFF',
+        width: captureWidthPx,
+        skipAutoScale: true,
+        cacheBust: false,
+        imagePlaceholder: TRANSPARENT_PIXEL_DATA_URL,
+      }),
+      15_000,
+      'Tempo esgotado ao renderizar o PDF.'
+    );
 
     const fileName = buildPdfFileName(title);
     await buildAndSavePdfFromCanvases([canvas], fileName, pageMode);
     return { ok: true, savedPath: fileName };
   } catch {
-    return { ok: false, error: 'Não foi possível gerar o PDF diretamente neste navegador.' };
+    return {
+      ok: false,
+      error:
+        'Não foi possível gerar o PDF diretamente neste navegador. Use "Imprimir" e escolha "Salvar como PDF".',
+    };
   } finally {
     iframe.remove();
   }

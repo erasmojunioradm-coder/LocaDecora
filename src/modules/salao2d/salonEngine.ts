@@ -428,11 +428,11 @@ export function buildSalonPrintableHtml(
   const rows = layout.elements
     .map(
       (el, idx) => `<tr>
-        <td>${idx + 1}</td>
+        <td class="num">${idx + 1}</td>
         <td>${escapeHtml(el.label)}</td>
-        <td>${el.widthM.toFixed(2)}m × ${el.heightM.toFixed(2)}m</td>
-        <td>${el.xM.toFixed(2)}m, ${el.yM.toFixed(2)}m</td>
-        <td style="text-align:right">${el.seats}</td>
+        <td class="nowrap">${el.widthM.toFixed(2)}m × ${el.heightM.toFixed(2)}m</td>
+        <td class="nowrap">${el.xM.toFixed(2)}m, ${el.yM.toFixed(2)}m</td>
+        <td class="num">${el.seats}</td>
       </tr>`
     )
     .join('');
@@ -445,18 +445,21 @@ export function buildSalonPrintableHtml(
 <style>
   @page { size: A4 portrait; margin: 10mm 12mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: system-ui, -apple-system, sans-serif; color: #0E1A3B; margin: 24px; line-height: 1.4; }
-  h1 { margin: 0 0 4px; font-size: 20px; }
-  .meta { color: #526082; font-size: 13px; margin-bottom: 16px; }
-  .grid { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 16px; font-size: 13px; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 8px; break-inside: avoid; page-break-inside: avoid; }
-  .svg-wrap { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; text-align: center; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
-  .svg-wrap svg { max-width: 100%; height: auto; }
-  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #FFFFFF; color: #0F172A; margin: 20px; line-height: 1.4; }
+  h1 { margin: 0 0 4px; font-size: 20px; line-height: 1.28; color: #0F172A; }
+  .meta { color: #334155; font-size: 12.5px; margin-bottom: 14px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 14px; font-size: 12.5px; background: #FFFFFF; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 8px; break-inside: avoid; page-break-inside: avoid; }
+  .svg-wrap { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px; text-align: center; overflow: visible; height: auto; break-inside: avoid; page-break-inside: avoid; }
+  .svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; background: #FFFFFF; }
   thead { display: table-header-group; }
-  tr { break-inside: avoid; page-break-inside: avoid; }
-  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; word-break: break-word; }
-  th { background: #F1F5F9; }
-  @media print { body { margin: 0; } }
+  tfoot { display: table-row-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; background: #FFFFFF; }
+  th, td { border: 1px solid #CBD5E1; padding: 6px 8px; text-align: left; background: #FFFFFF; color: #0F172A; vertical-align: top; word-break: break-word; }
+  th { font-size: 10.5px; text-transform: uppercase; color: #334155; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .nowrap { white-space: nowrap; }
+  @media print { body { margin: 0; background: #FFFFFF !important; } }
 </style>
 </head>
 <body>
@@ -472,7 +475,7 @@ export function buildSalonPrintableHtml(
   ${layout.observacoes ? `<p style="margin-top:12px;font-size:12px"><strong>Observações:</strong> ${escapeHtml(layout.observacoes)}</p>` : ''}
   <table>
     <thead>
-      <tr><th>#</th><th>Elemento</th><th>Tamanho</th><th>Posição (X, Y)</th><th style="text-align:right">Lugares</th></tr>
+      <tr><th class="num">#</th><th>Elemento</th><th class="nowrap">Tamanho</th><th class="nowrap">Posição (X, Y)</th><th class="num">Lugares</th></tr>
     </thead>
     <tbody>${rows}</tbody>
   </table>

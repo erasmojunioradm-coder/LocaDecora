@@ -33,6 +33,7 @@ import { useAccountantStore } from '../financeiro/accountantStore';
 import { useFinanceStore } from '../financeiro/financeStore';
 import { useRentalsStore } from '../locacao/rentalsStore';
 import { useQuotesStore } from '../orcamentos/quotesStore';
+import { usePatrimonyAssetsStore } from '../patrimonio/internalAssetsStore';
 import {
   answerOfflineQuestion,
   buildAssistantSnapshot,
@@ -47,6 +48,7 @@ const QUICK_QUESTIONS = [
   'Quais peças trazem mais receita?',
   'Quanto tenho a receber em contratos?',
   'Existem devoluções em atraso hoje?',
+  'Como está meu patrimônio hoje?',
 ];
 
 export const AssistantView: React.FC<{
@@ -63,6 +65,7 @@ export const AssistantView: React.FC<{
   const manualReceivables = useFinanceStore((s) => s.manualReceivables);
   const payables = useFinanceStore((s) => s.payables);
   const closedMonths = useAccountantStore((s) => s.closedMonths);
+  const internalAssets = usePatrimonyAssetsStore((s) => s.assets);
   const closedCompetencias = useMemo(() => Object.keys(closedMonths), [closedMonths]);
 
   const [tab, setTab] = useState(TABS[0]);
@@ -91,8 +94,9 @@ export const AssistantView: React.FC<{
       manualReceivables,
       payables,
       closedCompetencias,
+      internalAssets,
     }),
-    [rentals, quotes, products, customers, manualReceivables, payables, closedCompetencias]
+    [rentals, quotes, products, customers, manualReceivables, payables, closedCompetencias, internalAssets]
   );
 
   const snapshot = useMemo(

@@ -57,6 +57,53 @@ export interface VitrineConfig {
   customDomain: string;
   lastPublishedAt: string | null;
   lastPublishedHash: string | null;
+  serviceArea?: string;
+  showTestimonials?: boolean;
+}
+
+export interface PublicVitrineTestimonial {
+  id: string;
+  primeiroNome: string;
+  nota: number;
+  comentario: string;
+  dataLabel: string;
+}
+
+export interface VitrineQualityIssueItem {
+  productId: string;
+  codigo: string;
+  nome: string;
+  missingPhoto: boolean;
+  missingDescription: boolean;
+  missingMeasurements: boolean;
+  zeroPrice: boolean;
+}
+
+export interface VitrineQualityReport {
+  checkedCount: number;
+  missingPhoto: number;
+  missingDescription: number;
+  missingMeasurements: number;
+  zeroPrice: number;
+  totalIssues: number;
+  items: VitrineQualityIssueItem[];
+}
+
+export interface VitrineOrderImportPayload {
+  nome: string;
+  whatsapp: string;
+  dataEvento: string;
+  dataRetirada: string;
+  convidados: string;
+  cidadeBairro: string;
+  observacoes: string;
+  fromInstagram: boolean;
+  items: Array<{
+    kind: 'produto' | 'kit';
+    id: string;
+    nome: string;
+    quantidade: number;
+  }>;
 }
 
 export interface PublicVitrineProduct {
@@ -132,6 +179,7 @@ export interface VitrineSiteSnapshot {
   kits: PublicVitrineKit[];
   gallery: PublicGalleryAlbum[];
   availability: PublicAvailabilityPayload;
+  testimonials?: PublicVitrineTestimonial[];
   contentHash: string;
 }
 

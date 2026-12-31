@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,6 +12,7 @@ import { buildContractContentFromRental } from '../src/modules/contratos/contrac
 import { CONTRACT_LEGAL_WARNING, DEFAULT_CONTRACT_TEMPLATES } from '../src/modules/contratos/defaults';
 import type { RentalContractDocument } from '../src/modules/contratos/types';
 import { buildLoyaltyReportHtml } from '../src/modules/fidelizacao/loyaltyEngine';
+import { buildAccountantSummaryHtml } from '../src/modules/financeiro/accountantPackageEngine';
 import { buildExecutiveFinanceHtml } from '../src/modules/financeiro/financeAdvancedEngine';
 import { DEFAULT_RENTALS } from '../src/modules/locacao/defaults';
 import { RentalOperationsModal } from '../src/modules/locacao/RentalOperationsModal';
@@ -470,6 +473,205 @@ describe('Padronização de Impressos, Termo de Devolução, Recibo e Orçamento
     expect(html).toContain('Antecedência de 30 dias ou mais');
     expect(html).not.toContain('• Antecedência de 30 dias ou mais');
     expect(html).toContain('ZNC-1111-2222-3333');
+  });
+
+  it('garante padrão eco-white (100% branco, sem cortes, nowrap e paridade Imprimir vs Baixar PDF) em CSS, exportador HTML e nos 7 geradores', async () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    const printIdx = css.indexOf('@media print {');
+    const captureIdx = css.indexOf("body[data-ld-pdf-capture='1']");
+    expect(printIdx).toBeGreaterThan(-1);
+    expect(captureIdx).toBeGreaterThan(printIdx);
+
+    const printBlock = css.slice(printIdx, captureIdx);
+    const captureBlock = css.slice(captureIdx);
+
+    for (const block of [printBlock, captureBlock]) {
+      expect(block).toContain('#FFFFFF');
+      expect(block).toContain('background-image: none !important;');
+      expect(block).toContain('#CBD5E1');
+      expect(block).toContain('overflow: visible !important;');
+      expect(block).toContain('height: auto !important;');
+      expect(block).toContain('max-height: none !important;');
+      expect(block).toContain('white-space: nowrap !important;');
+      expect(block).toContain('display: table-header-group !important;');
+      expect(block).toContain('.ld-print-bar-track');
+      expect(block).toContain('.ld-print-bar-fill');
+    }
+    expect(printBlock).toContain('break-inside: avoid !important;');
+    expect(printBlock).toContain('page-break-inside: avoid !important;');
+
+    const company = { ...DEFAULT_COMPANY_INFO, nomeFantasia: 'Casa & Festa' };
+    const docs = [
+      buildClientEventPortalHtml({
+        rental: DEFAULT_RENTALS[0],
+        company,
+        rules: DEFAULT_RENTAL_RULES,
+        clientItems: [],
+        options: {
+          incluirValores: true,
+          incluirReposicao: true,
+          incluirPix: true,
+          incluirRegras: true,
+          incluirChecklistCliente: false,
+        },
+      }),
+      buildPurchaseOrderHtml({
+        order: {
+          id: 'po-eco',
+          numero: 'CMP-2026-0002',
+          supplierId: 's1',
+          supplierNome: 'Fornecedor Eco',
+          supplierTelefone: '',
+          dataEmissao: '2026-12-20',
+          previsaoEntrega: '2026-12-24',
+          status: 'enviado',
+          freteCents: 0,
+          descontoCents: 0,
+          totalCents: 10000,
+          observacoes: '',
+          itens: [],
+        },
+        company,
+      }),
+      buildLoyaltyReportHtml({
+        company,
+        nps: {
+          totalSent: 1,
+          totalAnswered: 1,
+          promoters: 1,
+          passives: 0,
+          detractors: 0,
+          npsScore: 100,
+          averageRating: 10,
+        },
+        balances: [],
+        todayIso: '2026-12-20',
+      }),
+      buildExecutiveFinanceHtml({
+        company,
+        monthPrefix: '2026-12',
+        goal: {
+          monthPrefix: '2026-12',
+          metaCents: 1000000,
+          realizadoCents: 500000,
+          previstoAbertoCents: 500000,
+          projecaoTotalCents: 1000000,
+          faltaCents: 500000,
+          atingimentoPercent: 50,
+          projecaoPercent: 100,
+          diasRestantes: 10,
+          ritmoDiarioNecessarioCents: 50000,
+          status: 'no_ritmo',
+        },
+        aging: {
+          totalOpenCents: 500000,
+          totalOverdueCents: 0,
+          overdueCount: 0,
+          dueTodayCents: 0,
+          dueTodayCount: 0,
+          delinquencyRatePercent: 0,
+          buckets: [],
+        },
+        horizons: [],
+      }),
+      buildManifestHtml({
+        company,
+        date: '2026-12-20',
+        motorista: 'Marcos',
+        stops: [],
+        consolidated: [],
+        observacoes: '',
+      }),
+      buildSalonPrintableHtml(
+        {
+          id: 'sal-eco',
+          nome: 'Salão Eco',
+          localNome: 'Centro',
+          eventoTipo: 'Casamento',
+          widthM: 10,
+          lengthM: 12,
+          gridStepM: 0.25,
+          targetGuests: 80,
+          observacoes: '',
+          elements: [],
+          atualizadoEm: '2026-12-20T10:00:00.000Z',
+        },
+        {
+          areaM2: 120,
+          totalSeats: 0,
+          seatCoveragePercent: 0,
+          elementCount: 0,
+          occupiedAreaM2: 0,
+          circulationPercent: 100,
+          collisions: [],
+          stockChecks: [],
+          hasStockAlert: false,
+        },
+        'Casa & Festa'
+      ),
+      buildAccountantSummaryHtml(
+        {
+          monthPrefix: '2026-12',
+          dre: {
+            monthPrefix: '2026-12',
+            receitaLocacoesCents: 100000,
+            receitaPdvCents: 20000,
+            receitaOutrosCents: 0,
+            receitaBrutaCents: 120000,
+            deducoesEstornosCents: 0,
+            receitaLiquidaCents: 120000,
+            custosOperacionaisCents: 30000,
+            despesasAdministrativasCents: 10000,
+            comissoesCents: 5000,
+            resultadoLiquidoCents: 75000,
+            margemPercent: 62.5,
+          },
+          dailyRevenues: [],
+          paymentMethods: [],
+          expensesByAccount: [],
+          customerBillings: [],
+          deposits: [],
+          totalDailyRevenueCents: 120000,
+          totalByPaymentMethodCents: 120000,
+          totalCustomerBillingCents: 120000,
+          totalExpensesCents: 40000,
+          totalRetainedDepositsCents: 0,
+          reconciled: true,
+        },
+        'Casa & Festa'
+      ),
+    ];
+
+    for (const html of docs) {
+      expect(html).toContain('#FFFFFF');
+      expect(html).toContain('#CBD5E1');
+      expect(html).not.toMatch(/#071654|#071342|#3B1FA6|#F1F5FC|#F5F8FE|#F1F5F9/i);
+      expect(html).toMatch(/white-space\s*:\s*nowrap/i);
+      expect(html).toMatch(/break-inside\s*:\s*avoid/i);
+      expect(html).toMatch(/page-break-inside\s*:\s*avoid/i);
+    }
+
+    const exportPdfMock = vi.fn().mockResolvedValue({ ok: true, savedPath: '/tmp/doc.pdf' });
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const prevDoc = (globalThis as { document?: unknown }).document;
+    (globalThis as { window?: unknown }).window = {
+      ldDesktop: { isDesktop: true, exportPdf: exportPdfMock },
+    };
+    (globalThis as { document?: unknown }).document = { title: 'Doc' };
+    try {
+      await exportHtmlDocumentAsPdf(docs[6], 'Resumo_Contabil', 'a4-portrait');
+      const sent = exportPdfMock.mock.calls[0]?.[0] as { html: string };
+      expect(sent.html).toContain('background: #FFFFFF !important;');
+      expect(sent.html).toContain('background-image: none !important;');
+      expect(sent.html).toContain('border-color: #CBD5E1 !important;');
+      expect(sent.html).toContain('overflow: visible !important;');
+      expect(sent.html).toContain('white-space: nowrap !important;');
+      expect(sent.html).toContain('break-inside: avoid !important;');
+      expect(sent.html).toContain('display: table-header-group !important;');
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+      (globalThis as { document?: unknown }).document = prevDoc;
+    }
   });
 });
 

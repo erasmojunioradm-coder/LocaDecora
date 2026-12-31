@@ -114,6 +114,8 @@ export const DEFAULT_VITRINE_CONFIG: VitrineConfig = {
   customDomain: '',
   lastPublishedAt: null,
   lastPublishedHash: null,
+  serviceArea: '',
+  showTestimonials: true,
 };
 
 export function resolveVitrineConfigWithCompany(
@@ -227,6 +229,7 @@ export interface VitrineStoreState extends PersistedVitrineState {
   updateConfig: (patch: Partial<VitrineConfig>) => void;
   setPublishMethod: (method: PublishMethod) => void;
   setProductOverride: (productId: string, patch: Partial<VitrineItemOverride>) => void;
+  setProductsBatchOverride: (productIds: string[], patch: Partial<VitrineItemOverride>) => void;
   setKitOverride: (kitId: string, patch: Partial<VitrineItemOverride>) => void;
   toggleCategoryVisibility: (categoryId: string) => void;
   addFaq: (pergunta: string, resposta: string) => void;
@@ -275,6 +278,28 @@ export const useVitrineStore = create<VitrineStoreState>((set) => ({
           ...state.productOverrides,
           [productId]: { ...prev, ...patch },
         },
+      };
+      saveVitrine(next);
+      return next;
+    }),
+
+  setProductsBatchOverride: (productIds, patch) =>
+    set((state) => {
+      if (productIds.length === 0) return state;
+      const nextOverrides = { ...state.productOverrides };
+      for (const productId of productIds) {
+        const prev = nextOverrides[productId] ?? {
+          visible: true,
+          featured: false,
+          novidade: false,
+          priceMode: 'exibir' as const,
+          order: 99,
+        };
+        nextOverrides[productId] = { ...prev, ...patch };
+      }
+      const next: PersistedVitrineState = {
+        ...state,
+        productOverrides: nextOverrides,
       };
       saveVitrine(next);
       return next;

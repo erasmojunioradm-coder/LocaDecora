@@ -5,7 +5,7 @@ import { APP_TABLES, type AppTableName } from './schema';
 const APP_TABLE_SET = new Set<string>(APP_TABLES);
 
 /**
- * Ordem canônica das 27 chaves de negócio para migração segura
+ * Ordem canônica das 28 chaves de negócio para migração segura
  * (da base de acesso/configurações -> catálogos -> operações -> finanças -> apoio).
  */
 export const APP_MIGRATABLE_KEYS: readonly string[] = [
@@ -15,6 +15,7 @@ export const APP_MIGRATABLE_KEYS: readonly string[] = [
   STORAGE_KEYS.clientes,
   STORAGE_KEYS.kitsGaleria,
   STORAGE_KEYS.orcamentos,
+  STORAGE_KEYS.patrimonio,
   STORAGE_KEYS.locacoes,
   STORAGE_KEYS.locacaoAvancada,
   STORAGE_KEYS.contratos,

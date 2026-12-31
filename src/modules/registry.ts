@@ -9,6 +9,7 @@ export const PLANNED_MODULES = [
   { id: 'catalogo', name: 'Produtos e serviços', prompt: 5, status: 'pronto' },
   { id: 'kits_galeria', name: 'Kits (Tema) e Galeria de fotos', prompt: 6, status: 'pronto' },
   { id: 'estoque', name: 'Estoque', prompt: 7, status: 'pronto' },
+  { id: 'patrimonio', name: 'Patrimônio', prompt: 33, status: 'pronto' },
   { id: 'clientes', name: 'Clientes', prompt: 8, status: 'pronto' },
   { id: 'locacao', name: 'Locação (Contrato)', prompt: 9, status: 'pronto' },
   { id: 'contratos', name: 'Contrato completo e assinatura', prompt: 10, status: 'pronto' },

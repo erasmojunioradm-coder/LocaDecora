@@ -32,6 +32,7 @@ import {
 } from '../operacao/operationHelpers';
 import type { DailyStepRecord, RentalOperationCardState } from '../operacao/types';
 import type { QuoteRecord } from '../orcamentos/types';
+import type { InternalPatrimonyAsset } from '../patrimonio/internalAssetsStore';
 import type { PdvSale } from '../pdv/types';
 import type { WhatsAppQueueItem } from '../whatsapp/types';
 import { todayLocal } from '../../shared/utils/dates';
@@ -720,6 +721,7 @@ export function runGlobalSearch(params: {
   quotes: QuoteRecord[];
   products: CatalogItem[];
   kits: ThemeKit[];
+  internalAssets?: InternalPatrimonyAsset[];
 }): GlobalSearchResultItem[] {
   const q = params.query.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
@@ -827,12 +829,15 @@ export function runGlobalSearch(params: {
   }
 
   // 5. Produtos, Kits e Peças individuais
-  if (params.allowedRoutes.has('produtos') && results.length < 18) {
+  if ((params.allowedRoutes.has('produtos') || params.allowedRoutes.has('patrimonio')) && results.length < 18) {
+    const canViewProducts = params.allowedRoutes.has('produtos');
+    const unitRoute = params.allowedRoutes.has('patrimonio') ? 'patrimonio' : 'produtos';
     let productHits = 0;
     let unitHits = 0;
     for (const p of params.products) {
       if (productHits >= 12 && unitHits >= 6) break;
       if (
+        canViewProducts &&
         productHits < 12 &&
         (p.nome.toLowerCase().includes(q) ||
           p.codigo.toLowerCase().includes(q) ||
@@ -862,8 +867,8 @@ export function runGlobalSearch(params: {
               group: 'Peças individuais',
               title: `${u.numeroPatrimonio} · ${p.nome}`,
               subtitle: `EAN/QR: ${u.codigoBarras} · Status: ${u.status}`,
-              route: 'produtos',
-              badge: 'Peça',
+              route: unitRoute,
+              badge: 'Patrimônio',
             });
             unitHits += 1;
           }
@@ -884,6 +889,33 @@ export function runGlobalSearch(params: {
           route: 'kits',
           badge: 'Kit',
         });
+      }
+    }
+  }
+
+  if (params.allowedRoutes.has('patrimonio') && params.internalAssets?.length && results.length < 18) {
+    let internalHits = 0;
+    for (const a of params.internalAssets) {
+      if (internalHits >= 6 || results.length >= 18) break;
+      const matches =
+        a.codigo.toLowerCase().includes(q) ||
+        a.nome.toLowerCase().includes(q) ||
+        a.numeroPatrimonio.toLowerCase().includes(q) ||
+        a.codigoBarras.toLowerCase().includes(q) ||
+        a.numeroSerie.toLowerCase().includes(q) ||
+        a.notaFiscal.toLowerCase().includes(q) ||
+        a.localizacao.toLowerCase().includes(q) ||
+        a.responsavel.toLowerCase().includes(q);
+      if (matches) {
+        results.push({
+          id: `bem-${a.id}`,
+          group: 'Peças individuais',
+          title: `${a.codigo} · ${a.nome}`,
+          subtitle: `Patrimônio interno · ${a.localizacao || a.responsavel || a.status}`,
+          route: 'patrimonio',
+          badge: 'Bem interno',
+        });
+        internalHits += 1;
       }
     }
   }

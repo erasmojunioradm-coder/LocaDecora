@@ -4,7 +4,7 @@ import { useAccessStore } from '../src/modules/acesso/accessStore';
 import { DEFAULT_RENTAL_RULES, DEFAULT_ROLES } from '../src/modules/acesso/defaults';
 import type { RoleId, TeamUser } from '../src/modules/acesso/types';
 import { useAgendaStore } from '../src/modules/agenda/agendaStore';
-import { HELP_ARTICLES, TRAINING_CHECKLIST } from '../src/modules/ajuda/helpArticles';
+import { HELP_ARTICLES, HELP_CATEGORIES, TRAINING_CHECKLIST } from '../src/modules/ajuda/helpArticles';
 import {
   enterTrainingMode,
   exitTrainingMode,
@@ -17,6 +17,7 @@ import { useCatalogStore } from '../src/modules/catalogo/catalogStore';
 import { useCustomersStore } from '../src/modules/clientes/customersStore';
 import { extractMonthPrefix, useAccountantStore } from '../src/modules/financeiro/accountantStore';
 import { useRentalsStore } from '../src/modules/locacao/rentalsStore';
+import { usePatrimonyAssetsStore } from '../src/modules/patrimonio/internalAssetsStore';
 import { usePdvStore } from '../src/modules/pdv/pdvStore';
 import { addDaysLocal, todayLocal } from '../src/shared/utils/dates';
 
@@ -97,9 +98,11 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
     }
   });
 
-  it('Central de Ajuda Offline possui 33 artigos completos e rotas válidas de navegação', () => {
+  it('Central de Ajuda Offline possui 34 artigos completos e rotas válidas de navegação', () => {
     const validRoutes = new Set<NavRouteId>(NAV_ITEMS.map((i) => i.id));
-    expect(HELP_ARTICLES).toHaveLength(33);
+    expect(HELP_ARTICLES).toHaveLength(34);
+    expect(HELP_CATEGORIES.find((c) => c.id === 'todos')?.label).toBe('Todos (34)');
+    expect(HELP_ARTICLES.some((a) => a.route === 'patrimonio')).toBe(true);
     const ids = new Set<string>();
     for (const art of HELP_ARTICLES) {
       expect(ids.has(art.id)).toBe(false);
@@ -116,10 +119,28 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
   });
 
   it('Modo Treinamento isola prática em sandbox e restaura dados reais exatamente ao encerrar', async () => {
-    // Cria um cliente real exclusivo antes do treino
+    // Cria um cliente real exclusivo e um bem interno de Patrimônio antes do treino
     const realCustomer = useCustomersStore
       .getState()
       .quickCreateCustomer('Cliente Real VIP Oficial', '(11) 90000-0077');
+    const realAsset = usePatrimonyAssetsStore.getState().saveAsset({
+      nome: 'Van Oficial da Loja',
+      categoria: 'veiculo',
+      numeroSerie: 'REAL-999',
+      localizacao: 'Garagem Principal',
+      responsavel: 'Admin Upgrade',
+      dataCompra: todayLocal(),
+      notaFiscal: 'NF-777',
+      valorCompraCents: 9500000,
+      vidaUtilMeses: 60,
+      saldoFinanciadoCents: 0,
+      garantiaAte: null,
+      seguroApolice: '',
+      seguroVencimento: null,
+      status: 'ativo',
+      valorVendaCents: 0,
+      observacao: '',
+    });
     expect(isTrainingModeActive()).toBe(false);
 
     const preBackup = await useBackupStore.getState().createFullBackup({
@@ -138,7 +159,10 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
     expect(entered.ok).toBe(true);
     expect(isTrainingModeActive()).toBe(true);
 
-    // Dentro do treino, o cliente VIP oficial NÃO pode ser sujado e modificações ficam isoladas
+    // Dentro do treino, o cliente VIP e o bem interno real NÃO podem vazar na sandbox
+    expect(
+      usePatrimonyAssetsStore.getState().assets.some((a) => a.id === realAsset.id)
+    ).toBe(false);
     useCustomersStore
       .getState()
       .quickCreateCustomer('Cliente Treino Fictício', '(11) 90000-0022');
@@ -150,7 +174,7 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
     saveTrainingChecklistProgress({ 'step-1': true });
     expect(loadTrainingChecklistProgress()['step-1']).toBe(true);
 
-    // Ao sair do modo treinamento, restaura cliente oficial e apaga dados fictícios
+    // Ao sair do modo treinamento, restaura cliente oficial e bem interno real
     const exited = await exitTrainingMode();
     expect(exited.ok).toBe(true);
     expect(isTrainingModeActive()).toBe(false);
@@ -158,6 +182,9 @@ describe('Novas funcionalidades operacionais (Ajuda/Treinamento, Troca PDV, Drag
     const afterCustomers = useCustomersStore.getState().customers;
     expect(afterCustomers.some((c) => c.id === realCustomer.id)).toBe(true);
     expect(afterCustomers.some((c) => c.nome === 'Cliente Treino Fictício')).toBe(false);
+    expect(
+      usePatrimonyAssetsStore.getState().assets.some((a) => a.id === realAsset.id)
+    ).toBe(true);
   });
 
   it('PDV: fluxo dedicado de troca ajusta estoque de ambos os produtos, calcula diferença em centavos e bloqueia em mês fechado', () => {

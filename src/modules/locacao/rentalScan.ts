@@ -1,4 +1,4 @@
-import type { CatalogItem } from '../catalogo/types';
+import type { CatalogItem, ProductUnit } from '../catalogo/types';
 import type { ThemeKit } from '../kits_galeria/types';
 import type { RentalItemLine } from './types';
 
@@ -7,7 +7,13 @@ function norm(value: string | null | undefined): string {
 }
 
 export type RentalScanResolution =
-  | { status: 'matched'; line: RentalItemLine; matchedBy: 'codigo' | 'variacao' | 'unidade' | 'kit' }
+  | {
+      status: 'matched';
+      line: RentalItemLine;
+      matchedBy: 'codigo' | 'variacao' | 'unidade' | 'kit';
+      matchedProductId?: string;
+      matchedUnit?: ProductUnit;
+    }
   | { status: 'not_in_rental'; foreignProductName?: string }
   | { status: 'not_found' };
 
@@ -49,15 +55,20 @@ export function resolveRentalLineScan(
     if (item.variacoes.some((v) => norm(v.sku) === normalized)) {
       return { status: 'matched', line, matchedBy: 'variacao' };
     }
-    if (
-      item.unidades.some(
-        (u) =>
-          norm(u.codigoBarras) === normalized ||
-          norm(u.numeroPatrimonio) === normalized ||
-          norm(u.qrPayload) === normalized
-      )
-    ) {
-      return { status: 'matched', line, matchedBy: 'unidade' };
+    const matchedUnit = item.unidades.find(
+      (u) =>
+        norm(u.codigoBarras) === normalized ||
+        norm(u.numeroPatrimonio) === normalized ||
+        norm(u.qrPayload) === normalized
+    );
+    if (matchedUnit) {
+      return {
+        status: 'matched',
+        line,
+        matchedBy: 'unidade',
+        matchedProductId: item.id,
+        matchedUnit,
+      };
     }
   }
 

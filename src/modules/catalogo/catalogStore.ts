@@ -12,6 +12,7 @@ import type {
   ProductMovement,
   ProductPhoto,
   ProductUnit,
+  ProductUnitHistoryEntry,
 } from './types';
 import { DEFAULT_CATALOG_ITEMS, DEFAULT_CATEGORIES } from './defaults';
 import {
@@ -157,6 +158,29 @@ export interface CatalogStoreState {
   ) => void;
 
   generateUnitsForProduct: (id: string, count: number) => ProductUnit[];
+  updateUnitStatus: (
+    productId: string,
+    unitId: string,
+    status: ProductUnit['status'],
+    actorName?: string,
+    note?: string
+  ) => void;
+  updateUnitNote: (productId: string, unitId: string, observacao: string, actorName?: string) => void;
+  registerUnitAuditScan: (
+    codeOrBarcode: string,
+    actorName?: string
+  ) => { found: boolean; product?: CatalogItem; unit?: ProductUnit };
+  applyRentalUnitsCheckout: (
+    units: Array<{ productId: string; unitId: string; rentalRevenueUnitCents: number }>,
+    rentalNumero: string,
+    actorName?: string
+  ) => number;
+  applyRentalUnitsReturn: (
+    units: Array<{ productId: string; unitId: string; outcome: 'ok' | 'broken' }>,
+    rentalNumero: string,
+    actorName?: string
+  ) => number;
+  removeUnit: (productId: string, unitId: string) => void;
 
   attachBatchPhotos: (
     assignments: Array<{ productId: string; dataUrl: string; nomeArquivo: string; ordem: number }>
@@ -370,6 +394,251 @@ export const useCatalogStore = create<CatalogStoreState>((set, get) => ({
       return { items, unitSeq: seq };
     });
     return newUnits;
+  },
+
+  updateUnitStatus: (productId, unitId, status, actorName = 'Equipe', note) => {
+    const now = new Date().toISOString();
+    const today = getTodayIsoDate();
+    set((state) => {
+      const items = state.items.map((item) => {
+        if (item.id !== productId) return item;
+        const unidades = item.unidades.map((u) => {
+          if (u.id !== unitId) return u;
+          const statusLabelMap: Record<ProductUnit['status'], string> = {
+            disponivel: 'Disponível',
+            em_locacao: 'Em locação',
+            manutencao: 'Manutenção',
+            baixa: 'Baixa definitiva',
+          };
+          const entry: ProductUnitHistoryEntry = {
+            id: `uh-${generateId().slice(0, 8)}`,
+            data: today,
+            acao: `Status → ${statusLabelMap[status]}`,
+            detalhe: note?.trim() || `Alterado de ${statusLabelMap[u.status]} para ${statusLabelMap[status]}`,
+            usuario: actorName,
+          };
+          return {
+            ...u,
+            status,
+            avariasCount:
+              status === 'manutencao' || status === 'baixa' ? u.avariasCount + 1 : u.avariasCount,
+            observacao: note !== undefined ? note : u.observacao,
+            historico: [entry, ...(u.historico ?? [])].slice(0, 30),
+          };
+        });
+        return { ...item, unidades, atualizadoEm: now };
+      });
+      persist({ categories: state.categories, items, unitSeq: state.unitSeq });
+      return { items };
+    });
+  },
+
+  updateUnitNote: (productId, unitId, observacao, actorName = 'Equipe') => {
+    const now = new Date().toISOString();
+    const today = getTodayIsoDate();
+    const cleanNote = observacao.trim();
+    set((state) => {
+      const items = state.items.map((item) => {
+        if (item.id !== productId) return item;
+        const unidades = item.unidades.map((u) => {
+          if (u.id !== unitId) return u;
+          const entry: ProductUnitHistoryEntry = {
+            id: `uh-${generateId().slice(0, 8)}`,
+            data: today,
+            acao: 'Anotação na ficha',
+            detalhe: cleanNote || 'Observação removida',
+            usuario: actorName,
+          };
+          return {
+            ...u,
+            observacao: cleanNote,
+            historico: [entry, ...(u.historico ?? [])].slice(0, 30),
+          };
+        });
+        return { ...item, unidades, atualizadoEm: now };
+      });
+      persist({ categories: state.categories, items, unitSeq: state.unitSeq });
+      return { items };
+    });
+  },
+
+  registerUnitAuditScan: (codeOrBarcode, actorName = 'Equipe') => {
+    const q = codeOrBarcode.trim().toLowerCase();
+    if (!q) return { found: false };
+    let matchedProductId: string | null = null;
+    let matchedUnitId: string | null = null;
+
+    for (const item of get().items) {
+      if (item.excluidoEm) continue;
+      for (const u of item.unidades) {
+        if (
+          u.numeroPatrimonio.toLowerCase() === q ||
+          u.codigoBarras.toLowerCase() === q ||
+          u.qrPayload.toLowerCase() === q ||
+          u.qrPayload.toLowerCase().endsWith(q)
+        ) {
+          matchedProductId = item.id;
+          matchedUnitId = u.id;
+          break;
+        }
+      }
+      if (matchedUnitId) break;
+    }
+
+    if (!matchedProductId || !matchedUnitId) {
+      return { found: false };
+    }
+
+    const now = new Date().toISOString();
+    const today = getTodayIsoDate();
+    let updatedProduct: CatalogItem | undefined;
+    let updatedUnit: ProductUnit | undefined;
+
+    set((state) => {
+      const items = state.items.map((item) => {
+        if (item.id !== matchedProductId) return item;
+        const unidades = item.unidades.map((u) => {
+          if (u.id !== matchedUnitId) return u;
+          const entry: ProductUnitHistoryEntry = {
+            id: `uh-${generateId().slice(0, 8)}`,
+            data: today,
+            acao: 'Conferência por leitura',
+            detalhe: `Bipado/conferido no acervo (${u.numeroPatrimonio})`,
+            usuario: actorName,
+          };
+          const nextUnit: ProductUnit = {
+            ...u,
+            ultimaConferenciaEm: today,
+            historico: [entry, ...(u.historico ?? [])].slice(0, 30),
+          };
+          updatedUnit = nextUnit;
+          return nextUnit;
+        });
+        const nextItem = { ...item, unidades, atualizadoEm: now };
+        updatedProduct = nextItem;
+        return nextItem;
+      });
+      persist({ categories: state.categories, items, unitSeq: state.unitSeq });
+      return { items };
+    });
+
+    return { found: true, product: updatedProduct, unit: updatedUnit };
+  },
+
+  applyRentalUnitsCheckout: (unitLinks, rentalNumero, actorName = 'Equipe') => {
+    if (!unitLinks.length) return 0;
+    const byProduct = new Map<
+      string,
+      Map<string, { productId: string; unitId: string; rentalRevenueUnitCents: number }>
+    >();
+    for (const link of unitLinks) {
+      const m = byProduct.get(link.productId) ?? new Map();
+      m.set(link.unitId, link);
+      byProduct.set(link.productId, m);
+    }
+
+    const now = new Date().toISOString();
+    const today = getTodayIsoDate();
+    let updatedCount = 0;
+
+    set((state) => {
+      const items = state.items.map((item) => {
+        const unitMap = byProduct.get(item.id);
+        if (!unitMap) return item;
+        const unidades = item.unidades.map((u) => {
+          const match = unitMap.get(u.id);
+          if (!match) return u;
+          updatedCount += 1;
+          const entry: ProductUnitHistoryEntry = {
+            id: `uh-${generateId().slice(0, 8)}`,
+            data: today,
+            acao: `Saída em locação ${rentalNumero}`,
+            detalhe: `Peça bipada na retirada (${u.numeroPatrimonio})`,
+            usuario: actorName,
+          };
+          return {
+            ...u,
+            status: 'em_locacao' as const,
+            locacoesCount: u.locacoesCount + 1,
+            receitaAcumuladaCents:
+              u.receitaAcumuladaCents + Math.max(0, Math.round(match.rentalRevenueUnitCents || 0)),
+            ultimaConferenciaEm: today,
+            historico: [entry, ...(u.historico ?? [])].slice(0, 30),
+          };
+        });
+        return { ...item, unidades, atualizadoEm: now };
+      });
+      persist({ categories: state.categories, items, unitSeq: state.unitSeq });
+      return { items };
+    });
+
+    return updatedCount;
+  },
+
+  applyRentalUnitsReturn: (unitLinks, rentalNumero, actorName = 'Equipe') => {
+    if (!unitLinks.length) return 0;
+    const byProduct = new Map<string, Map<string, 'ok' | 'broken'>>();
+    for (const link of unitLinks) {
+      const m = byProduct.get(link.productId) ?? new Map();
+      m.set(link.unitId, link.outcome);
+      byProduct.set(link.productId, m);
+    }
+
+    const now = new Date().toISOString();
+    const today = getTodayIsoDate();
+    let updatedCount = 0;
+
+    set((state) => {
+      const items = state.items.map((item) => {
+        const unitMap = byProduct.get(item.id);
+        if (!unitMap) return item;
+        const unidades = item.unidades.map((u) => {
+          const outcome = unitMap.get(u.id);
+          if (!outcome) return u;
+          updatedCount += 1;
+          const nextStatus: ProductUnit['status'] =
+            outcome === 'broken' ? 'manutencao' : 'disponivel';
+          const entry: ProductUnitHistoryEntry = {
+            id: `uh-${generateId().slice(0, 8)}`,
+            data: today,
+            acao:
+              outcome === 'broken'
+                ? `Devolução com avaria (${rentalNumero})`
+                : `Devolução OK (${rentalNumero})`,
+            detalhe:
+              outcome === 'broken'
+                ? 'Enviada para manutenção na conferência de volta'
+                : 'Retornou disponível ao acervo',
+            usuario: actorName,
+          };
+          return {
+            ...u,
+            status: nextStatus,
+            avariasCount: outcome === 'broken' ? u.avariasCount + 1 : u.avariasCount,
+            ultimaConferenciaEm: today,
+            historico: [entry, ...(u.historico ?? [])].slice(0, 30),
+          };
+        });
+        return { ...item, unidades, atualizadoEm: now };
+      });
+      persist({ categories: state.categories, items, unitSeq: state.unitSeq });
+      return { items };
+    });
+
+    return updatedCount;
+  },
+
+  removeUnit: (productId, unitId) => {
+    const now = new Date().toISOString();
+    set((state) => {
+      const items = state.items.map((item) => {
+        if (item.id !== productId) return item;
+        const unidades = item.unidades.filter((u) => u.id !== unitId);
+        return { ...item, unidades, atualizadoEm: now };
+      });
+      persist({ categories: state.categories, items, unitSeq: state.unitSeq });
+      return { items };
+    });
   },
 
   attachBatchPhotos: (assignments) => {

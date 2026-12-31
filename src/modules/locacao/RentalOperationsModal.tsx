@@ -74,11 +74,19 @@ export const RentalOperationsModal: React.FC<{
   mode: 'saida' | 'devolucao' | null;
   rental: RentalContract | null;
   onClose: () => void;
-  onCheckout: (recebedorNome: string, excecao: boolean) => boolean | void;
+  onCheckout: (
+    recebedorNome: string,
+    excecao: boolean,
+    scannedUnits?: Array<{ productId: string; unitId: string; rentalRevenueUnitCents: number }>
+  ) => boolean | void;
   onReturn: (
     conference: Array<{ lineId: string; okQty: number; brokenQty: number; lostQty: number }>,
     justificativa: string,
-    options?: { waiveDamages?: boolean; damagePhotos?: ReturnDamagePhoto[] }
+    options?: {
+      waiveDamages?: boolean;
+      damagePhotos?: ReturnDamagePhoto[];
+      scannedUnits?: Array<{ productId: string; unitId: string; outcome: 'ok' | 'broken' }>;
+    }
   ) => void;
 }> = ({ mode, rental, onClose, onCheckout, onReturn }) => {
   const company = useAccessStore((s) => s.company);
@@ -98,7 +106,13 @@ export const RentalOperationsModal: React.FC<{
   const [scanFeedback, setScanFeedback] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(isPdvSoundEnabled);
   const [checkoutScanned, setCheckoutScanned] = useState<Record<string, number>>({});
+  const [checkoutScannedUnitLinks, setCheckoutScannedUnitLinks] = useState<
+    Record<string, { productId: string; unitId: string; rentalRevenueUnitCents: number }>
+  >({});
   const [returnScanned, setReturnScanned] = useState<Record<string, number>>({});
+  const [returnScannedUnitLinks, setReturnScannedUnitLinks] = useState<
+    Record<string, { productId: string; unitId: string; outcome: 'ok' | 'broken' }>
+  >({});
   const [returnScanTarget, setReturnScanTarget] = useState<'ok' | 'broken'>('ok');
   const [returnStrictMode, setReturnStrictMode] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -123,7 +137,9 @@ export const RentalOperationsModal: React.FC<{
     setScanCode('');
     setScanFeedback(null);
     setCheckoutScanned({});
+    setCheckoutScannedUnitLinks({});
     setReturnScanned({});
+    setReturnScannedUnitLinks({});
     setReturnScanTarget('ok');
     setReturnStrictMode(false);
     setRows(
@@ -204,6 +220,15 @@ export const RentalOperationsModal: React.FC<{
       return;
     }
 
+    if (res.matchedBy === 'unidade' && res.matchedUnit && checkoutScannedUnitLinks[res.matchedUnit.id]) {
+      playPdvBeep('error');
+      setScanFeedback({
+        tone: 'warning',
+        text: `Etiqueta ${res.matchedUnit.numeroPatrimonio} já foi bipada na saída!`,
+      });
+      return;
+    }
+
     const currentQty = checkoutScanned[res.line.id] ?? 0;
     if (currentQty >= res.line.quantidade) {
       playPdvBeep('error');
@@ -214,6 +239,19 @@ export const RentalOperationsModal: React.FC<{
       return;
     }
 
+    if (res.matchedBy === 'unidade' && res.matchedProductId && res.matchedUnit) {
+      const unitId = res.matchedUnit.id;
+      const productId = res.matchedProductId;
+      setCheckoutScannedUnitLinks((prev) => ({
+        ...prev,
+        [unitId]: {
+          productId,
+          unitId,
+          rentalRevenueUnitCents: res.line.valorUnitarioCents,
+        },
+      }));
+    }
+
     const nextQty = currentQty + 1;
     const nextMap = { ...checkoutScanned, [res.line.id]: nextQty };
     setCheckoutScanned(nextMap);
@@ -221,7 +259,9 @@ export const RentalOperationsModal: React.FC<{
     playPdvBeep(allComplete ? 'success' : 'item');
     setScanFeedback({
       tone: 'success',
-      text: `+1 conferido em ${res.line.nome} (${nextQty}/${res.line.quantidade}).`,
+      text: res.matchedUnit
+        ? `+1 conferido: ${res.matchedUnit.numeroPatrimonio} · ${res.line.nome} (${nextQty}/${res.line.quantidade}).`
+        : `+1 conferido em ${res.line.nome} (${nextQty}/${res.line.quantidade}).`,
     });
     setScanCode('');
   };
@@ -244,6 +284,26 @@ export const RentalOperationsModal: React.FC<{
       });
       return;
     }
+
+    if (res.matchedBy === 'unidade' && res.matchedUnit && returnScannedUnitLinks[res.matchedUnit.id]) {
+      playPdvBeep('error');
+      setScanFeedback({
+        tone: 'warning',
+        text: `Etiqueta ${res.matchedUnit.numeroPatrimonio} já foi bipada na devolução!`,
+      });
+      return;
+    }
+
+    const recordScannedReturnUnit = (outcome: 'ok' | 'broken') => {
+      if (res.matchedBy === 'unidade' && res.matchedProductId && res.matchedUnit) {
+        const unitId = res.matchedUnit.id;
+        const productId = res.matchedProductId;
+        setReturnScannedUnitLinks((prev) => ({
+          ...prev,
+          [unitId]: { productId, unitId, outcome },
+        }));
+      }
+    };
 
     const line = res.line;
     const maxQty = getReturnLineLimit(line);
@@ -272,10 +332,13 @@ export const RentalOperationsModal: React.FC<{
         ...prev,
         [line.id]: Math.min(maxQty, (prev[line.id] ?? 0) + 1),
       }));
+      recordScannedReturnUnit('broken');
       playPdvBeep('item');
       setScanFeedback({
         tone: 'warning',
-        text: `+1 marcado como QUEBRADO em ${line.nome} (quebrados: ${nextBroken}/${maxQty}).`,
+        text: res.matchedUnit
+          ? `+1 QUEBRADO (${res.matchedUnit.numeroPatrimonio}) em ${line.nome} (quebrados: ${nextBroken}/${maxQty}).`
+          : `+1 marcado como QUEBRADO em ${line.nome} (quebrados: ${nextBroken}/${maxQty}).`,
       });
       setScanCode('');
       return;
@@ -297,6 +360,7 @@ export const RentalOperationsModal: React.FC<{
       const nextRows = rows.map((x) => (x.lineId === line.id ? { ...x, okQty: nextOk } : x));
       setRows(nextRows);
       setReturnScanned((prev) => ({ ...prev, [line.id]: Math.min(maxQty, currentScanned + 1) }));
+      recordScannedReturnUnit('ok');
       const allAccounted = returnLines.every((l) => {
         const r = nextRows.find((x) => x.lineId === l.id);
         return r ? r.okQty + r.brokenQty + r.lostQty === getReturnLineLimit(l) : false;
@@ -304,7 +368,9 @@ export const RentalOperationsModal: React.FC<{
       playPdvBeep(allAccounted ? 'success' : 'item');
       setScanFeedback({
         tone: 'success',
-        text: `+1 OK devolvido em ${line.nome} (${nextOk}/${maxQty}).`,
+        text: res.matchedUnit
+          ? `+1 OK devolvido (${res.matchedUnit.numeroPatrimonio}) em ${line.nome} (${nextOk}/${maxQty}).`
+          : `+1 OK devolvido em ${line.nome} (${nextOk}/${maxQty}).`,
       });
       setScanCode('');
       return;
@@ -322,11 +388,14 @@ export const RentalOperationsModal: React.FC<{
     const nextScanned = currentScanned + 1;
     const nextMap = { ...returnScanned, [line.id]: nextScanned };
     setReturnScanned(nextMap);
+    recordScannedReturnUnit('ok');
     const allScanned = returnLines.every((l) => (nextMap[l.id] ?? 0) >= getReturnLineLimit(l));
     playPdvBeep(allScanned ? 'success' : 'item');
     setScanFeedback({
       tone: 'success',
-      text: `+1 conferido no bip em ${line.nome} (${nextScanned}/${maxQty}).`,
+      text: res.matchedUnit
+        ? `+1 conferido (${res.matchedUnit.numeroPatrimonio}) em ${line.nome} (${nextScanned}/${maxQty}).`
+        : `+1 conferido no bip em ${line.nome} (${nextScanned}/${maxQty}).`,
     });
     setScanCode('');
   };
@@ -634,7 +703,13 @@ export const RentalOperationsModal: React.FC<{
                 size="sm"
                 disabled={needsException && (!canReleaseWithoutSignal || !effectiveException)}
                 onClick={() => {
-                  if (onCheckout(recebedor || rental.clienteNome, effectiveException) !== false) {
+                  if (
+                    onCheckout(
+                      recebedor || rental.clienteNome,
+                      effectiveException,
+                      Object.values(checkoutScannedUnitLinks)
+                    ) !== false
+                  ) {
                     onClose();
                   }
                 }}
@@ -732,6 +807,7 @@ export const RentalOperationsModal: React.FC<{
                         }))
                       );
                       setReturnScanned({});
+                      setReturnScannedUnitLinks({});
                       setReturnStrictMode(true);
                       setScanFeedback({
                         tone: 'success',
@@ -778,6 +854,7 @@ export const RentalOperationsModal: React.FC<{
                             lostQty: 0,
                           }))
                         );
+                        setReturnScannedUnitLinks({});
                         setReturnStrictMode(false);
                         setScanFeedback({ tone: 'success', text: 'Todas as unidades restauradas como OK.' });
                       }}
@@ -1233,6 +1310,7 @@ export const RentalOperationsModal: React.FC<{
                   onReturn(rows, justificativa, {
                     waiveDamages,
                     damagePhotos: attachedPhotos,
+                    scannedUnits: Object.values(returnScannedUnitLinks),
                   });
                   onClose();
                 }}

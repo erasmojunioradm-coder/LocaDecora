@@ -32,7 +32,7 @@ export interface TrainingChecklistStep {
 }
 
 export const HELP_CATEGORIES: Array<{ id: HelpCategoryId; label: string }> = [
-  { id: 'todos', label: 'Todos (33)' },
+  { id: 'todos', label: 'Todos (34)' },
   { id: 'primeiros_passos', label: 'Primeiros passos' },
   { id: 'locacao_contratos', label: 'Locação & Contratos' },
   { id: 'estoque_operacao', label: 'Estoque & Logística' },
@@ -236,10 +236,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       'Acesse Produtos e serviços para cadastrar valor de locação, valor de reposição e estoque físico.',
       'Use Importar fotos em lote para vincular imagens rapidamente aos produtos.',
-      'Imprima etiquetas com QR ou código interno na aba Etiquetas do Estoque.',
+      'Imprima etiquetas com QR ou código de barras EAN-13 na aba Etiquetas e peças do módulo Patrimônio.',
     ],
-    route: 'produtos',
-    routeLabel: 'Abrir Catálogo',
+    route: 'patrimonio',
+    routeLabel: 'Abrir Patrimônio',
   },
   {
     id: 'art-15',
@@ -511,6 +511,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
     tip: 'O receptor de webhook valida assinatura digital HMAC-SHA256 e bloqueia automaticamente chamadas não autorizadas.',
     route: 'whatsapp',
     routeLabel: 'Abrir WhatsApp',
+  },
+  {
+    id: 'art-34',
+    category: 'estoque_operacao',
+    categoryLabel: 'Estoque & Logística',
+    title: 'Patrimônio: balanço real, etiquetas QR/EAN-13, bens internos e laudo PDF',
+    summary: 'Controle o valor real da empresa, payback das peças de locação, etiquetas individuais, bens de uso interno e emita laudo patrimonial em branco para economia de tinta.',
+    steps: [
+      'Em Resumo patrimonial acompanhe custo total, depreciação estimada, valor de reposição, payback por peça e alertas de itens parados ou em manutenção.',
+      'Na aba Balanço patrimonial veja o Patrimônio Líquido Real somando acervo de locação, bens internos, caixa/contas a receber e abatendo dívidas e cauções.',
+      'Use Etiquetas e peças para gerar QR/EAN-13 em lote, bipar conferências no galpão e imprimir em A4 (3 ou 4 colunas) ou térmica 80mm.',
+      'Cadastre veículos, notebooks e máquinas em Bens internos (código BEM-...) com controle de garantia, seguro, depreciação, venda ou baixa e busque tudo pelo Ctrl+K.',
+      'Exporte a planilha Excel (.xlsx), CSV ou emita o Laudo Oficial em PDF/impressão com fundo 100% branco.',
+    ],
+    tip: 'Os bens internos criados por você são preservados na limpeza de demonstração; apenas registros marcados como exemplo são removidos.',
+    route: 'patrimonio',
+    routeLabel: 'Abrir Patrimônio',
   },
 ];
 

@@ -61,7 +61,12 @@ export const QuickAvailabilityModal: React.FC<{
         (item) =>
           !q ||
           item.nome.toLowerCase().includes(q) ||
-          item.codigo.toLowerCase().includes(q)
+          item.codigo.toLowerCase().includes(q) ||
+          item.unidades.some(
+            (u) =>
+              u.numeroPatrimonio.toLowerCase().includes(q) ||
+              u.codigoBarras.toLowerCase().includes(q)
+          )
       )
       .map((item) => {
         const report = checkItemAvailabilityForRental(
@@ -189,7 +194,7 @@ export const QuickAvailabilityModal: React.FC<{
             setQuery(e.target.value);
             setPage(1);
           }}
-          placeholder="Buscar produto ou código (ex.: Cadeira, Mesa, CAD-001)..."
+          placeholder="Buscar produto, código ou etiqueta patrimonial (ex.: Cadeira, CAD-001, QR/EAN)..."
           className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CED8EC] bg-[#F5F8FE] text-[0.8rem] focus:bg-white focus:border-[#163BB8] focus:outline-none"
         />
       </div>

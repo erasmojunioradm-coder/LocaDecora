@@ -438,23 +438,23 @@ export const QuotePdfPreviewModal: React.FC<{
                     }`}
                   >
                     <th className="py-2 px-3">Item</th>
-                    <th className="py-2 px-3 text-center">Qtd.</th>
-                    {quote.mostrarValorUnitario && <th className="py-2 px-3 text-right">Unit.</th>}
-                    {quote.mostrarValorUnitario && <th className="py-2 px-3 text-right">Subtotal</th>}
+                    <th className="py-2 px-3 text-center ld-print-nowrap">Qtd.</th>
+                    {quote.mostrarValorUnitario && <th className="py-2 px-3 text-right ld-print-nowrap">Unit.</th>}
+                    {quote.mostrarValorUnitario && <th className="py-2 px-3 text-right ld-print-nowrap">Subtotal</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5FC]">
                   {quote.itens.map((i) => (
                     <tr key={i.id} className="ld-print-keep">
                       <td className="py-2 px-3 font-semibold">
-                        {i.nome} <span className="text-[0.68rem] text-[#7C88A8]">({i.codigo})</span>
+                        {i.nome} <span className="text-[0.68rem] text-[#7C88A8] ld-print-nowrap">({i.codigo})</span>
                       </td>
-                      <td className="py-2 px-3 text-center ld-tabular">{i.quantidade}</td>
+                      <td className="py-2 px-3 text-center ld-tabular ld-print-nowrap">{i.quantidade}</td>
                       {quote.mostrarValorUnitario && (
-                        <td className="py-2 px-3 text-right ld-tabular">{formatBRL(i.valorUnitarioCents)}</td>
+                        <td className="py-2 px-3 text-right ld-tabular ld-print-nowrap">{formatBRL(i.valorUnitarioCents)}</td>
                       )}
                       {quote.mostrarValorUnitario && (
-                        <td className="py-2 px-3 text-right ld-tabular font-semibold">
+                        <td className="py-2 px-3 text-right ld-tabular ld-print-nowrap font-semibold">
                           {formatBRL(i.valorUnitarioCents * i.quantidade)}
                         </td>
                       )}
